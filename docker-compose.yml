@@ -20,8 +20,10 @@ services:
       DB_HOST: db-postgres
       DB_PORT: 5432
       BASE_ARCHIVOS: /app/ARCHIVOS
+      LOG_DIR: /app/logs
     volumes:
       - ./ARCHIVOS:/app/ARCHIVOS
+      - ./logs:/app/logs
     depends_on:
       - db-postgres
 

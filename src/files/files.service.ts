@@ -164,7 +164,7 @@ export class FilesService {
                 await this.deletePhysicalImage(storageKey);
             }
 
-            this.logger.error('Error al almacenar la imagen', error);
+            this.logger.error('Error al almacenar la imagen');
             throw new InternalServerErrorException('No se pudo almacenar la imagen');
         }
     }
@@ -172,8 +172,8 @@ export class FilesService {
     async deletePhysicalImage(storageKey: string): Promise<void> {
         try {
             await this.imagesStorage.deleteImage(storageKey);
-        } catch (error) {
-            this.logger.error(`No se pudo eliminar el archivo ${storageKey}`, error);
+        } catch {
+            this.logger.error('No se pudo eliminar el archivo físico');
         }
     }
 }

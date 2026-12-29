@@ -420,3 +420,52 @@ Los contratos HTTP y las operaciones disponibles se documentan mediante Swagger 
 Proyecto desarrollado por el equipo **BuenOrigen**, en el marco del Bootcamp de Desarrollo Backend del Departamento de Ciencias de la Computación de la Universidad de Chile.
 
 **Repositorio:** https://github.com/bootcamp-uchile-2026/grupo-2-backend
+
+## Logging y trazabilidad
+
+El Backend utiliza Pino como mecanismo de logging estructurado, integrado con NestJS mediante nestjs-pino y pino-http.
+
+### Características
+
+- Registro automático de entrada y salida de peticiones HTTP.
+- Identificador x-request-id para correlacionar los eventos de una misma petición.
+- Reutilización de identificadores recibidos cuando presentan un formato válido.
+- Generación automática de UUID cuando el identificador no existe o es inválido.
+- Registro del método HTTP, ruta, código de respuesta y tiempo de procesamiento.
+- Niveles INFO, WARN y ERROR.
+- Salida legible en desarrollo mediante pino-pretty.
+- Salida JSON estructurada en producción.
+- Almacenamiento de registros mediante pino-roll.
+- Rotación diaria y por tamaño de 10 MB.
+- Exclusión de cuerpos de peticiones, encabezados sensibles y parámetros de consulta.
+- Serialización restrictiva de excepciones para evitar la exposición de información sensible.
+
+### Variables de entorno
+
+| Variable | Valor predeterminado | Descripción |
+| --- | --- | --- |
+| LOG_LEVEL | info | Nivel de logging de la aplicación. |
+| LOG_DIR | ./logs | Directorio de almacenamiento de los registros. |
+
+### Persistencia en Docker
+
+Los archivos de logging se almacenan en /app/logs dentro del contenedor, utilizando un volumen persistente asociado al almacenamiento del host.
+
+En el ambiente local se utiliza ./logs. Para el despliegue en Oracle se propone /home/bootcamp/storage/ecotienda-logs, sujeto a la configuración y permisos del servidor.
+
+Los archivos de logging se excluyen del repositorio Git y del contexto de construcción de la imagen Docker.
+
+### Validaciones realizadas
+
+- Registro de solicitudes HTTP exitosas y rechazadas.
+- Registro de solicitudes rechazadas por la protección CSRF.
+- Generación, validación y reutilización de Request ID.
+- Correlación de los registros de entrada y salida.
+- Verificación de ausencia de contraseñas y tokens utilizados en las pruebas.
+- Emisión de registros INFO, WARN y ERROR.
+- Serialización restrictiva de excepciones.
+- Creación de un segundo archivo mediante rotación por tamaño.
+- Funcionamiento del logging JSON en Docker.
+- Persistencia de registros después de recrear el contenedor Backend.
+
+La rotación diaria se encuentra configurada, aunque no se realizó una prueba de transcurso efectivo de 24 horas.

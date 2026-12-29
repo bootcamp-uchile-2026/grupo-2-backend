@@ -1,5 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { LoggerModule } from 'nestjs-pino';
+import { loggerConfig } from './common/logger/logger.config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CategoriesModule } from './categories/categories.module';
 import { ProductsModule } from './products/products.module';
@@ -14,7 +16,6 @@ import { OrdersModule } from './orders/orders.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { ReturnsModule } from './returns/returns.module';
 import { FilesModule } from './files/files.module';
-import { RequestTracingMiddleware } from './common/middleware/request-tracing.middleware';
 import { CsrfMiddleware } from './common/middleware/csrf.middleware';
 import { SustainabilityAttributeEntity } from './models/sustainability-attribute.entity';
 import { ReturnEntity } from './models/return.entity';
@@ -23,6 +24,11 @@ import { ReturnEntity } from './models/return.entity';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+    }),
+    LoggerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: loggerConfig,
     }),
     TypeOrmModule.forRoot({
       type: 'postgres',
@@ -58,6 +64,6 @@ import { ReturnEntity } from './models/return.entity';
 export class AppModule implements NestModule {
 
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestTracingMiddleware, CsrfMiddleware).forRoutes('*');
+    consumer.apply(CsrfMiddleware).forRoutes('*');
   }
 }
