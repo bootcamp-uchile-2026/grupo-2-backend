@@ -2,7 +2,8 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { SessionClientType } from '../models/user-session.entity';
 import { Controller, Post, Body, HttpCode, Res, UseGuards, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiTags, ApiOperation, ApiBody, ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse } from '@nestjs/swagger';
+import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
+import { ApiTags, ApiOperation, ApiBody, ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import type { Response, CookieOptions, Request } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from '../dto/login.dto';
@@ -34,6 +35,9 @@ export class AuthController {
   }
 
   @Post('login/web')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.' })
   @HttpCode(200)
   @ApiOperation({
     summary: 'Iniciar sesión Web',
@@ -60,6 +64,9 @@ export class AuthController {
   }
 
   @Post('login/mobile')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.' })
   @HttpCode(200)
   @ApiOperation({
     summary: 'Iniciar sesión Mobile',

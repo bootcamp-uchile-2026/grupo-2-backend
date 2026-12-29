@@ -1,4 +1,6 @@
 import { SessionsService } from '../auth/sessions.service';
+import { AuthService } from '../auth/auth.service';
+import { ChangePasswordDto } from '../dto/change-password.dto';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
@@ -35,7 +37,8 @@ export class CustomersService {
 
     private readonly dataSource: DataSource,
     private readonly filesService: FilesService,
-    private readonly sessionsService: SessionsService) { }
+    private readonly sessionsService: SessionsService,
+    private readonly authService: AuthService) { }
 
   async create(dto: CreateCustomerDto): Promise<CustomerResponseDto> {
 
@@ -323,6 +326,12 @@ export class CustomersService {
     };
   }
 
+  async changePassword(customerId: number, dto: ChangePasswordDto, userId: number): Promise<void> {
+
+    await this.validateOwnership(customerId, userId, true);
+    await this.authService.changePassword(userId, dto);
+  }
+
   async update(customerId: number, dto: UpdateCustomerDto): Promise<CustomerResponseDto> {
     const customer = await this.findCustomer(customerId);
     const user = customer.user;
@@ -353,15 +362,17 @@ export class CustomersService {
       user.phone = dto.phone?.trim() || null;
     }
 
-    if (dto.password !== undefined) {
-      user.passwordHash = await argon2.hash(dto.password, {
-        type: argon2.argon2id,
-      });
-    }
-
     user.updatedAt = new Date();
 
-    customer.user = await this.userRepository.save(user);
+    await this.userRepository.update(user.id, {
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      phone: user.phone,
+      updatedAt: user.updatedAt,
+    });
+
+    customer.user = user;
 
     const points = await this.getGreenPoints([customer.id]);
 

@@ -13,6 +13,7 @@ interface JwtPayload {
   sub: number;
   role: UserRole;
   sid: string;
+  iat: number;
 }
 
 @Injectable()
@@ -58,6 +59,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (!user) {
       throw new UnauthorizedException('Usuario no autorizado');
+    }
+
+    if (!Number.isInteger(payload.iat) || payload.iat <= 0) {
+      throw new UnauthorizedException('Token no válido');
+    }
+
+    if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+      throw new UnauthorizedException('La contraseña ha sido modificada');
     }
 
     const session = await this.sessionsService.findActiveSession(payload.sid, user.id);

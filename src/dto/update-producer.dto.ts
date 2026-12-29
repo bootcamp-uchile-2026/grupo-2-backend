@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsString, IsNotEmpty, IsOptional, MinLength, MaxLength, ValidateIf, IsUrl } from 'class-validator';
+import { IsEmail, IsString, IsNotEmpty, IsOptional, MaxLength, ValidateIf, IsUrl } from 'class-validator';
 
 export class UpdateProducerDto {
 
@@ -8,14 +8,6 @@ export class UpdateProducerDto {
     @IsEmail()
     @MaxLength(255)
     email?: string;
-
-    @ApiPropertyOptional({ example: 'NuevaClave1234!', writeOnly: true })
-    @ValidateIf((object, value) => value !== undefined)
-    @IsString()
-    @IsNotEmpty()
-    @MinLength(8)
-    @MaxLength(128)
-    password?: string;
 
     @ApiPropertyOptional({ example: 'Felipe' })
     @ValidateIf((object, value) => value !== undefined)
