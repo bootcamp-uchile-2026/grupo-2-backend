@@ -16,6 +16,12 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   const configService = app.get(ConfigService);
 
+  const trustedProxies = configService.get<string>('TRUST_PROXY', '').split(',').map(proxy => proxy.trim()).filter(Boolean);
+
+  if (trustedProxies.length > 0) {
+    app.set('trust proxy', trustedProxies);
+  }
+
   app.use(cookieParser());
 
   app.enableCors({

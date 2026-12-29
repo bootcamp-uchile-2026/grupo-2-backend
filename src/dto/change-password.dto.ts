@@ -3,7 +3,7 @@ import { IsString, IsNotEmpty, MinLength, MaxLength } from 'class-validator';
 
 export class ChangePasswordDto {
 
-    @ApiProperty({ writeOnly: true })
+    @ApiProperty({ maxLength: 128, writeOnly: true })
     @IsString()
     @IsNotEmpty()
     @MaxLength(128)
