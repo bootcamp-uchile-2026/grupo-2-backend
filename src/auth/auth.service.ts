@@ -83,7 +83,7 @@ export class AuthService {
           throw new UnauthorizedException('Usuario no autorizado');
         }
 
-        throw new ConflictException('Debe iniciar sesión con su cuenta existente para vincular Google');
+        throw new ConflictException('El correo electrónico ya está registrado. Inicie sesión con su correo y contraseña.');
       }
 
       if (dto.privacyAccepted !== true) {
