@@ -32,7 +32,7 @@ El Backend incorpora servicios para las siguientes funcionalidades:
 
 | Módulo | Descripción |
 |---|---|
-| Autenticación | Inicio de sesión Web mediante cookie HttpOnly y Mobile mediante JWT Bearer. |
+| Autenticación | Inicio de sesión mediante correo y contraseña o Google para clientes, utilizando cookie HttpOnly en Web y JWT Bearer en Mobile. |
 | Clientes | Registro, consulta y actualización de información de clientes. |
 | Productos | Catálogo, búsqueda, filtros y administración de productos. |
 | Categorías | Organización de productos por categorías. |
@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 13 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 14 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -473,6 +473,111 @@ En producción se debe configurar exclusivamente la dirección o subred necesari
 El puerto del Backend debe mantenerse restringido y Nginx debe gestionar correctamente las cabeceras reenviadas.
 
 La configuración efectiva de `TRUST_PROXY` queda pendiente de validación durante el despliegue final en Oracle.
+
+### Autenticación con Google
+
+La API incorpora el método directo de autenticación mediante Google Identity Services y la biblioteca `google-auth-library`.
+
+El Backend verifica el ID Token mediante `OAuth2Client.verifyIdToken()`, comprobando su firma, vigencia, audiencia e identidad. Posteriormente, emite su propio JWT y registra una sesión persistente.
+
+La autenticación con Google está disponible exclusivamente para usuarios con rol CUSTOMER.
+
+#### Endpoints
+
+| Método | Endpoint | Respuesta exitosa |
+| --- | --- | --- |
+| POST | `/auth/google/web` | HTTP 200, datos del usuario y cookie HttpOnly. |
+| POST | `/auth/google/mobile` | HTTP 200, access_token y datos del usuario. |
+
+Ambos endpoints reciben `GoogleLoginDto`:
+
+- `idToken`: ID Token emitido por Google, obligatorio, máximo 8192 caracteres.
+- `privacyAccepted`: valor booleano, obligatorio para registrar una cuenta nueva y opcional para usuarios existentes.
+
+Los contratos de respuesta reutilizan `LoginWebResponseDto` y `LoginMobileResponseDto`.
+
+#### Registro y reglas de negocio
+
+- La identidad de Google se identifica mediante el atributo `sub`.
+- El correo electrónico debe estar verificado por Google.
+- Los usuarios nuevos deben aceptar la política de privacidad.
+- El registro crea el usuario, cliente, carrito y movimiento de bienvenida de 80 Puntos Verdes dentro de una transacción TypeORM.
+- El registro tradicional y el registro mediante Google reutilizan la función `createCustomerAccount()`.
+- Los inicios de sesión posteriores no duplican registros ni beneficios.
+- No se vinculan automáticamente cuentas existentes por coincidencia de correo electrónico.
+- Los usuarios desactivados no pueden autenticarse mediante Google.
+- Las cuentas exclusivamente Google no requieren contraseña local.
+
+#### Modelo de datos
+
+La migración `AddGoogleAuthentication1798582577243` incorpora:
+
+- Columna `google_sub`, VARCHAR(255), nullable y UNIQUE.
+- Modificación de `password_hash` para admitir valores nulos.
+- Restricción `chk_users_auth_credentials`: exige al menos un mecanismo de autenticación.
+- Restricción `chk_users_google_role`: reserva Google para usuarios CUSTOMER.
+
+El modelo conserva las 29 tablas de negocio y alcanza un total de 14 migraciones.
+
+La reversión de esta migración requiere resolver previamente las cuentas que no poseen contraseña local. Eliminar `google_sub` también implica perder la asociación con Google.
+
+#### Configuración de Google Cloud
+
+Se utiliza un proyecto Google Cloud denominado BuenOrigen, administrado por Backend.
+
+| Variable | Descripción |
+| --- | --- |
+| `GOOGLE_WEB_CLIENT_ID` | Client ID autorizado para verificar los ID Tokens de Web. |
+| `GOOGLE_MOBILE_CLIENT_IDS` | Audiencias autorizadas para Mobile, separadas por comas. |
+
+El método directo no requiere almacenar el Client Secret de Google.
+
+Para desarrollo Web se configuraron los orígenes `http://localhost` y `http://localhost:5173`.
+
+Frontend debe obtener el ID Token mediante Google Identity Services y enviarlo al endpoint Web utilizando `credentials: include`.
+
+Mobile debe obtener el ID Token mediante su SDK de Google y enviarlo al endpoint Mobile. El JWT devuelto por BuenOrigen se utiliza mediante el encabezado Authorization con Bearer Token.
+
+La configuración OAuth definitiva de Mobile requiere coordinar los identificadores de aplicación, certificados de firma y audiencias correspondientes. La configuración de producción Web requiere autorizar el origen definitivo de Frontend.
+
+#### Seguridad y respuestas HTTP
+
+| Código HTTP | Descripción |
+| --- | --- |
+| 200 | Registro o autenticación exitosa. |
+| 400 | Datos inválidos o política de privacidad no aceptada. |
+| 401 | Identidad inválida, audiencia incorrecta o cuenta no autorizada. |
+| 403 | Origen de solicitud no autorizado. |
+| 409 | Conflicto con una cuenta existente. |
+| 429 | Límite de solicitudes excedido. |
+| 503 | Autenticación Google no configurada. |
+
+Los endpoints aplican un límite independiente de cinco solicitudes por minuto por IP. La autenticación Web mantiene la protección CSRF mediante validación del encabezado Origin.
+
+La emisión de JWT y la gestión de sesiones son compartidas con la autenticación tradicional. Pino excluye los cuerpos de solicitudes HTTP e incorpora el campo `idToken` entre los datos sensibles.
+
+#### Validaciones funcionales - Issue #150
+
+Se aprobaron 29 de los 29 escenarios ejecutados localmente por Backend.
+
+| Pruebas | Resultado |
+| --- | --- |
+| 1-4 | Regresión de autenticación tradicional Web y Mobile. |
+| 5-13 | Configuración, validación de DTO, CSRF, throttling y OpenAPI. |
+| 14-16 | Registro tradicional, integridad y prevención de duplicados. |
+| 17-18 | Rechazo de ID Token inválido y audiencia incorrecta. |
+| 19-23 | Privacidad, registro real Google, persistencia, login recurrente y cookie HttpOnly. |
+| 24 | Integración Google Mobile pendiente de configuración y validación desde la aplicación móvil. |
+| 25-27 | Conflicto de correo, cuenta desactivada y login sin contraseña local. |
+| 28 | Registro concurrente: dos solicitudes exitosas, una cuenta y dos sesiones independientes. |
+| 29 | Restricciones CHECK y UNIQUE de PostgreSQL. |
+| 30 | Trazabilidad de solicitudes sin exposición del ID Token de prueba. |
+
+Las pruebas Web utilizaron ID Tokens reales emitidos por Google. Se verificó la creación de clientes, carritos y movimientos de bienvenida, además de la autorización sobre recursos propios.
+
+Las cuentas personales, sesiones y archivos temporales utilizados durante las pruebas fueron eliminados del ambiente local.
+
+La autenticación Mobile está implementada y documentada. Su integración real permanece pendiente de coordinación con el equipo Mobile y no se contabiliza como una prueba aprobada.
 
 ## Fortalecimiento de seguridad
 

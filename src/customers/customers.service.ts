@@ -7,7 +7,6 @@ import { DataSource, EntityManager, Repository } from 'typeorm';
 import * as argon2 from 'argon2';
 import { UserEntity, UserRole } from '../models/user.entity';
 import { CustomerEntity } from '../models/customer.entity';
-import { CartEntity } from '../models/cart.entity';
 import { GreenPointMovementEntity, GreenPointMovementType } from '../models/green-point-movement.entity';
 import { CreateCustomerDto } from '../dto/create-customer.dto';
 import { UpdateCustomerDto } from '../dto/update-customer.dto';
@@ -16,6 +15,7 @@ import { PaginationDto } from '../dto/pagination.dto';
 import { CustomerNotFoundError } from '../common/errors/customer-not-found.error';
 import { DuplicateEmailError } from '../common/errors/duplicate-email.error';
 import { CustomerMapper } from './customer.mapper';
+import { createCustomerAccount } from './customer-registration';
 import { CustomerGreenFootprintDto } from 'src/dto/customer-green-footprint.dto';
 import { GreenPointMovementDto } from 'src/dto/green-point-movement.dto';
 import { UpdateUserStatusDto } from '../dto/update-user-status.dto';
@@ -61,45 +61,14 @@ export class CustomersService {
 
     return this.dataSource.transaction(async manager => {
 
-      const user = manager.create(UserEntity, {
+      const savedCustomer = await createCustomerAccount(manager, {
         email,
         passwordHash,
+        googleSub: null,
         firstName,
         lastName: dto.lastName?.trim() || null,
         phone: dto.phone?.trim() || null,
-        profileFileId: null,
-        role: UserRole.CUSTOMER,
-        isActive: true,
-        privacyAcceptedAt: new Date(),
       });
-
-      const savedUser = await manager.save(user);
-
-      const customer = manager.create(CustomerEntity, {
-        userId: savedUser.id,
-      });
-
-      const savedCustomer = await manager.save(customer);
-
-      const cart = manager.create(CartEntity, {
-        customerId: savedCustomer.id,
-      });
-
-      await manager.save(cart);
-
-      const welcomeMovement = manager.create(GreenPointMovementEntity, {
-        customerId: savedCustomer.id,
-        type: GreenPointMovementType.WELCOME,
-        points: 80,
-        orderId: null,
-        returnId: null,
-        reviewId: null,
-        description: 'Puntos verdes de bienvenida',
-      });
-
-      await manager.save(welcomeMovement);
-
-      savedCustomer.user = savedUser;
 
       return CustomerMapper.toResponseDto(savedCustomer, 80);
     });

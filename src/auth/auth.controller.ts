@@ -3,10 +3,11 @@ import { SessionClientType } from '../models/user-session.entity';
 import { Controller, Post, Body, HttpCode, Res, UseGuards, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiBody, ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiTooManyRequestsResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBody, ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiTooManyRequestsResponse, ApiConflictResponse, ApiServiceUnavailableResponse } from '@nestjs/swagger';
 import type { Response, CookieOptions, Request } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from '../dto/login.dto';
+import { GoogleLoginDto } from '../dto/google-login.dto';
 import { LoginWebResponseDto, LoginMobileResponseDto } from '../dto/login-response.dto';
 
 @ApiTags('Autenticación')
@@ -82,6 +83,55 @@ export class AuthController {
   loginMobile(@Body() dto: LoginDto): Promise<LoginMobileResponseDto> {
 
     return this.authService.login(dto, SessionClientType.MOBILE);
+  }
+
+  @Post('google/web')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Iniciar sesión Web con Google',
+    description: 'Verifica la identidad de Google, registra al cliente cuando corresponda y entrega el JWT mediante una cookie HttpOnly.',
+  })
+  @ApiBody({ type: GoogleLoginDto })
+  @ApiOkResponse({ description: 'Autenticación Web exitosa.', type: LoginWebResponseDto })
+  @ApiBadRequestResponse({ description: 'Datos inválidos o política de privacidad no aceptada.' })
+  @ApiUnauthorizedResponse({ description: 'Identidad de Google inválida o usuario no autorizado.' })
+  @ApiForbiddenResponse({ description: 'Origen de solicitud no autorizado.' })
+  @ApiConflictResponse({ description: 'Conflicto con una cuenta existente.' })
+  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de autenticación.' })
+  @ApiServiceUnavailableResponse({ description: 'Autenticación con Google no configurada.' })
+  async loginGoogleWeb(@Body() dto: GoogleLoginDto, @Res({ passthrough: true }) res: Response): Promise<LoginWebResponseDto> {
+
+    const result = await this.authService.loginGoogle(dto, SessionClientType.WEB);
+
+    res.cookie('access_token', result.access_token, {
+      ...this.getCookieOptions(),
+      maxAge: this.authService.getTokenMaxAge(result.access_token),
+    });
+
+    return { user: result.user };
+  }
+
+  @Post('google/mobile')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Iniciar sesión Mobile con Google',
+    description: 'Verifica la identidad de Google, registra al cliente cuando corresponda y devuelve el JWT para autenticación mediante Bearer Token.',
+  })
+  @ApiBody({ type: GoogleLoginDto })
+  @ApiOkResponse({ description: 'Autenticación Mobile exitosa.', type: LoginMobileResponseDto })
+  @ApiBadRequestResponse({ description: 'Datos inválidos o política de privacidad no aceptada.' })
+  @ApiUnauthorizedResponse({ description: 'Identidad de Google inválida o usuario no autorizado.' })
+  @ApiForbiddenResponse({ description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiConflictResponse({ description: 'Conflicto con una cuenta existente.' })
+  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de autenticación.' })
+  @ApiServiceUnavailableResponse({ description: 'Autenticación con Google no configurada.' })
+  loginGoogleMobile(@Body() dto: GoogleLoginDto): Promise<LoginMobileResponseDto> {
+
+    return this.authService.loginGoogle(dto, SessionClientType.MOBILE);
   }
 
   @Post('logout')
