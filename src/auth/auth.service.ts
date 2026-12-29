@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { SessionsService } from './sessions.service';
+import { SessionsService, SessionCredential } from './sessions.service';
 import { SessionClientType } from '../models/user-session.entity';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -50,6 +50,14 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
+    return this.createAuthenticatedSession(user, clientType, {
+      type: 'PASSWORD',
+      passwordHash: user.passwordHash,
+    });
+  }
+
+  private async createAuthenticatedSession(user: UserEntity, clientType: SessionClientType, credential: SessionCredential): Promise<LoginMobileResponseDto> {
+
     let customerId: number | null = null;
     let producerId: number | null = null;
 
@@ -99,7 +107,7 @@ export class AuthService {
     }
 
     await this.sessionsService.createSession(
-      sessionId, user.id, clientType, new Date(decoded.exp * 1000), user.passwordHash,
+      sessionId, user.id, clientType, new Date(decoded.exp * 1000), credential,
     );
 
     return {

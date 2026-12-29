@@ -4,6 +4,10 @@ import { DataSource, EntityManager, IsNull, MoreThan, Repository } from 'typeorm
 import { UserEntity } from '../models/user.entity';
 import { UserSessionEntity, SessionClientType } from '../models/user-session.entity';
 
+export type SessionCredential =
+    | { type: 'PASSWORD'; passwordHash: string }
+    | { type: 'GOOGLE'; googleSub: string };
+
 @Injectable()
 export class SessionsService {
 
@@ -13,7 +17,7 @@ export class SessionsService {
         private readonly dataSource: DataSource,
     ) { }
 
-    async createSession(sessionId: string, userId: number, clientType: SessionClientType, expiresAt: Date, passwordHash: string): Promise<UserSessionEntity> {
+    async createSession(sessionId: string, userId: number, clientType: SessionClientType, expiresAt: Date, credential: SessionCredential): Promise<UserSessionEntity> {
 
         return this.dataSource.transaction(async manager => {
 
@@ -22,7 +26,15 @@ export class SessionsService {
                 lock: { mode: 'pessimistic_write' },
             });
 
-            if (!user || user.passwordHash !== passwordHash) {
+            if (!user) {
+                throw new UnauthorizedException('Usuario no autorizado');
+            }
+
+            const credentialIsValid = credential.type === 'PASSWORD'
+                ? user.passwordHash === credential.passwordHash
+                : user.googleSub === credential.googleSub;
+
+            if (!credentialIsValid) {
                 throw new UnauthorizedException('Usuario no autorizado');
             }
 
