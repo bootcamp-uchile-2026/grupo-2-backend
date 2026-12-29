@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiOkResponse, ApiParam, ApiBadRequestResponse, ApiNotFoundResponse, ApiBearerAuth, ApiCreatedResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiBody, ApiConsumes, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse, ApiParam, ApiBadRequestResponse, ApiNotFoundResponse, ApiBearerAuth, ApiCookieAuth, ApiCreatedResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiBody, ApiConsumes, ApiResponse } from '@nestjs/swagger';
 import { ArticlesService } from './articles.service';
 import { ArticleDetailDto } from '../dto/article-detail.dto';
 import { PaginationDto } from '../dto/pagination.dto';
@@ -39,6 +39,7 @@ export class ArticlesController {
 
     @Post()
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({
@@ -65,6 +66,7 @@ export class ArticlesController {
 
     @Post(':articleId/cover')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({
@@ -112,6 +114,7 @@ export class ArticlesController {
 
     @Get('manage')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({
@@ -135,6 +138,7 @@ export class ArticlesController {
 
     @Get(':articleId/manage')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({
@@ -189,6 +193,7 @@ export class ArticlesController {
 
     @Patch(':articleId')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({
@@ -223,6 +228,7 @@ export class ArticlesController {
 
     @Patch(':articleId/status')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({

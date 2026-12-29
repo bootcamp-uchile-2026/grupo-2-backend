@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Patch, Body, Param, ParseIntPipe, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, Delete, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiCreatedResponse, ApiConflictResponse, ApiConsumes, ApiBody, ApiResponse, ApiNoContentResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiCookieAuth, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiCreatedResponse, ApiConflictResponse, ApiConsumes, ApiBody, ApiResponse, ApiNoContentResponse } from '@nestjs/swagger';
 import { ProducersService } from './producers.service';
 import { ProducerDetailDto } from '../dto/producer-detail.dto';
 import { PaginationDto } from '../dto/pagination.dto';
@@ -32,6 +32,7 @@ export class ProducersController {
 
   @Post()
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiOperation({
@@ -58,6 +59,7 @@ export class ProducersController {
 
   @Post(':producerId/products')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -90,6 +92,7 @@ export class ProducersController {
 
   @Post(':producerId/products/:productId/images')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -143,6 +146,7 @@ export class ProducersController {
 
   @Patch(':producerId/products/:productId/images/:imageId/primary')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -180,6 +184,7 @@ export class ProducersController {
   @Delete(':producerId/products/:productId/images/:imageId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -216,6 +221,7 @@ export class ProducersController {
 
   @Post(':producerId/profile/image')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({ summary: 'Cargar o reemplazar foto de perfil del emprendedor' })
@@ -259,6 +265,7 @@ export class ProducersController {
 
   @Post(':producerId/logo')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -306,6 +313,7 @@ export class ProducersController {
 
   @Post(':producerId/banner')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({ summary: 'Cargar o reemplazar banner del emprendedor' })
@@ -363,6 +371,7 @@ export class ProducersController {
 
   @Get('manage')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiOperation({
@@ -408,6 +417,7 @@ export class ProducersController {
 
   @Get(':producerId/manage')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiOperation({
@@ -462,6 +472,7 @@ export class ProducersController {
 
   @Get(':producerId/products/manage')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -492,6 +503,7 @@ export class ProducersController {
 
   @Get(':producerId/products/:productId')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -524,6 +536,7 @@ export class ProducersController {
 
   @Get(':producerId/profile')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -555,6 +568,7 @@ export class ProducersController {
 
   @Get(':producerId/statistics')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -585,6 +599,7 @@ export class ProducersController {
 
   @Patch(':producerId/profile')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
@@ -619,6 +634,7 @@ export class ProducersController {
 
   @Patch(':producerId/status')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiOperation({
@@ -650,6 +666,7 @@ export class ProducersController {
 
   @Patch(':producerId/products/:productId')
   @ApiBearerAuth()
+  @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
