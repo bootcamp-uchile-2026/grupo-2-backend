@@ -30,8 +30,10 @@ services:
       DB_HOST: db-postgres
       DB_PORT: 5432
       BASE_ARCHIVOS: /app/ARCHIVOS
+      LOG_DIR: /app/logs
     volumes:
       - /home/bootcamp/storage/ecotienda:/app/ARCHIVOS
+      - /home/bootcamp/storage/ecotienda-logs:/app/logs
     ports:
       - "3004:3000"
     depends_on:
