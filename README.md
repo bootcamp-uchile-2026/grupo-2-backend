@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 12 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 13 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -333,7 +333,7 @@ La API utiliza JWT como mecanismo de autenticación, diferenciando su transporte
 | POST | `/auth/login/mobile` | Crea una sesión MOBILE y devuelve el JWT y los datos del usuario en formato JSON. |
 | POST | `/auth/logout` | Revoca la sesión autenticada actual y elimina la cookie de autenticación. Admite cookie o Bearer Token. |
 
-Ambos endpoints de inicio de sesión responden HTTP 200 cuando las credenciales son válidas y HTTP 401 cuando son incorrectas o la cuenta está desactivada.
+Ambos endpoints de inicio de sesión responden HTTP 200 cuando las credenciales son válidas, HTTP 400 cuando los datos no cumplen las validaciones, HTTP 401 cuando las credenciales son incorrectas o la cuenta está desactivada y HTTP 429 cuando se supera el límite de solicitudes.
 
 El endpoint anterior `/auth/login` fue eliminado.
 
@@ -362,6 +362,10 @@ El endpoint anterior `/auth/login` fue eliminado.
 - Protección CSRF mediante validación del encabezado Origin en solicitudes no seguras con cookies y en el login Web. El logout Mobile mediante Bearer Token no requiere Origin cuando no existe una cookie de autenticación.
 - Respuesta HTTP 403 cuando el origen requerido es inexistente o no está autorizado.
 - Documentación Swagger con Cookie y Bearer como mecanismos alternativos.
+- Longitud máxima de 255 caracteres para el correo electrónico y 128 caracteres para la contraseña en el login.
+- Limitación de solicitudes de autenticación mediante `@nestjs/throttler`.
+- Deshabilitación del encabezado `X-Powered-By`.
+- Configuración explícita de proxies confiables mediante `TRUST_PROXY`.
 
 El cierre de sesión requiere autenticación, responde HTTP 200 y revoca inmediatamente la sesión actual. Los JWT asociados a sesiones revocadas son rechazados con HTTP 401.
 
@@ -373,6 +377,9 @@ El Backend mantiene sesiones persistentes mediante la entidad `UserSessionEntity
 - El JWT incorpora el identificador de sesión (`sid`), además del identificador del usuario (`sub`), rol, fecha de emisión y expiración.
 - La fecha de expiración de la sesión coincide con la expiración del JWT.
 - El campo `last_login_at` de la tabla `users` registra el último inicio de sesión exitoso.
+- El campo `password_changed_at` registra la fecha del último cambio de contraseña.
+- El cambio de contraseña revoca todas las sesiones anteriores del usuario.
+- La estrategia JWT compara la fecha de emisión (`iat`) con la fecha del último cambio de contraseña, utilizando precisión de segundos.
 - La estrategia JWT verifica que el usuario esté activo y que su sesión exista, le pertenezca y no esté revocada ni expirada.
 - El logout revoca únicamente la sesión utilizada, sin afectar las demás sesiones del usuario.
 - La desactivación de clientes y productores revoca todas sus sesiones mediante una transacción TypeORM.
@@ -388,6 +395,54 @@ La implementación actual no incorpora Refresh Tokens ni almacena el JWT complet
 Se verificaron localmente 14 escenarios representativos, incluyendo creación de sesiones Web y Mobile, persistencia, último acceso, expiración, logout, revocación, protección CSRF y desactivación y reactivación de cuentas.
 
 Todos los escenarios definidos fueron aprobados. La validación del atributo Secure sobre HTTPS queda asociada al despliegue final.
+
+### Cambio seguro de contraseña
+
+La actualización de contraseña se encuentra separada de la actualización general del perfil.
+
+| Método | Endpoint | Rol |
+|---|---|---|
+| PATCH | `/customers/:customerId/password` | CUSTOMER |
+| PATCH | `/producers/:producerId/password` | PRODUCER |
+
+Ambos endpoints requieren autenticación y validación de propiedad del recurso.
+
+El cuerpo de la solicitud contiene las propiedades `currentPassword` y `newPassword`.
+
+La contraseña actual admite un máximo de 128 caracteres. La nueva contraseña debe contener entre 8 y 128 caracteres.
+
+| Código HTTP | Descripción |
+|---|---|
+| 204 | Contraseña actualizada correctamente. |
+| 400 | Datos inválidos o contraseña actual incorrecta. |
+| 401 | Usuario no autenticado o sesión inválida. |
+| 403 | Rol incorrecto, recurso ajeno u origen no autorizado. |
+| 404 | Cliente o productor no encontrado. |
+
+El servicio de autenticación verifica la contraseña actual mediante Argon2, genera un nuevo hash Argon2id y actualiza el campo `password_changed_at`.
+
+La actualización de credenciales y la revocación de todas las sesiones se realizan dentro de una misma transacción TypeORM, utilizando un bloqueo pesimista sobre el usuario.
+
+La estrategia JWT compara la fecha de emisión (`iat`) con la fecha del último cambio de contraseña, utilizando precisión de segundos y validando la sesión persistente.
+
+Después de un cambio exitoso, Web y Mobile deben solicitar nuevamente la autenticación del usuario.
+
+Los DTO de actualización de perfiles no admiten la propiedad `password`.
+
+### Limitación de solicitudes de autenticación
+
+Se utiliza `@nestjs/throttler` para limitar las solicitudes a los endpoints de inicio de sesión.
+
+| Endpoint | Límite | Ventana |
+|---|---|---|
+| `/auth/login/web` | 5 solicitudes por IP | 60 segundos |
+| `/auth/login/mobile` | 5 solicitudes por IP | 60 segundos |
+
+Al superar el límite, la API responde HTTP 429 e incorpora el encabezado `Retry-After`.
+
+Los contadores son independientes por endpoint y se mantienen en memoria. Se reinician al reiniciar la aplicación y no se comparten entre distintas instancias del Backend.
+
+El guard se aplica exclusivamente a los endpoints de login.
 
 ### Configuración local
 
@@ -406,6 +461,63 @@ En producción se debe habilitar HTTPS y configurar `COOKIE_SECURE=true`.
 Los orígenes autorizados y la política SameSite deben establecerse de acuerdo con los dominios definitivos de Frontend y Backend.
 
 Se recomienda utilizar dominios pertenecientes al mismo sitio para evitar restricciones de cookies de terceros.
+
+#### Proxies confiables
+
+La variable de entorno `TRUST_PROXY` permite configurar las direcciones IP o subredes CIDR de proxies confiables, separadas por comas.
+
+Su valor predeterminado es vacío, por lo que Express no confía en proxies.
+
+En producción se debe configurar exclusivamente la dirección o subred necesaria del proxy confiable.
+
+El puerto del Backend debe mantenerse restringido y Nginx debe gestionar correctamente las cabeceras reenviadas.
+
+La configuración efectiva de `TRUST_PROXY` queda pendiente de validación durante el despliegue final en Oracle.
+
+## Fortalecimiento de seguridad
+
+Las medidas incorporadas consideran las observaciones del informe de análisis de código y los requerimientos de la entrega final.
+
+### Auditoría de dependencias
+
+Se utilizaron los comandos `npm audit`, `npm audit --omit=dev` y `npm audit fix`.
+
+Resultados de la auditoría del 29 de diciembre de 2026:
+
+| Alcance | Antes | Después |
+|---|---:|---:|
+| Dependencias de producción | 13 | 0 |
+| Auditoría completa | 34 | 19 |
+| Vulnerabilidades críticas | 3 | 0 |
+| Vulnerabilidades altas | 10 | 0 |
+| Vulnerabilidades moderadas | 21 | 19 |
+
+Las vulnerabilidades restantes corresponden a dependencias de desarrollo asociadas a glob, minimatch, NestJS CLI y herramientas de pruebas.
+
+No se utilizó `npm audit fix --force`, debido a que la solución automática propuesta requiere cambios mayores potencialmente incompatibles.
+
+Los resultados corresponden a las vulnerabilidades conocidas reportadas por npm y no garantizan la ausencia de otras vulnerabilidades.
+
+### Validaciones funcionales de seguridad
+
+Se ejecutaron 25 escenarios funcionales numerados, con resultados satisfactorios en el ambiente local.
+
+| Escenarios | Validación |
+|---|---|
+| 1-7 | Validación de contraseñas, autenticación, roles, propiedad y protección de los DTO de perfil. |
+| 8-12 | Cambio de contraseña del cliente, invalidación de sesiones Web y Mobile y nuevo login. |
+| 13-16 | Propiedad del productor, cambio de contraseña, invalidación del JWT y nuevo login. |
+| 17-21 | Throttling Web y Mobile, HTTP 429, recuperación del acceso y OpenAPI. |
+| 22 | Rechazo de manipulación de IP mediante X-Forwarded-For en ambiente local. |
+| 23 | Cambio concurrente de contraseña, con respuestas HTTP 204 y 400. |
+| 24 | Aceptación de un JWT nuevo emitido durante el mismo segundo del cambio de contraseña. |
+| 25 | Regresión de carga, recuperación y eliminación de imágenes tras actualizar Multer. |
+
+Adicionalmente, se verificaron los límites de longitud de las credenciales, la ausencia de X-Powered-By, la persistencia de la fecha de cambio de contraseña, la revocación de sesiones y la restauración de las credenciales de prueba.
+
+La prueba de imágenes comprobó la recuperación mediante su URL pública y la igualdad binaria y SHA-256 respecto del archivo original.
+
+La configuración de proxies confiables detrás de Nginx queda pendiente de validación en el despliegue final.
 
 ## Versionado y Docker Hub
 
