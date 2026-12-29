@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 14 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 15 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -196,7 +196,7 @@ La ejecución sobre una base de datos existente debe considerar la conservación
 
 El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
 
-Las migraciones estructurales actuales contemplan **29 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
+Las migraciones estructurales actuales contemplan **30 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
 
 El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
 
@@ -578,6 +578,64 @@ Las pruebas Web utilizaron ID Tokens reales emitidos por Google. Se verificó la
 Las cuentas personales, sesiones y archivos temporales utilizados durante las pruebas fueron eliminados del ambiente local.
 
 La autenticación Mobile está implementada y documentada. Su integración real permanece pendiente de coordinación con el equipo Mobile y no se contabiliza como una prueba aprobada.
+
+### Recuperación de contraseña
+
+La API incorpora recuperación de contraseña mediante correo electrónico utilizando Nodemailer y un servidor SMTP configurable.
+
+| Método | Endpoint | Respuesta |
+| --- | --- | --- |
+| POST | `/auth/forgot-password` | HTTP 200 con mensaje genérico. |
+| POST | `/auth/reset-password` | HTTP 204 sin contenido. |
+
+Ambos endpoints son compartidos por Web y Mobile.
+
+El DTO `ForgotPasswordDto` recibe el correo electrónico. El DTO `ResetPasswordDto` recibe el token de recuperación y `newPassword`.
+
+#### Seguridad
+
+- Tokens aleatorios de 256 bits generados mediante `crypto.randomBytes()`.
+- Persistencia exclusiva del hash SHA-256 del token.
+- Vigencia de 15 minutos y uso único.
+- Invalidación de enlaces anteriores al solicitar un nuevo correo.
+- Invalidación de enlaces al cambiar la contraseña mediante el mecanismo autenticado.
+- Validación de identidad, estado activo y correo asociado.
+- Actualización de contraseña mediante Argon2id.
+- Revocación transaccional de todas las sesiones anteriores.
+- Bloqueo pesimista para proteger la consistencia de los cambios.
+- Respuestas genéricas para cuentas inexistentes o no habilitadas.
+- Las cuentas exclusivamente Google conservan su mecanismo de autenticación.
+- Throttling de tres solicitudes de recuperación y cinco de restablecimiento por minuto e IP.
+
+#### Persistencia
+
+La migración `AddPasswordResetTokens1798587996385` incorpora la tabla `password_reset_tokens`, con clave foránea a usuarios, índice de usuario y restricción UNIQUE sobre el hash del token.
+
+El modelo alcanza 30 tablas de negocio y 15 migraciones.
+
+#### Configuración
+
+| Variable | Descripción |
+| --- | --- |
+| `SMTP_HOST` | Servidor SMTP. |
+| `SMTP_PORT` | Puerto SMTP. |
+| `SMTP_SECURE` | Conexión TLS directa. |
+| `SMTP_USER` | Usuario SMTP. |
+| `SMTP_PASSWORD` | Credencial SMTP. |
+| `SMTP_FROM` | Remitente. |
+| `PASSWORD_RESET_URL` | URL de la pantalla de recuperación. |
+
+El módulo MailModule permite reutilizar MailService en otras funcionalidades.
+
+#### Pruebas locales - Issue #151
+
+Se utilizó Mailpit en Docker para verificar el envío de correos sin depender de un proveedor externo.
+
+Se verificó la recepción de correos, persistencia del hash, expiración, reenvío, invalidación, uso único, validación de DTO, throttling, restablecimiento, revocación de sesiones y autenticación con la nueva contraseña.
+
+La contraseña original de prueba fue restaurada.
+
+La configuración SMTP de producción y la URL definitiva de recuperación quedan pendientes de integración. La respuesta genérica evita revelar directamente la existencia de cuentas, aunque permanece una diferencia temporal asociada al envío SMTP.
 
 ## Fortalecimiento de seguridad
 

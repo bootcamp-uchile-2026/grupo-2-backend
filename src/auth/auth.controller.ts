@@ -1,3 +1,6 @@
+import { ForgotPasswordDto } from '../dto/forgot-password.dto';
+import { ResetPasswordDto } from '../dto/reset-password.dto';
+import { ApiNoContentResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { SessionClientType } from '../models/user-session.entity';
 import { Controller, Post, Body, HttpCode, Res, UseGuards, Req } from '@nestjs/common';
@@ -132,6 +135,37 @@ export class AuthController {
   loginGoogleMobile(@Body() dto: GoogleLoginDto): Promise<LoginMobileResponseDto> {
 
     return this.authService.loginGoogle(dto, SessionClientType.MOBILE);
+  }
+
+  @Post('forgot-password')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Solicitar recuperación de contraseña' })
+  @ApiBody({ type: ForgotPasswordDto })
+  @ApiOkResponse({ description: 'Solicitud procesada sin revelar la existencia de la cuenta.' })
+  @ApiBadRequestResponse({ description: 'Correo electrónico inválido.' })
+  @ApiForbiddenResponse({ description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiTooManyRequestsResponse({ description: 'Demasiadas solicitudes de recuperación.' })
+  @ApiServiceUnavailableResponse({ description: 'Servicio de recuperación no configurado.' })
+  forgotPassword(@Body() dto: ForgotPasswordDto): Promise<{ message: string }> {
+
+    return this.authService.forgotPassword(dto);
+  }
+
+  @Post('reset-password')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Restablecer contraseña mediante un token de recuperación' })
+  @ApiBody({ type: ResetPasswordDto })
+  @ApiNoContentResponse({ description: 'Contraseña actualizada y sesiones anteriores revocadas.' })
+  @ApiBadRequestResponse({ description: 'Token inválido, expirado, utilizado o datos incorrectos.' })
+  @ApiForbiddenResponse({ description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de restablecimiento.' })
+  resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+
+    return this.authService.resetPassword(dto);
   }
 
   @Post('logout')

@@ -1,11 +1,16 @@
-import { randomUUID } from 'node:crypto';
+import { Logger } from '@nestjs/common';
+import { MailService } from '../common/mail/mail.service';
+import { PasswordResetTokenEntity } from '../models/password-reset-token.entity';
+import { ForgotPasswordDto } from '../dto/forgot-password.dto';
+import { ResetPasswordDto } from '../dto/reset-password.dto';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { SessionsService, SessionCredential } from './sessions.service';
 import { SessionClientType } from '../models/user-session.entity';
 import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, Repository, IsNull } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { UserEntity, UserRole } from '../models/user.entity';
@@ -22,6 +27,7 @@ import { LoginMobileResponseDto } from '../dto/login-response.dto';
 export class AuthService {
 
   private readonly googleClient = new OAuth2Client();
+  private readonly logger = new Logger(AuthService.name);
 
   constructor(
     @InjectRepository(UserEntity)
@@ -36,7 +42,8 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly sessionsService: SessionsService,
     private readonly dataSource: DataSource,
-    private readonly configService: ConfigService) { }
+    private readonly configService: ConfigService,
+    private readonly mailService: MailService) { }
 
   async login(dto: LoginDto, clientType: SessionClientType): Promise<LoginMobileResponseDto> {
 
@@ -244,6 +251,128 @@ export class AuthService {
       },
     };
   }
+  async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string }> {
+
+    const message = 'Si el correo está asociado a una cuenta habilitada para recuperación, recibirás las instrucciones correspondientes.';
+    const email = dto.email.trim().toLowerCase();
+    const resetUrl = this.configService.get<string>('PASSWORD_RESET_URL');
+
+    if (!this.mailService.isConfigured() || !resetUrl) {
+      throw new ServiceUnavailableException('La recuperación de contraseña no está configurada');
+    }
+
+    let url: URL;
+
+    try {
+      url = new URL(resetUrl);
+
+      if (!['http:', 'https:'].includes(url.protocol)
+        || (this.configService.get<string>('NODE_ENV') === 'production' && url.protocol !== 'https:')) {
+        throw new Error('URL inválida');
+      }
+    } catch {
+      throw new ServiceUnavailableException('La URL de recuperación no está configurada correctamente');
+    }
+
+    const token = randomBytes(32).toString('hex');
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+
+    const reset = await this.dataSource.transaction(async manager => {
+
+      const user = await manager.findOne(UserEntity, {
+        where: { email, isActive: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user || !user.passwordHash) {
+        return null;
+      }
+
+      const now = new Date();
+
+      await manager.update(PasswordResetTokenEntity,
+        { userId: user.id, usedAt: IsNull() },
+        { usedAt: now });
+
+      return manager.save(PasswordResetTokenEntity, {
+        userId: user.id,
+        email: user.email,
+        tokenHash,
+        expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
+        usedAt: null,
+      });
+    });
+
+    if (reset) {
+
+      url.searchParams.set('token', token);
+
+      try {
+        await this.mailService.sendMail(
+          email,
+          'BuenOrigen - Recuperación de contraseña',
+          `Solicitaste restablecer tu contraseña en BuenOrigen.\n\n${url.toString()}\n\nEl enlace tiene una vigencia de 15 minutos y solo puede utilizarse una vez. Si no solicitaste este cambio, ignora este mensaje.`,
+        );
+      } catch {
+        await this.dataSource.getRepository(PasswordResetTokenEntity).update(
+          { id: reset.id, usedAt: IsNull() },
+          { usedAt: new Date() },
+        );
+
+        this.logger.warn('No fue posible enviar el correo de recuperación');
+      }
+    }
+
+    return { message };
+  }
+
+  async resetPassword(dto: ResetPasswordDto): Promise<void> {
+
+    const tokenHash = createHash('sha256').update(dto.token).digest('hex');
+    const invalidToken = 'El enlace de recuperación es inválido o ha expirado';
+
+    const candidate = await this.dataSource.getRepository(PasswordResetTokenEntity).findOne({
+      where: { tokenHash, usedAt: IsNull() },
+    });
+
+    if (!candidate || candidate.expiresAt.getTime() <= Date.now()) {
+      throw new BadRequestException(invalidToken);
+    }
+
+    await this.dataSource.transaction(async manager => {
+
+      const user = await manager.findOne(UserEntity, {
+        where: { id: candidate.userId, isActive: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      const reset = await manager.findOne(PasswordResetTokenEntity, {
+        where: { id: candidate.id, tokenHash, usedAt: IsNull() },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user || !user.passwordHash || !reset || reset.email !== user.email
+        || reset.expiresAt.getTime() <= Date.now()) {
+        throw new BadRequestException(invalidToken);
+      }
+
+      const passwordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
+      const now = new Date();
+
+      await manager.update(UserEntity, user.id, {
+        passwordHash,
+        passwordChangedAt: now,
+        updatedAt: now,
+      });
+
+      await manager.update(PasswordResetTokenEntity,
+        { userId: user.id, usedAt: IsNull() },
+        { usedAt: now });
+
+      await this.sessionsService.revokeAllSessions(user.id, manager);
+    });
+  }
+
   async changePassword(userId: number, dto: ChangePasswordDto): Promise<void> {
 
     await this.dataSource.transaction(async manager => {
@@ -269,6 +398,10 @@ export class AuthService {
         passwordChangedAt,
         updatedAt: passwordChangedAt,
       });
+
+      await manager.update(PasswordResetTokenEntity,
+        { userId: user.id, usedAt: IsNull() },
+        { usedAt: passwordChangedAt });
 
       await this.sessionsService.revokeAllSessions(user.id, manager);
     });
