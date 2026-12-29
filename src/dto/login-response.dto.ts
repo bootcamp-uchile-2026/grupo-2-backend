@@ -43,12 +43,6 @@ export class AuthenticatedUserDto {
 export class LoginResponseDto {
 
   @ApiProperty({
-    description: 'Token JWT de autenticación.',
-    example: 'eyJhbGciOiJIUzI1NiIs...',
-  })
-  access_token: string;
-
-  @ApiProperty({
     description: 'Información del usuario autenticado.',
     type: AuthenticatedUserDto,
   })
