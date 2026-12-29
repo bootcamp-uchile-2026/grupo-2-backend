@@ -4,10 +4,19 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { ResourceNotFoundFilter } from './common/filters/resource-not-found.filter';
 import { ConflictFilter } from './common/filters/conflict.filter';
+import { ConfigService } from '@nestjs/config';
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.enableCors();
+  const configService = app.get(ConfigService);
+
+  app.use(cookieParser());
+
+  app.enableCors({
+    origin: configService.get<string>('CORS_ORIGINS', '').split(',').map(origin => origin.trim()).filter(Boolean),
+    credentials: true,
+  });
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -26,6 +35,7 @@ async function bootstrap() {
     .setDescription('Backend API for BuenOrigen')
     .setVersion('3.0.1')
     .addBearerAuth()
+    .addCookieAuth('access_token')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

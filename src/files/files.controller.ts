@@ -1,5 +1,5 @@
 import { Controller, Get, Param, ParseUUIDPipe, StreamableFile, UseGuards, Header } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiOkResponse, ApiBadRequestResponse, ApiNotFoundResponse, ApiBearerAuth, ApiUnauthorizedResponse, ApiProduces } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiParam, ApiOkResponse, ApiBadRequestResponse, ApiNotFoundResponse, ApiBearerAuth, ApiCookieAuth, ApiUnauthorizedResponse, ApiProduces } from '@nestjs/swagger';
 import { FilesService } from './files.service';
 import { FileResponseDto } from '../dto/file-response.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
@@ -69,6 +69,7 @@ export class FilesController {
     @Get(':fileId/private')
     @Header('Cache-Control', 'no-store')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard)
     @ApiOperation({
         summary: 'Visualizar una imagen privada autorizada'

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
 import {
-    ApiTags, ApiOperation, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiBadRequestResponse, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiParam, ApiBearerAuth,
+    ApiTags, ApiOperation, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiBadRequestResponse, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiParam, ApiBearerAuth, ApiCookieAuth,
     ApiUnauthorizedResponse, ApiConsumes, ApiResponse
 } from '@nestjs/swagger';
 import { CustomersService } from './customers.service';
@@ -47,6 +47,7 @@ export class CustomersController {
 
 
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @Get()
@@ -71,6 +72,7 @@ export class CustomersController {
 
     @Get(':customerId/green-footprint')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.CUSTOMER)
     @ApiOperation({
@@ -101,6 +103,7 @@ export class CustomersController {
 
     @Get(':customerId/green-points/movements')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.CUSTOMER)
     @ApiOperation({
@@ -130,6 +133,7 @@ export class CustomersController {
     }
 
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.CUSTOMER, UserRole.ADMIN)
     @Get(':id')
@@ -170,6 +174,7 @@ export class CustomersController {
     }
 
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.CUSTOMER, UserRole.ADMIN)
     @Patch(':id')
@@ -216,6 +221,7 @@ export class CustomersController {
 
     @Post(':customerId/profile/image')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.CUSTOMER)
     @ApiOperation({
@@ -264,6 +270,7 @@ export class CustomersController {
 
     @Patch(':id/status')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({

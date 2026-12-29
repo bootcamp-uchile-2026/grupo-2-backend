@@ -40,17 +40,20 @@ export class AuthenticatedUserDto {
   producerId: number | null;
 }
 
-export class LoginResponseDto {
-
-  @ApiProperty({
-    description: 'Token JWT de autenticación.',
-    example: 'eyJhbGciOiJIUzI1NiIs...',
-  })
-  access_token: string;
+export class LoginWebResponseDto {
 
   @ApiProperty({
     description: 'Información del usuario autenticado.',
     type: AuthenticatedUserDto,
   })
   user: AuthenticatedUserDto;
+}
+
+export class LoginMobileResponseDto extends LoginWebResponseDto {
+
+  @ApiProperty({
+    description: 'Token JWT de autenticación.',
+    example: 'eyJhbGciOiJIUzI1NiIs...',
+  })
+  access_token: string;
 }

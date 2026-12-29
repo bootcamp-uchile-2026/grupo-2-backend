@@ -7,7 +7,7 @@ import { UserEntity, UserRole } from '../models/user.entity';
 import { CustomerEntity } from '../models/customer.entity';
 import { ProducerEntity } from '../models/producer.entity';
 import { LoginDto } from '../dto/login.dto';
-import { LoginResponseDto } from '../dto/login-response.dto';
+import { LoginMobileResponseDto } from '../dto/login-response.dto';
 
 @Injectable()
 export class AuthService {
@@ -24,7 +24,7 @@ export class AuthService {
 
     private readonly jwtService: JwtService) { }
 
-  async login(dto: LoginDto): Promise<LoginResponseDto> {
+  async login(dto: LoginDto): Promise<LoginMobileResponseDto> {
 
     const email = dto.email.trim().toLowerCase();
 

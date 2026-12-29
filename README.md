@@ -21,6 +21,7 @@ El proyecto utiliza PostgreSQL y TypeORM para la persistencia de información, a
 - PostgreSQL 18.6
 - TypeORM
 - JWT
+- Cookie Parser
 - Swagger / OpenAPI
 - Docker y Docker Compose
 - Jest
@@ -31,7 +32,7 @@ El Backend incorpora servicios para las siguientes funcionalidades:
 
 | Módulo | Descripción |
 |---|---|
-| Autenticación | Inicio de sesión y autenticación mediante JWT. |
+| Autenticación | Inicio de sesión Web mediante cookie HttpOnly y Mobile mediante JWT Bearer. |
 | Clientes | Registro, consulta y actualización de información de clientes. |
 | Productos | Catálogo, búsqueda, filtros y administración de productos. |
 | Categorías | Organización de productos por categorías. |
@@ -107,6 +108,9 @@ Configurar las variables correspondientes a PostgreSQL, JWT y almacenamiento de 
 | `JWT_SECRET` | Clave utilizada para firmar los tokens JWT. |
 | `JWT_EXPIRES_IN` | Tiempo de expiración del token. |
 | `BASE_ARCHIVOS` | Directorio de almacenamiento de archivos. |
+| `CORS_ORIGINS` | Orígenes autorizados, separados por comas. |
+| `COOKIE_SECURE` | Restringe la cookie de autenticación a conexiones seguras. |
+| `COOKIE_SAME_SITE` | Política SameSite de la cookie: lax, strict o none. |
 
 **Importante:** no publicar archivos `.env` ni credenciales reales en GitHub.
 
@@ -316,6 +320,65 @@ Con el Backend ejecutándose localmente:
 Desde Swagger es posible consultar los servicios disponibles y probar las operaciones de la API.
 
 Para utilizar endpoints protegidos se requiere autenticación JWT y los permisos correspondientes.
+
+## Autenticación Web y Mobile
+
+La API utiliza JWT como mecanismo de autenticación, diferenciando su transporte según la plataforma cliente.
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| POST | `/auth/login/web` | Entrega el JWT mediante una cookie HttpOnly y devuelve los datos del usuario. |
+| POST | `/auth/login/mobile` | Devuelve el JWT y los datos del usuario en formato JSON. |
+| POST | `/auth/logout` | Elimina la cookie de autenticación Web. |
+
+Ambos endpoints de inicio de sesión responden HTTP 200 cuando las credenciales son válidas y HTTP 401 cuando son incorrectas o la cuenta está desactivada.
+
+El endpoint anterior `/auth/login` fue eliminado.
+
+### Integración Web
+
+- Cookie de autenticación denominada `access_token`.
+- Atributos HttpOnly, Secure configurable y SameSite configurable.
+- Duración de la cookie de una hora.
+- Las solicitudes mediante Fetch deben utilizar `credentials: 'include'`.
+- Las solicitudes mediante Axios deben utilizar `withCredentials: true`.
+- El JWT no se devuelve en el cuerpo JSON del login Web.
+
+### Integración Mobile
+
+- El JWT se entrega mediante la propiedad `access_token`.
+- Las solicitudes protegidas deben incorporar el encabezado `Authorization: Bearer <token>`.
+- El token debe almacenarse de manera segura en el dispositivo.
+
+### Seguridad
+
+- Validación de firma y expiración del JWT.
+- Validación del estado activo del usuario.
+- Autorización mediante roles y propiedad de recursos.
+- CORS con orígenes explícitamente autorizados.
+- Protección CSRF mediante validación del encabezado Origin en solicitudes sensibles con cookies y en login y logout Web.
+- Respuesta HTTP 403 cuando el origen requerido es inexistente o no está autorizado.
+- Documentación Swagger con Cookie y Bearer como mecanismos alternativos.
+
+El cierre de sesión Web elimina la cookie del navegador. No revoca anticipadamente un JWT previamente emitido.
+
+### Configuración local
+
+```dotenv
+CORS_ORIGINS=http://localhost:5173,http://localhost:3001,http://localhost:3000
+COOKIE_SECURE=false
+COOKIE_SAME_SITE=lax
+JWT_EXPIRES_IN=1h
+
+```
+
+### Configuración de producción
+
+En producción se debe habilitar HTTPS y configurar `COOKIE_SECURE=true`.
+
+Los orígenes autorizados y la política SameSite deben establecerse de acuerdo con los dominios definitivos de Frontend y Backend.
+
+Se recomienda utilizar dominios pertenecientes al mismo sitio para evitar restricciones de cookies de terceros.
 
 ## Versionado y Docker Hub
 

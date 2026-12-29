@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Param, ParseIntPipe, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiConsumes, ApiBody, ApiCreatedResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiCookieAuth, ApiConsumes, ApiBody, ApiCreatedResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiResponse } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { CategoriesService } from './categories.service';
@@ -58,6 +58,7 @@ export class CategoriesController {
 
     @Post(':categoryId/image')
     @ApiBearerAuth()
+    @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.ADMIN)
     @ApiOperation({

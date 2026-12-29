@@ -1,5 +1,5 @@
 import {Controller, Get,Patch, Param,ParseIntPipe, Query,UseGuards} from '@nestjs/common';
-import { ApiTags,ApiBearerAuth,ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse,ApiConflictResponse,ApiParam, ApiNotFoundResponse} from '@nestjs/swagger';
+import { ApiTags,ApiBearerAuth, ApiCookieAuth,ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse,ApiConflictResponse,ApiParam, ApiNotFoundResponse} from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
@@ -11,6 +11,7 @@ import { ProducerOrderDetailDto } from '../dto/producer-order-detail.dto';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
+@ApiCookieAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.PRODUCER)
 @Controller('producers/:producerId/orders')

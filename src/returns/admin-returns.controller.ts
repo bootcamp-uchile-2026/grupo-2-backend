@@ -1,5 +1,5 @@
 import {Body,Controller,Get,Param,ParseIntPipe,Patch, Query,UseGuards} from '@nestjs/common';
-import {ApiTags,ApiBearerAuth,ApiOperation,ApiParam,ApiOkResponse,ApiBadRequestResponse,ApiUnauthorizedResponse,ApiForbiddenResponse,ApiNotFoundResponse,ApiConflictResponse} from '@nestjs/swagger';
+import {ApiTags,ApiBearerAuth, ApiCookieAuth,ApiOperation,ApiParam,ApiOkResponse,ApiBadRequestResponse,ApiUnauthorizedResponse,ApiForbiddenResponse,ApiNotFoundResponse,ApiConflictResponse} from '@nestjs/swagger';
 import { ReturnsService } from './returns.service';
 import { ReturnQueryDto } from '../dto/return-query.dto';
 import { ReturnResponseDto } from '../dto/return-response.dto';
@@ -13,6 +13,7 @@ import { UserRole } from '../models/user.entity';
 
 @ApiTags('Admin Returns')
 @ApiBearerAuth()
+@ApiCookieAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.ADMIN)
 @Controller('returns')
