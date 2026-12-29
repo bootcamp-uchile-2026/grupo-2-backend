@@ -15,7 +15,7 @@ export class CsrfMiddleware implements NestMiddleware {
             return next();
         }
 
-        const webAuthRoutes = ['/auth/login/web', '/auth/logout'];
+        const webAuthRoutes = ['/auth/login/web'];
         const path = req.originalUrl.split('?')[0].replace(/\/+$/, '').toLowerCase();
         const usesCookie = Boolean(req.cookies?.access_token);
 

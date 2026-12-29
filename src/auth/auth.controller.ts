@@ -1,7 +1,9 @@
-import { Controller, Post, Body, HttpCode, Res } from '@nestjs/common';
+import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
+import { SessionClientType } from '../models/user-session.entity';
+import { Controller, Post, Body, HttpCode, Res, UseGuards, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiTags, ApiOperation, ApiBody, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse } from '@nestjs/swagger';
-import type { Response, CookieOptions } from 'express';
+import { ApiTags, ApiOperation, ApiBody, ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse } from '@nestjs/swagger';
+import type { Response, CookieOptions, Request } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from '../dto/login.dto';
 import { LoginWebResponseDto, LoginMobileResponseDto } from '../dto/login-response.dto';
@@ -47,11 +49,11 @@ export class AuthController {
   @ApiForbiddenResponse({ description: "Origen de solicitud no autorizado." })
   async loginWeb(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<LoginWebResponseDto> {
 
-    const result = await this.authService.login(dto);
+    const result = await this.authService.login(dto, SessionClientType.WEB);
 
     res.cookie('access_token', result.access_token, {
       ...this.getCookieOptions(),
-      maxAge: 60 * 60 * 1000,
+      maxAge: this.authService.getTokenMaxAge(result.access_token),
     });
 
     return { user: result.user };
@@ -72,18 +74,26 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Credenciales inválidas o cuenta desactivada.' })
   loginMobile(@Body() dto: LoginDto): Promise<LoginMobileResponseDto> {
 
-    return this.authService.login(dto);
+    return this.authService.login(dto, SessionClientType.MOBILE);
   }
 
   @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiCookieAuth()
   @HttpCode(200)
   @ApiOperation({
-    summary: 'Cerrar sesión Web',
-    description: 'Elimina la cookie de autenticación del navegador.',
+    summary: 'Cerrar sesión Web o Mobile',
+    description: 'Revoca la sesión actual y elimina la cookie de autenticación cuando corresponda.',
   })
   @ApiOkResponse({ description: 'Sesión cerrada correctamente.' })
   @ApiForbiddenResponse({ description: "Origen de solicitud no autorizado." })
-  logout(@Res({ passthrough: true }) res: Response) {
+  @ApiUnauthorizedResponse({ description: 'Sesión no válida o expirada.' })
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+
+    const user = req.user as { id: number; sessionId: string };
+
+    await this.authService.logout(user.id, user.sessionId);
 
     res.clearCookie('access_token', this.getCookieOptions());
 

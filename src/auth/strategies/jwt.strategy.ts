@@ -1,3 +1,5 @@
+import { SessionsService } from '../sessions.service';
+import { isUUID } from 'class-validator';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -9,7 +11,8 @@ import { Request } from 'express';
 
 interface JwtPayload {
   sub: number;
-  role: UserRole
+  role: UserRole;
+  sid: string;
 }
 
 @Injectable()
@@ -18,7 +21,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(configService: ConfigService,
 
     @InjectRepository(UserEntity)
-    private readonly userRepository: Repository<UserEntity>) {
+    private readonly userRepository: Repository<UserEntity>,
+    private readonly sessionsService: SessionsService) {
 
     const secret = configService.get<string>('JWT_SECRET');
 
@@ -41,6 +45,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Usuario no autorizado');
     }
 
+    if (typeof payload.sid !== 'string' || !isUUID(payload.sid, '4')) {
+      throw new UnauthorizedException('Sesión no válida');
+    }
+
     const user = await this.userRepository.findOne({
       where: {
         id: payload.sub,
@@ -52,9 +60,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Usuario no autorizado');
     }
 
+    const session = await this.sessionsService.findActiveSession(payload.sid, user.id);
+
+    if (!session) {
+      throw new UnauthorizedException('Sesión no válida o expirada');
+    }
+
     return {
       id: user.id,
       role: user.role,
+      sessionId: session.id,
     };
   }
 }
