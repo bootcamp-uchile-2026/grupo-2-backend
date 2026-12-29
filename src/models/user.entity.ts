@@ -63,6 +63,9 @@ export class UserEntity {
     })
     privacyAcceptedAt: Date;
 
+    @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
+    lastLoginAt: Date | null;
+
     @Column({
         name: 'created_at',
         type: 'timestamptz',

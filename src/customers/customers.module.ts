@@ -7,6 +7,7 @@ import { CustomerEntity } from '../models/customer.entity';
 import { CartEntity } from '../models/cart.entity';
 import { GreenPointMovementEntity } from '../models/green-point-movement.entity';
 import { FilesModule } from '../files/files.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { FilesModule } from '../files/files.module';
       GreenPointMovementEntity,
     ]),
     FilesModule,
+    AuthModule,
   ],
   controllers: [CustomersController],
   providers: [CustomersService],

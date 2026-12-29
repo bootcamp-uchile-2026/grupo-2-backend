@@ -7,6 +7,7 @@ import { ProductsModule } from '../products/products.module';
 import { CategoriesModule } from '../categories/categories.module';
 import { CategoryExistsPipe } from '../common/pipes/category-exists.pipe';
 import { FilesModule } from '../files/files.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
     imports: [
@@ -14,6 +15,7 @@ import { FilesModule } from '../files/files.module';
         ProductsModule,
         CategoriesModule,
         FilesModule,
+        AuthModule,
     ],
     controllers: [ProducersController],
     providers: [ProducersService, CategoryExistsPipe],

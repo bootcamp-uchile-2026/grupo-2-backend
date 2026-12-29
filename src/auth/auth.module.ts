@@ -6,8 +6,10 @@ import { PassportModule } from '@nestjs/passport';
 import { StringValue } from 'ms';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { SessionsService } from './sessions.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { UserEntity } from '../models/user.entity';
+import { UserSessionEntity } from '../models/user-session.entity';
 import { CustomerEntity } from '../models/customer.entity';
 import { ProducerEntity } from '../models/producer.entity';
 
@@ -15,6 +17,7 @@ import { ProducerEntity } from '../models/producer.entity';
   imports: [
     TypeOrmModule.forFeature([
       UserEntity,
+      UserSessionEntity,
       CustomerEntity,
       ProducerEntity,
     ]),
@@ -44,7 +47,7 @@ import { ProducerEntity } from '../models/producer.entity';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
-  exports: [AuthService],
+  providers: [AuthService, JwtStrategy, SessionsService],
+  exports: [AuthService, SessionsService],
 })
 export class AuthModule { }

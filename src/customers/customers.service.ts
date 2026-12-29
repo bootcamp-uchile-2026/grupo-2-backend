@@ -1,3 +1,4 @@
+import { SessionsService } from '../auth/sessions.service';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
@@ -33,7 +34,8 @@ export class CustomersService {
     private readonly greenPointRepository: Repository<GreenPointMovementEntity>,
 
     private readonly dataSource: DataSource,
-    private readonly filesService: FilesService) { }
+    private readonly filesService: FilesService,
+    private readonly sessionsService: SessionsService) { }
 
   async create(dto: CreateCustomerDto): Promise<CustomerResponseDto> {
 
@@ -186,9 +188,16 @@ export class CustomersService {
   async updateStatus(customerId: number, dto: UpdateUserStatusDto): Promise<CustomerResponseDto> {
     const customer = await this.findCustomer(customerId);
 
-    await this.userRepository.update(customer.userId, {
-      isActive: dto.isActive,
-      updatedAt: new Date(),
+    await this.dataSource.transaction(async manager => {
+
+      await manager.update(UserEntity, customer.userId, {
+        isActive: dto.isActive,
+        updatedAt: new Date(),
+      });
+
+      if (!dto.isActive) {
+        await this.sessionsService.revokeAllSessions(customer.userId, manager);
+      }
     });
 
     return this.findOne(customerId);

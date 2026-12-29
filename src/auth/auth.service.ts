@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { SessionsService } from './sessions.service';
+import { SessionClientType } from '../models/user-session.entity';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -22,9 +25,10 @@ export class AuthService {
     @InjectRepository(ProducerEntity)
     private readonly producerRepository: Repository<ProducerEntity>,
 
-    private readonly jwtService: JwtService) { }
+    private readonly jwtService: JwtService,
+    private readonly sessionsService: SessionsService) { }
 
-  async login(dto: LoginDto): Promise<LoginMobileResponseDto> {
+  async login(dto: LoginDto, clientType: SessionClientType): Promise<LoginMobileResponseDto> {
 
     const email = dto.email.trim().toLowerCase();
 
@@ -76,12 +80,24 @@ export class AuthService {
       producerId = producer.id;
     }
 
+    const sessionId = randomUUID();
+
     const payload = {
       sub: user.id,
       role: user.role,
+      sid: sessionId,
     };
 
     const accessToken = await this.jwtService.signAsync(payload);
+    const decoded = this.jwtService.decode<{ exp: number }>(accessToken);
+
+    if (!decoded || !Number.isFinite(decoded.exp)) {
+      throw new Error('El JWT no contiene una expiración válida');
+    }
+
+    await this.sessionsService.createSession(
+      sessionId, user.id, clientType, new Date(decoded.exp * 1000), user.passwordHash,
+    );
 
     return {
       access_token: accessToken,
@@ -95,5 +111,20 @@ export class AuthService {
         producerId,
       },
     };
+  }
+  getTokenMaxAge(token: string): number {
+
+    const decoded = this.jwtService.decode<{ exp: number }>(token);
+
+    if (!decoded || !Number.isFinite(decoded.exp)) {
+      throw new Error('El JWT no contiene una expiración válida');
+    }
+
+    return Math.max(0, decoded.exp * 1000 - Date.now());
+  }
+
+  async logout(userId: number, sessionId: string): Promise<void> {
+
+    await this.sessionsService.revokeSession(sessionId, userId);
   }
 }
