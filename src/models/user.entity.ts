@@ -19,6 +19,9 @@ export class UserEntity {
     @Column({ name: 'password_hash', length: 255 })
     passwordHash: string;
 
+    @Column({ name: 'password_changed_at', type: 'timestamptz', nullable: true })
+    passwordChangedAt: Date | null;
+
     @Column({ name: 'first_name', length: 100 })
     firstName: string;
 

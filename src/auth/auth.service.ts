@@ -3,13 +3,15 @@ import { SessionsService } from './sessions.service';
 import { SessionClientType } from '../models/user-session.entity';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { UserEntity, UserRole } from '../models/user.entity';
 import { CustomerEntity } from '../models/customer.entity';
 import { ProducerEntity } from '../models/producer.entity';
 import { LoginDto } from '../dto/login.dto';
+import { ChangePasswordDto } from '../dto/change-password.dto';
+import { InvalidCurrentPasswordError } from '../common/errors/invalid-current-password.error';
 import { LoginMobileResponseDto } from '../dto/login-response.dto';
 
 @Injectable()
@@ -26,7 +28,8 @@ export class AuthService {
     private readonly producerRepository: Repository<ProducerEntity>,
 
     private readonly jwtService: JwtService,
-    private readonly sessionsService: SessionsService) { }
+    private readonly sessionsService: SessionsService,
+    private readonly dataSource: DataSource) { }
 
   async login(dto: LoginDto, clientType: SessionClientType): Promise<LoginMobileResponseDto> {
 
@@ -112,6 +115,36 @@ export class AuthService {
       },
     };
   }
+  async changePassword(userId: number, dto: ChangePasswordDto): Promise<void> {
+
+    await this.dataSource.transaction(async manager => {
+
+      const user = await manager.findOne(UserEntity, {
+        where: { id: userId, isActive: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) {
+        throw new UnauthorizedException('Usuario no autorizado');
+      }
+
+      if (!(await argon2.verify(user.passwordHash, dto.currentPassword))) {
+        throw new InvalidCurrentPasswordError();
+      }
+
+      const passwordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
+      const passwordChangedAt = new Date();
+
+      await manager.update(UserEntity, user.id, {
+        passwordHash,
+        passwordChangedAt,
+        updatedAt: passwordChangedAt,
+      });
+
+      await this.sessionsService.revokeAllSessions(user.id, manager);
+    });
+  }
+
   getTokenMaxAge(token: string): number {
 
     const decoded = this.jwtService.decode<{ exp: number }>(token);

@@ -1,11 +1,12 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, HttpCode, HttpStatus } from '@nestjs/common';
 import {
     ApiTags, ApiOperation, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiBadRequestResponse, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiParam, ApiBearerAuth, ApiCookieAuth,
-    ApiUnauthorizedResponse, ApiConsumes, ApiResponse
+    ApiUnauthorizedResponse, ApiConsumes, ApiResponse, ApiNoContentResponse
 } from '@nestjs/swagger';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from '../dto/create-customer.dto';
 import { UpdateCustomerDto } from '../dto/update-customer.dto';
+import { ChangePasswordDto } from '../dto/change-password.dto';
 import { CustomerResponseDto } from '../dto/customer-response.dto';
 import { PaginationDto } from '../dto/pagination.dto';
 import { UserRole } from '../models/user.entity';
@@ -217,6 +218,24 @@ export class CustomersController {
         }
 
         return this.customersService.update(id, dto);
+    }
+
+    @Patch(':customerId/password')
+    @ApiBearerAuth()
+    @ApiCookieAuth()
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.CUSTOMER)
+    @HttpCode(HttpStatus.NO_CONTENT)
+    @ApiOperation({ summary: 'Cambiar contraseña del cliente' })
+    @ApiParam({ name: 'customerId', type: Number, example: 1 })
+    @ApiBody({ type: ChangePasswordDto })
+    @ApiNoContentResponse({ description: 'Contraseña actualizada correctamente. Sesiones revocadas.' })
+    @ApiBadRequestResponse({ description: 'Datos inválidos o contraseña actual incorrecta.' })
+    @ApiUnauthorizedResponse({ description: 'Usuario no autenticado.' })
+    @ApiForbiddenResponse({ description: 'Acceso no autorizado.' })
+    @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
+    changePassword(@Param('customerId', ParseIntPipe) customerId: number, @Body() dto: ChangePasswordDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+        return this.customersService.changePassword(customerId, dto, user.id);
     }
 
     @Post(':customerId/profile/image')

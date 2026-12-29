@@ -1,4 +1,6 @@
 import { SessionsService } from '../auth/sessions.service';
+import { AuthService } from '../auth/auth.service';
+import { ChangePasswordDto } from '../dto/change-password.dto';
 import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager, DataSource } from 'typeorm';
@@ -34,7 +36,8 @@ export class ProducersService {
         private readonly productsService: ProductsService,
         private readonly dataSource: DataSource,
         private readonly filesService: FilesService,
-        private readonly sessionsService: SessionsService) { }
+        private readonly sessionsService: SessionsService,
+        private readonly authService: AuthService) { }
 
     async create(dto: CreateProducerDto): Promise<ProducerProfileDto> {
         const email = dto.email.trim().toLowerCase();
@@ -177,6 +180,12 @@ export class ProducersService {
         return ProducerMapper.toDetailDto(producer);
     }
 
+    async changePassword(producerId: number, dto: ChangePasswordDto, userId: number): Promise<void> {
+
+        await this.validateOwnership(producerId, userId);
+        await this.authService.changePassword(userId, dto);
+    }
+
     async updateProfile(producerId: number, dto: UpdateProducerDto, userId: number): Promise<ProducerProfileDto> {
 
         if (!Object.values(dto).some(value => value !== undefined)) {
@@ -213,10 +222,6 @@ export class ProducersService {
                 user.phone = dto.phone?.trim() || null;
             }
 
-            if (dto.password !== undefined) {
-                user.passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
-            }
-
             if (dto.businessName !== undefined) {
                 const businessName = dto.businessName.trim();
 
@@ -247,7 +252,6 @@ export class ProducersService {
                 firstName: user.firstName,
                 lastName: user.lastName,
                 phone: user.phone,
-                passwordHash: user.passwordHash,
                 updatedAt: user.updatedAt,
             });
 

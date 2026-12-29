@@ -16,6 +16,7 @@ import { ManagedProductDto } from '../dto/managed-product.dto';
 import { CategoryExistsPipe } from '../common/pipes/category-exists.pipe';
 import { CreateProducerDto } from '../dto/create-producer.dto';
 import { UpdateProducerDto } from '../dto/update-producer.dto';
+import { ChangePasswordDto } from '../dto/change-password.dto';
 import { ProducerProfileDto } from '../dto/producer-profile.dto';
 import { UpdateUserStatusDto } from '../dto/update-user-status.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -630,6 +631,24 @@ export class ProducersController {
   })
   updateProfile(@Param('producerId', ParseIntPipe) producerId: number, @Body() dto: UpdateProducerDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
     return this.producersService.updateProfile(producerId, dto, user.id);
+  }
+
+  @Patch(':producerId/password')
+  @ApiBearerAuth()
+  @ApiCookieAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.PRODUCER)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Cambiar contraseña del productor' })
+  @ApiParam({ name: 'producerId', type: Number, example: 4 })
+  @ApiBody({ type: ChangePasswordDto })
+  @ApiNoContentResponse({ description: 'Contraseña actualizada correctamente. Sesiones revocadas.' })
+  @ApiBadRequestResponse({ description: 'Datos inválidos o contraseña actual incorrecta.' })
+  @ApiUnauthorizedResponse({ description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ description: 'Productor no encontrado.' })
+  changePassword(@Param('producerId', ParseIntPipe) producerId: number, @Body() dto: ChangePasswordDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+    return this.producersService.changePassword(producerId, dto, user.id);
   }
 
   @Patch(':producerId/status')
