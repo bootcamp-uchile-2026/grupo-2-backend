@@ -15,6 +15,7 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { ReturnsModule } from './returns/returns.module';
 import { FilesModule } from './files/files.module';
 import { RequestTracingMiddleware } from './common/middleware/request-tracing.middleware';
+import { CsrfMiddleware } from './common/middleware/csrf.middleware';
 import { SustainabilityAttributeEntity } from './models/sustainability-attribute.entity';
 import { ReturnEntity } from './models/return.entity';
 
@@ -57,6 +58,6 @@ import { ReturnEntity } from './models/return.entity';
 export class AppModule implements NestModule {
 
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestTracingMiddleware).forRoutes('*');
+    consumer.apply(RequestTracingMiddleware, CsrfMiddleware).forRoutes('*');
   }
 }
