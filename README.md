@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-La versión `3.0.1` contiene 11 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 12 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -196,7 +196,7 @@ La ejecución sobre una base de datos existente debe considerar la conservación
 
 El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
 
-Las migraciones estructurales de la versión `3.0.1` contemplan **28 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
+Las migraciones estructurales actuales contemplan **29 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
 
 El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
 
@@ -206,6 +206,7 @@ erDiagram
     users ||--o| producers : tiene
     users ||--o{ articles : escribe
     users ||--o{ returns : procesa
+    users ||--o{ user_sessions : tiene
 
     files ||--o{ users : perfil
     files ||--o{ producers : imagenes
@@ -260,6 +261,7 @@ erDiagram
 El modelo permite:
 
 - Relacionar usuarios con clientes y productores.
+- Gestionar sesiones de autenticación Web y Mobile.
 - Asociar productos a sus categorías y productores.
 - Administrar carritos, pedidos y sus respectivos productos.
 - Registrar solicitudes de devolución y valoraciones.
@@ -327,9 +329,9 @@ La API utiliza JWT como mecanismo de autenticación, diferenciando su transporte
 
 | Método | Endpoint | Descripción |
 |---|---|---|
-| POST | `/auth/login/web` | Entrega el JWT mediante una cookie HttpOnly y devuelve los datos del usuario. |
-| POST | `/auth/login/mobile` | Devuelve el JWT y los datos del usuario en formato JSON. |
-| POST | `/auth/logout` | Elimina la cookie de autenticación Web. |
+| POST | `/auth/login/web` | Crea una sesión WEB, entrega el JWT mediante una cookie HttpOnly y devuelve los datos del usuario. |
+| POST | `/auth/login/mobile` | Crea una sesión MOBILE y devuelve el JWT y los datos del usuario en formato JSON. |
+| POST | `/auth/logout` | Revoca la sesión autenticada actual y elimina la cookie de autenticación. Admite cookie o Bearer Token. |
 
 Ambos endpoints de inicio de sesión responden HTTP 200 cuando las credenciales son válidas y HTTP 401 cuando son incorrectas o la cuenta está desactivada.
 
@@ -339,7 +341,7 @@ El endpoint anterior `/auth/login` fue eliminado.
 
 - Cookie de autenticación denominada `access_token`.
 - Atributos HttpOnly, Secure configurable y SameSite configurable.
-- Duración de la cookie de una hora.
+- Duración de la cookie sincronizada con la expiración del JWT, configurable mediante `JWT_EXPIRES_IN`.
 - Las solicitudes mediante Fetch deben utilizar `credentials: 'include'`.
 - Las solicitudes mediante Axios deben utilizar `withCredentials: true`.
 - El JWT no se devuelve en el cuerpo JSON del login Web.
@@ -354,13 +356,38 @@ El endpoint anterior `/auth/login` fue eliminado.
 
 - Validación de firma y expiración del JWT.
 - Validación del estado activo del usuario.
+- Validación de la existencia, pertenencia, vigencia y revocación de la sesión asociada al JWT.
 - Autorización mediante roles y propiedad de recursos.
 - CORS con orígenes explícitamente autorizados.
-- Protección CSRF mediante validación del encabezado Origin en solicitudes sensibles con cookies y en login y logout Web.
+- Protección CSRF mediante validación del encabezado Origin en solicitudes no seguras con cookies y en el login Web. El logout Mobile mediante Bearer Token no requiere Origin cuando no existe una cookie de autenticación.
 - Respuesta HTTP 403 cuando el origen requerido es inexistente o no está autorizado.
 - Documentación Swagger con Cookie y Bearer como mecanismos alternativos.
 
-El cierre de sesión Web elimina la cookie del navegador. No revoca anticipadamente un JWT previamente emitido.
+El cierre de sesión requiere autenticación, responde HTTP 200 y revoca inmediatamente la sesión actual. Los JWT asociados a sesiones revocadas son rechazados con HTTP 401.
+
+### Gestión de sesiones de autenticación
+
+El Backend mantiene sesiones persistentes mediante la entidad `UserSessionEntity` y la tabla `user_sessions`.
+
+- Cada inicio de sesión exitoso crea una sesión independiente de tipo WEB o MOBILE.
+- El JWT incorpora el identificador de sesión (`sid`), además del identificador del usuario (`sub`), rol, fecha de emisión y expiración.
+- La fecha de expiración de la sesión coincide con la expiración del JWT.
+- El campo `last_login_at` de la tabla `users` registra el último inicio de sesión exitoso.
+- La estrategia JWT verifica que el usuario esté activo y que su sesión exista, le pertenezca y no esté revocada ni expirada.
+- El logout revoca únicamente la sesión utilizada, sin afectar las demás sesiones del usuario.
+- La desactivación de clientes y productores revoca todas sus sesiones mediante una transacción TypeORM.
+- La reactivación de una cuenta no recupera las sesiones anteriormente revocadas.
+- Los JWT emitidos sin `sid` son rechazados con HTTP 401.
+
+La autenticación Web utiliza cookies HttpOnly con atributos Secure y SameSite configurables. Mobile utiliza el encabezado Authorization con Bearer Token.
+
+La implementación actual no incorpora Refresh Tokens ni almacena el JWT completo en PostgreSQL.
+
+#### Validación funcional
+
+Se verificaron localmente 14 escenarios representativos, incluyendo creación de sesiones Web y Mobile, persistencia, último acceso, expiración, logout, revocación, protección CSRF y desactivación y reactivación de cuentas.
+
+Todos los escenarios definidos fueron aprobados. La validación del atributo Secure sobre HTTPS queda asociada al despliegue final.
 
 ### Configuración local
 
