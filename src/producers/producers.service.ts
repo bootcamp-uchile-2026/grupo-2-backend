@@ -1,3 +1,4 @@
+import { SessionsService } from '../auth/sessions.service';
 import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager, DataSource } from 'typeorm';
@@ -32,7 +33,8 @@ export class ProducersService {
         private readonly producersRepository: Repository<ProducerEntity>,
         private readonly productsService: ProductsService,
         private readonly dataSource: DataSource,
-        private readonly filesService: FilesService) { }
+        private readonly filesService: FilesService,
+        private readonly sessionsService: SessionsService) { }
 
     async create(dto: CreateProducerDto): Promise<ProducerProfileDto> {
         const email = dto.email.trim().toLowerCase();
@@ -546,9 +548,16 @@ export class ProducersService {
     async updateStatus(producerId: number, dto: UpdateUserStatusDto): Promise<ProducerProfileDto> {
         const producer = await this.findProducer(producerId, undefined, false);
 
-        await this.dataSource.getRepository(UserEntity).update(producer.userId, {
-            isActive: dto.isActive,
-            updatedAt: new Date(),
+        await this.dataSource.transaction(async manager => {
+
+            await manager.update(UserEntity, producer.userId, {
+                isActive: dto.isActive,
+                updatedAt: new Date(),
+            });
+
+            if (!dto.isActive) {
+                await this.sessionsService.revokeAllSessions(producer.userId, manager);
+            }
         });
 
         return this.findManagedProducer(producerId);
