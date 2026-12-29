@@ -29,6 +29,7 @@ export function loggerConfig(configService: ConfigService): Params {
                 '*.newPassword',
                 '*.passwordHash',
                 '*.access_token',
+                '*.idToken',
                 '*.token',
             ],
             serializers: {
