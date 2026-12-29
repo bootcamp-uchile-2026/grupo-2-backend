@@ -38,7 +38,7 @@ export class AuthService {
     const user = await this.userRepository.findOne({
       where: { email }});
 
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || !user.passwordHash) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
@@ -128,7 +128,7 @@ export class AuthService {
         throw new UnauthorizedException('Usuario no autorizado');
       }
 
-      if (!(await argon2.verify(user.passwordHash, dto.currentPassword))) {
+      if (!user.passwordHash || !(await argon2.verify(user.passwordHash, dto.currentPassword))) {
         throw new InvalidCurrentPasswordError();
       }
 

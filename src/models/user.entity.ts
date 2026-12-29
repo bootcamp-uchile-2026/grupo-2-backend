@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check } from 'typeorm';
 import { FileEntity } from './file.entity';
 
 export enum UserRole {
@@ -8,6 +8,8 @@ export enum UserRole {
 }
 
 @Entity({ name: 'users' })
+@Check('chk_users_auth_credentials', '"password_hash" IS NOT NULL OR "google_sub" IS NOT NULL')
+@Check('chk_users_google_role', '"google_sub" IS NULL OR "role" = \'CUSTOMER\'')
 export class UserEntity {
 
     @PrimaryGeneratedColumn('identity')
@@ -16,8 +18,11 @@ export class UserEntity {
     @Column({ length: 255, unique: true })
     email: string;
 
-    @Column({ name: 'password_hash', length: 255 })
-    passwordHash: string;
+    @Column({ name: 'password_hash', type: 'varchar', length: 255, nullable: true })
+    passwordHash: string | null;
+
+    @Column({ name: 'google_sub', type: 'varchar', length: 255, unique: true, nullable: true })
+    googleSub: string | null;
 
     @Column({ name: 'password_changed_at', type: 'timestamptz', nullable: true })
     passwordChangedAt: Date | null;
