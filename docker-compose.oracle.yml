@@ -19,7 +19,7 @@ services:
       - ecotienda-net
 
   backend:
-    image: sebackend/ecotienda-backend:v3.0.1
+    image: sebackend/ecotienda-backend:4.0.0
     container_name: ecotienda-api
     restart: unless-stopped
     env_file:
