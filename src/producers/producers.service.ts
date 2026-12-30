@@ -1,3 +1,4 @@
+import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
 import { SessionsService } from '../auth/sessions.service';
 import { AuthService } from '../auth/auth.service';
 import { ChangePasswordDto } from '../dto/change-password.dto';
@@ -372,20 +373,29 @@ export class ProducersService {
             COUNT(*) AS "totalProducts",
 
             COUNT(*) FILTER (
-                WHERE is_active = true
-            ) AS "activeProducts",
+                WHERE publication_status = 'PUBLISHED'
+            ) AS "publishedProducts",
 
             COUNT(*) FILTER (
-                WHERE is_active = false
-            ) AS "inactiveProducts",
+                WHERE publication_status = 'UNPUBLISHED'
+            ) AS "unpublishedProducts",
 
             COUNT(*) FILTER (
-                WHERE is_active = true
+                WHERE publication_status = 'DRAFT'
+            ) AS "draftProducts",
+
+            COUNT(*) FILTER (
+                WHERE publication_status = 'ARCHIVED'
+            ) AS "archivedProducts",
+
+            COUNT(*) FILTER (
+                WHERE publication_status = 'PUBLISHED'
                 AND stock = 0
             ) AS "outOfStockProducts"
 
         FROM products
         WHERE producer_id = $1
+          AND deleted_at IS NULL
         `,
             [producerId],
         );
@@ -465,11 +475,17 @@ export class ProducersService {
             totalProducts:
                 Number(products[0].totalProducts),
 
-            activeProducts:
-                Number(products[0].activeProducts),
+            publishedProducts:
+                Number(products[0].publishedProducts),
 
-            inactiveProducts:
-                Number(products[0].inactiveProducts),
+            unpublishedProducts:
+                Number(products[0].unpublishedProducts),
+
+            draftProducts:
+                Number(products[0].draftProducts),
+
+            archivedProducts:
+                Number(products[0].archivedProducts),
 
             outOfStockProducts:
                 Number(products[0].outOfStockProducts),
@@ -516,6 +532,13 @@ export class ProducersService {
         return this.productsService.update(producerId, productId, dto);
     }
 
+    async removeProduct(producerId: number, productId: number, userId: number): Promise<void> {
+
+        await this.validateOwnership(producerId, userId);
+
+        return this.productsService.remove(producerId, productId);
+    }
+
     async addProductImage(producerId: number, productId: number, archivo: Express.Multer.File, userId: number): Promise<ProductImageDto> {
 
         await this.validateOwnership(producerId, userId);
@@ -537,7 +560,7 @@ export class ProducersService {
         return this.productsService.deleteImage(producerId, productId, imageId);
     }
 
-    async findManagedProducts(producerId: number, pagination: PaginationDto, userId: number) {
+    async findManagedProducts(producerId: number, pagination: ManagedProductQueryDto, userId: number) {
 
         await this.validateOwnership(producerId, userId);
 

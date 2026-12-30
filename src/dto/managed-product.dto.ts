@@ -1,11 +1,26 @@
+import { ManagedProductSummaryDto } from './managed-product-summary.dto';
 import { ApiProperty } from '@nestjs/swagger';
-import { ProductDetailDto } from './product-detail.dto';
 import { ProductImageDto } from './product-image.dto';
 
-export class ManagedProductDto extends ProductDetailDto {
+export class ManagedProductDto extends ManagedProductSummaryDto {
 
-    @ApiProperty({ example: true })
-    isActive: boolean;
+    @ApiProperty({ type: String, nullable: true })
+    description: string | null;
+
+    @ApiProperty({ type: String, nullable: true })
+    categoryName: string | null;
+
+    @ApiProperty({ type: [String] })
+    materials: string[];
+
+    @ApiProperty({ type: String, nullable: true })
+    productionProcess: string | null;
+
+    @ApiProperty({ type: [String] })
+    imageFileIds: string[];
+
+    @ApiProperty({ type: Object, nullable: true })
+    details: Record<string, string | number | null> | null;
 
     @ApiProperty({
         type: Number,

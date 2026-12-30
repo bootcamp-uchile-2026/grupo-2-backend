@@ -1,5 +1,6 @@
-import {ApiProperty,ApiPropertyOptional} from '@nestjs/swagger';
-import {IsString,IsNotEmpty,MaxLength,IsInt,IsNumber,Min,Max,IsBoolean,IsOptional,IsArray,ArrayUnique,IsObject,ValidateNested} from 'class-validator';
+import { ProductPublicationStatus } from '../models/product.entity';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import {IsString,IsNotEmpty,MaxLength,IsInt,IsNumber,Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,ValidateNested} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, Matches } from 'class-validator';
 import { ProductSpecializedDetailsDto }
@@ -9,49 +10,56 @@ import { ValidateIf } from 'class-validator';
 
 export class CreateProductDto {
 
-    @ApiProperty({ example: 9 })
+    @ApiPropertyOptional({ example: 9 })
+    @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsInt()
     @Min(1)
-    categoryId: number;
+    categoryId?: number;
 
-    @ApiProperty({ example: 'Miel artesanal 500 g' })
+    @ApiPropertyOptional({ example: 'Miel artesanal 500 g' })
+    @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsString()
     @IsNotEmpty()
     @MaxLength(200)
-    name: string;
+    name?: string;
 
-    @ApiProperty({
+    @ApiPropertyOptional({
         example: 'Miel natural de producción sustentable.',
     })
+    @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsString()
     @IsNotEmpty()
-    description: string;
+    description?: string;
 
-    @ApiProperty({ example: 6990 })
+    @ApiPropertyOptional({ example: 6990 })
+    @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsInt()
     @Min(1)
     @Max(2147483647)
-    price: number;
+    price?: number;
 
-    @ApiProperty({ example: 20 })
+    @ApiPropertyOptional({ example: 20 })
+    @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsInt()
     @Min(0)
     @Max(2147483647)
-    stock: number;
+    stock?: number;
 
-    @ApiProperty({ example: 3.0562 })
+    @ApiPropertyOptional({ example: 3.0562 })
+    @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsNumber({ maxDecimalPlaces: 4 })
     @Min(0)
     @Max(999999.9999)
-    co2Avoided: number;
+    co2Avoided?: number;
 
     @ApiPropertyOptional({
-        example: true,
-        default: true,
+        enum: [ProductPublicationStatus.DRAFT, ProductPublicationStatus.PUBLISHED],
+        default: ProductPublicationStatus.PUBLISHED,
+        description: 'Los borradores pueden omitir campos comerciales. Para publicar se requiere categoría, nombre, descripción, precio, stock y CO2 evitado.',
     })
-    @IsOptional()
-    @IsBoolean()
-    isActive?: boolean;
+    @ValidateIf((object, value) => value !== undefined)
+    @IsEnum(ProductPublicationStatus)
+    publicationStatus?: ProductPublicationStatus;
 
     @ApiPropertyOptional({
         type: [Number],

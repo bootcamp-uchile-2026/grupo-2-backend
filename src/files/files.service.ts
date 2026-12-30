@@ -6,6 +6,7 @@ import { ImagesStorage } from './images.storage';
 import { FileResponseDto } from '../dto/file-response.dto';
 import { UserEntity, UserRole } from '../models/user.entity';
 import { ArticleEntity, ArticleStatus } from '../models/article.entity';
+import { ProductEntity, ProductPublicationStatus } from '../models/product.entity';
 
 @Injectable()
 export class FilesService {
@@ -23,6 +24,9 @@ export class FilesService {
 
         @InjectRepository(ArticleEntity)
         private readonly articleRepository: Repository<ArticleEntity>,
+
+        @InjectRepository(ProductEntity)
+        private readonly productRepository: Repository<ProductEntity>,
     ) { }
 
     validateImage(archivo: Express.Multer.File): void {
@@ -41,10 +45,21 @@ export class FilesService {
         const file = await this.findExistingFile(fileId);
         const domain = file.storageKey.split('/')[0];
 
-        if (['productos', 'logos', 'banners', 'categorias'].includes(domain)) {
+        if (['logos', 'banners', 'categorias'].includes(domain)) {
             return {
                 id: file.id,
                 url: `/public/${file.storageKey}`,
+                mimeType: file.mimeType,
+            };
+        }
+
+        if (domain === 'productos') {
+
+            await this.validatePublishedProductImage(file.id);
+
+            return {
+                id: file.id,
+                url: `/files/${file.id}/content`,
                 mimeType: file.mimeType,
             };
         }
@@ -76,6 +91,44 @@ export class FilesService {
         return file;
     }
 
+    private async validatePublishedProductImage(fileId: string): Promise<void> {
+
+        const product = await this.productRepository
+            .createQueryBuilder('product')
+            .innerJoin('product_images', 'image', 'image.product_id = product.id')
+            .innerJoin('product.producer', 'producer')
+            .innerJoin('producer.user', 'user')
+            .where('image.file_id = :fileId', { fileId })
+            .andWhere('product.publicationStatus = :status', { status: ProductPublicationStatus.PUBLISHED })
+            .andWhere('product.deletedAt IS NULL')
+            .andWhere('user.isActive = true')
+            .andWhere('user.role = :role', { role: UserRole.PRODUCER })
+            .getOne();
+
+        if (!product) {
+            throw new NotFoundException('Imagen no encontrada.');
+        }
+    }
+
+    private async validateOwnedProductImage(fileId: string, userId: number): Promise<void> {
+
+        const product = await this.productRepository
+            .createQueryBuilder('product')
+            .innerJoin('product_images', 'image', 'image.product_id = product.id')
+            .innerJoin('product.producer', 'producer')
+            .innerJoin('producer.user', 'user')
+            .where('image.file_id = :fileId', { fileId })
+            .andWhere('user.id = :userId', { userId })
+            .andWhere('user.isActive = true')
+            .andWhere('user.role = :role', { role: UserRole.PRODUCER })
+            .andWhere('product.deletedAt IS NULL')
+            .getOne();
+
+        if (!product) {
+            throw new NotFoundException('Imagen no encontrada.');
+        }
+    }
+
     private async validatePublishedCover(fileId: string): Promise<void> {
 
         const article = await this.articleRepository.findOne({
@@ -95,11 +148,13 @@ export class FilesService {
 
         const file = await this.findExistingFile(fileId);
 
-        if (!file.storageKey.startsWith('articulos/')) {
+        if (file.storageKey.startsWith('productos/')) {
+            await this.validatePublishedProductImage(file.id);
+        } else if (file.storageKey.startsWith('articulos/')) {
+            await this.validatePublishedCover(file.id);
+        } else {
             throw new NotFoundException('Imagen no encontrada.');
         }
-
-        await this.validatePublishedCover(file.id);
 
         return {
             content: await this.imagesStorage.readImage(file.storageKey),
@@ -121,6 +176,10 @@ export class FilesService {
             if (!user) {
                 throw new NotFoundException('Imagen no encontrada.');
             }
+
+        } else if (domain === 'productos' && role === UserRole.PRODUCER) {
+
+            await this.validateOwnedProductImage(file.id, userId);
 
         } else if (domain === 'articulos' && role === UserRole.ADMIN) {
 

@@ -1,20 +1,16 @@
-import { ProductEntity } from '../models/product.entity';
+import { InternalServerErrorException } from '@nestjs/common';
+import { ProductEntity, ProductPublicationStatus, isCompleteProduct } from '../models/product.entity';
 import { ProductSummaryDto } from '../dto/product-summary.dto';
+import { ManagedProductSummaryDto } from '../dto/managed-product-summary.dto';
 import { SustainabilityAttributeDto } from '../dto/product-green-footprint.dto';
 
 export class ProductMapper {
 
-    static toSummaryDto(product: ProductEntity, activeOfferPrice: number | null, greenPoints: number, rating: number | null, reviewCount: number, primaryImageFileId: string | null, sustainabilityAttributes: SustainabilityAttributeDto[]): ProductSummaryDto {
+    static toManagedSummaryDto(product: ProductEntity, activeOfferPrice: number | null, greenPoints: number | null, rating: number | null, reviewCount: number, primaryImageFileId: string | null, sustainabilityAttributes: SustainabilityAttributeDto[]): ManagedProductSummaryDto {
 
         const finalPrice = activeOfferPrice ?? product.price;
-
-        const discountPercentage =
-            activeOfferPrice === null
-                ? 0
-                : Math.round(
-                    ((product.price - activeOfferPrice)
-                        / product.price) * 100,
-                );
+        const discountPercentage = activeOfferPrice === null || product.price === null
+            ? 0 : Math.round(((product.price - activeOfferPrice) / product.price) * 100);
 
         return {
             id: product.id,
@@ -27,12 +23,37 @@ export class ProductMapper {
             finalPrice,
             discountPercentage,
             stock: product.stock,
-            available: product.isActive && product.stock > 0, co2Avoided: Number(product.co2Avoided),
+            available: product.publicationStatus === ProductPublicationStatus.PUBLISHED &&
+                product.deletedAt === null && product.stock !== null && product.stock > 0,
+            co2Avoided: product.co2Avoided === null ? null : Number(product.co2Avoided),
             greenPoints,
             rating,
             reviewCount,
             primaryImageFileId,
             sustainabilityAttributes,
+            publicationStatus: product.publicationStatus,
+        };
+    }
+
+    static toSummaryDto(product: ProductEntity, activeOfferPrice: number | null, greenPoints: number | null, rating: number | null, reviewCount: number, primaryImageFileId: string | null, sustainabilityAttributes: SustainabilityAttributeDto[]): ProductSummaryDto {
+
+        if (!isCompleteProduct(product) || greenPoints === null) {
+            throw new InternalServerErrorException('El producto contiene información comercial incompleta.');
+        }
+
+        const { publicationStatus, ...summary } = this.toManagedSummaryDto(
+            product, activeOfferPrice, greenPoints, rating, reviewCount, primaryImageFileId, sustainabilityAttributes,
+        );
+
+        return {
+            ...summary,
+            name: product.name,
+            categoryId: product.categoryId,
+            price: product.price,
+            finalPrice: activeOfferPrice ?? product.price,
+            stock: product.stock,
+            co2Avoided: Number(product.co2Avoided),
+            greenPoints,
         };
     }
 }

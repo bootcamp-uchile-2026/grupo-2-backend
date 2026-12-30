@@ -1,3 +1,5 @@
+import { ManagedProductPageDto } from '../dto/managed-product-page.dto';
+import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
 import { Controller, Get, Post, Patch, Body, Param, ParseIntPipe, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, Delete, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiCookieAuth, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiCreatedResponse, ApiConflictResponse, ApiConsumes, ApiBody, ApiResponse, ApiNoContentResponse } from '@nestjs/swagger';
 import { ProducersService } from './producers.service';
@@ -477,14 +479,15 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Consultar los productos activos e inactivos del productor'
+    summary: 'Consultar los productos propios por estado de publicación'
   })
   @ApiParam({
     name: 'producerId',
     type: Number, example: 12
   })
   @ApiOkResponse({
-    description: 'Listado paginado de productos del productor.'
+    description: 'Listado paginado de productos del productor.',
+    type: ManagedProductPageDto
   })
   @ApiBadRequestResponse({
     description: 'Parámetros inválidos.'
@@ -498,7 +501,7 @@ export class ProducersController {
   @ApiNotFoundResponse({
     description: 'Productor no encontrado.'
   })
-  findManagedProducts(@Param('producerId', ParseIntPipe) producerId: number, @Query() pagination: PaginationDto, @CurrentUser() user: { id: number; role: UserRole }) {
+  findManagedProducts(@Param('producerId', ParseIntPipe) producerId: number, @Query() pagination: ManagedProductQueryDto, @CurrentUser() user: { id: number; role: UserRole }) {
     return this.producersService.findManagedProducts(producerId, pagination, user.id);
   }
 
@@ -683,13 +686,31 @@ export class ProducersController {
     return this.producersService.updateStatus(producerId, dto);
   }
 
+  @Delete(':producerId/products/:productId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiCookieAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.PRODUCER)
+  @ApiOperation({ summary: 'Eliminar lógicamente un producto propio' })
+  @ApiParam({ name: 'producerId', type: Number, example: 12 })
+  @ApiParam({ name: 'productId', type: Number, example: 65 })
+  @ApiNoContentResponse({ description: 'Producto eliminado correctamente.' })
+  @ApiBadRequestResponse({ description: 'Identificadores inválidos.' })
+  @ApiUnauthorizedResponse({ description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ description: 'Productor o producto no encontrado.' })
+  removeProduct(@Param('producerId', ParseIntPipe) producerId: number, @Param('productId', ParseIntPipe) productId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+    return this.producersService.removeProduct(producerId, productId, user.id);
+  }
+
   @Patch(':producerId/products/:productId')
   @ApiBearerAuth()
   @ApiCookieAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Actualizar un producto, su stock, oferta o estado'
+    summary: 'Actualizar un producto, su stock, oferta o estado de publicación'
   })
   @ApiParam({
     name: 'producerId', type: Number, example: 12

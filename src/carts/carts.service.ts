@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { CartEntity } from '../models/cart.entity';
 import { CartItemEntity } from '../models/cart-item.entity';
-import { ProductEntity } from '../models/product.entity';
+import { ProductEntity, ProductPublicationStatus, isCompleteProduct } from '../models/product.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
 import { UserRole } from '../models/user.entity';
 import { CustomersService } from '../customers/customers.service';
@@ -232,8 +232,13 @@ export class CartsService {
             const product = item.product;
             const producerUser = product.producer.user;
 
+            if (!isCompleteProduct(product)) {
+                throw new BadRequestException('El carrito contiene un producto incompleto.');
+            }
+
             const available =
-                product.isActive &&
+                product.publicationStatus === ProductPublicationStatus.PUBLISHED &&
+                product.deletedAt === null &&
                 producerUser.isActive &&
                 producerUser.role === UserRole.PRODUCER &&
                 product.stock >= item.quantity;
@@ -259,7 +264,7 @@ export class CartsService {
                 'La cantidad debe ser un número entero entre 1 y 3.');
         }
 
-        if (quantity > product.stock) {
+        if (product.stock === null || quantity > product.stock) {
             throw new ConflictException(
                 'La cantidad solicitada supera el stock disponible.');
         }

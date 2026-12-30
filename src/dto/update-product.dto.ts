@@ -1,10 +1,18 @@
+import { ProductPublicationStatus } from '../models/product.entity';
 import {ApiPropertyOptional} from '@nestjs/swagger';
-import {IsString,IsNotEmpty,MaxLength,IsInt,IsNumber, Min,Max,IsBoolean,IsOptional,IsArray,ArrayUnique,IsObject,IsDateString,ValidateNested,ValidateIf} from 'class-validator';
+import {IsString,IsNotEmpty,MaxLength,IsInt,IsNumber, Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,IsDateString,ValidateNested,ValidateIf} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, Matches } from 'class-validator';
 import { ProductSpecializedDetailsDto }from './product-specialized-details.dto';
 
 export class UpdateProductDto {
+
+    @ApiPropertyOptional({ example: 9 })
+    @ValidateIf((object, value) => value !== undefined)
+    @IsInt()
+    @Min(1)
+    categoryId?: number;
+
 
     @ApiPropertyOptional({
         example: 'Miel artesanal 500 g',
@@ -44,10 +52,10 @@ export class UpdateProductDto {
     @Max(999999.9999)
     co2Avoided?: number;
 
-    @ApiPropertyOptional({ example: false })
+    @ApiPropertyOptional({ enum: ProductPublicationStatus })
     @ValidateIf((object, value) => value !== undefined)
-    @IsBoolean()
-    isActive?: boolean;
+    @IsEnum(ProductPublicationStatus)
+    publicationStatus?: ProductPublicationStatus;
 
     @ApiPropertyOptional({
         example: 5990,

@@ -1,7 +1,9 @@
+import { ManagedProductSummaryDto } from '../dto/managed-product-summary.dto';
+import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, SelectQueryBuilder, In, EntityManager, DataSource } from 'typeorm';
-import { ProductEntity } from '../models/product.entity';
+import { Repository, SelectQueryBuilder, In, IsNull, EntityManager, DataSource } from 'typeorm';
+import { ProductEntity, ProductPublicationStatus, isCompleteProduct } from '../models/product.entity';
 import { ProductMaterialEntity } from '../models/product-material.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
 import { ReviewEntity } from '../models/review.entity';
@@ -264,7 +266,8 @@ export class ProductsService {
         WHERE o.status = 'DELIVERED'
           AND o.delivered_at >= $1
           AND o.delivered_at <= $2
-          AND p.is_active = true
+          AND p.publication_status = 'PUBLISHED'
+          AND p.deleted_at IS NULL
           AND u.is_active = true
         AND u.role = 'PRODUCER'
         AND ($4::integer IS NULL OR p.category_id = $4)
@@ -311,6 +314,10 @@ export class ProductsService {
 
   private async toDetailDto(product: ProductEntity, productImages?: ProductImageEntity[]): Promise<ProductDetailDto> {
 
+    if (!isCompleteProduct(product) || !product.category) {
+      throw new InvalidProductError('El producto contiene información comercial incompleta.');
+    }
+
     const [summary] = await this.toSummaryDtos([product], new Date());
 
     const images = productImages ?? await this.productImagesRepository.find({
@@ -338,11 +345,21 @@ export class ProductsService {
       order: { displayOrder: 'ASC' },
     });
 
-    const detail = await this.toDetailDto(product, images);
+    const [summary] = await this.toManagedSummaryDtos([product], new Date());
+
+    const detail = {
+      ...summary,
+      description: product.description,
+      categoryName: product.category?.name ?? null,
+      imageFileIds: images.map(image => image.fileId),
+      materials: await this.findMaterials(product.id),
+      productionProcess: product.productionProcess,
+      details: await this.findSpecializedDetails(product),
+    };
 
     return {
       ...detail,
-      isActive: product.isActive,
+      publicationStatus: product.publicationStatus,
       configuredOfferPrice: product.offerPrice,
       offerStartAt: product.offerStartAt,
       offerEndAt: product.offerEndAt,
@@ -357,12 +374,19 @@ export class ProductsService {
     };
   }
 
-  async findManagedProducts(producerId: number, pagination: PaginationDto) {
+  async findManagedProducts(producerId: number, pagination: ManagedProductQueryDto) {
 
     const queryBuilder = this.productsRepository
       .createQueryBuilder('product')
       .innerJoinAndSelect('product.producer', 'producer')
-      .where('product.producerId = :producerId', { producerId });
+      .where('product.producerId = :producerId', { producerId })
+      .andWhere('product.deletedAt IS NULL');
+
+    if (pagination.publicationStatus !== undefined) {
+      queryBuilder.andWhere('product.publicationStatus = :publicationStatus', {
+        publicationStatus: pagination.publicationStatus,
+      });
+    }
 
     return this.paginateProducts(queryBuilder, pagination, new Date(), true);
   }
@@ -377,7 +401,7 @@ export class ProductsService {
       return await this.dataSource.transaction(async manager => {
 
         const product = await manager.findOne(ProductEntity, {
-          where: { id: productId, producerId },
+          where: { id: productId, producerId, deletedAt: IsNull() },
           lock: { mode: 'pessimistic_write' },
         });
 
@@ -430,7 +454,7 @@ export class ProductsService {
     return this.dataSource.transaction(async manager => {
 
       const product = await manager.findOne(ProductEntity, {
-        where: { id: productId, producerId },
+        where: { id: productId, producerId, deletedAt: IsNull() },
         lock: { mode: 'pessimistic_write' },
       });
 
@@ -469,7 +493,7 @@ export class ProductsService {
     const storageKey = await this.dataSource.transaction(async manager => {
 
       const product = await manager.findOne(ProductEntity, {
-        where: { id: productId, producerId },
+        where: { id: productId, producerId, deletedAt: IsNull() },
         lock: { mode: 'pessimistic_write' },
       });
 
@@ -525,7 +549,7 @@ export class ProductsService {
     await this.dataSource.transaction(async manager => {
 
       const product = await manager.findOne(ProductEntity, {
-        where: { id: productId, producerId },
+        where: { id: productId, producerId, deletedAt: IsNull() },
         lock: { mode: 'pessimistic_write' },
       });
 
@@ -565,8 +589,35 @@ export class ProductsService {
         product.co2Avoided = dto.co2Avoided.toFixed(4);
       }
 
-      if (dto.isActive !== undefined) {
-        product.isActive = dto.isActive;
+      if (dto.categoryId !== undefined && dto.categoryId !== product.categoryId) {
+
+        if (product.publicationStatus !== ProductPublicationStatus.DRAFT) {
+          throw new InvalidProductError('Solo se puede cambiar la categoría de un borrador.');
+        }
+
+        const category = await manager.findOne(CategoryEntity, {
+          where: { id: dto.categoryId },
+        });
+
+        if (!category) {
+          throw new CategoryNotFoundError();
+        }
+
+        await manager.delete(FoodDetailEntity, { productId });
+        await manager.delete(PersonalCareDetailEntity, { productId });
+        await manager.delete(GardenDetailEntity, { productId });
+        await manager.delete(HomeCleaningDetailEntity, { productId });
+        await manager.delete(WellnessDetailEntity, { productId });
+        await manager.delete(ClothingDetailEntity, { productId });
+        await manager.delete(PetDetailEntity, { productId });
+        await manager.delete(CraftDetailEntity, { productId });
+
+        product.categoryId = category.id;
+      }
+
+      if (dto.publicationStatus !== undefined) {
+        this.validatePublicationTransition(product.publicationStatus, dto.publicationStatus);
+        product.publicationStatus = dto.publicationStatus;
       }
 
       if (dto.offerPrice !== undefined) {
@@ -582,6 +633,7 @@ export class ProductsService {
       }
 
       this.validateOffer(product);
+      this.validatePublicationRequirements(product);
 
       product.updatedAt = new Date();
 
@@ -596,6 +648,10 @@ export class ProductsService {
       }
 
       if (dto.details !== undefined) {
+
+        if (product.categoryId === null) {
+          throw new BadRequestException('Debe seleccionar una categoría antes de proporcionar atributos especializados.');
+        }
 
         const category = await manager.findOne(CategoryEntity, {
           where: { id: product.categoryId },
@@ -616,6 +672,64 @@ export class ProductsService {
     return this.findManagedProduct(producerId, productId);
   }
 
+  async remove(producerId: number, productId: number): Promise<void> {
+
+    if (!Number.isInteger(productId) || productId <= 0) {
+      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+    }
+
+    await this.dataSource.transaction(async manager => {
+
+      const product = await manager.findOne(ProductEntity, {
+        where: { id: productId, producerId, deletedAt: IsNull() },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!product) {
+        throw new ProductNotFoundError();
+      }
+
+      product.deletedAt = new Date();
+      product.updatedAt = product.deletedAt;
+
+      await manager.save(ProductEntity, product);
+    });
+  }
+
+  private requireCompleteProduct(product: ProductEntity) {
+
+    if (!isCompleteProduct(product)) {
+      throw new InvalidProductError('Debe completar los campos obligatorios del producto.');
+    }
+
+    return product;
+  }
+
+  private validatePublicationRequirements(product: ProductEntity): void {
+
+    if (product.publicationStatus !== ProductPublicationStatus.DRAFT) {
+      this.requireCompleteProduct(product);
+    }
+  }
+
+  private validatePublicationTransition(current: ProductPublicationStatus, next: ProductPublicationStatus): void {
+
+    if (current === next) {
+      return;
+    }
+
+    const transitions: Record<ProductPublicationStatus, ProductPublicationStatus[]> = {
+      [ProductPublicationStatus.DRAFT]: [ProductPublicationStatus.PUBLISHED],
+      [ProductPublicationStatus.PUBLISHED]: [ProductPublicationStatus.UNPUBLISHED, ProductPublicationStatus.ARCHIVED],
+      [ProductPublicationStatus.UNPUBLISHED]: [ProductPublicationStatus.PUBLISHED, ProductPublicationStatus.ARCHIVED],
+      [ProductPublicationStatus.ARCHIVED]: [ProductPublicationStatus.UNPUBLISHED, ProductPublicationStatus.PUBLISHED],
+    };
+
+    if (!transitions[current].includes(next)) {
+      throw new InvalidProductError('La transición de estado de publicación no está permitida.');
+    }
+  }
+
   private validateOffer(product: ProductEntity): void {
 
     const { price, offerPrice, offerStartAt, offerEndAt } = product;
@@ -628,7 +742,7 @@ export class ProductsService {
       throw new InvalidProductError('La oferta debe incluir precio, fecha de inicio y fecha de término.');
     }
 
-    if (offerPrice <= 0 || offerPrice >= price) {
+    if (price === null || offerPrice <= 0 || offerPrice >= price) {
       throw new InvalidProductError('El precio de oferta debe ser mayor que cero y menor que el precio normal.');
     }
 
@@ -777,39 +891,52 @@ export class ProductsService {
   }
 
   async create(producerId: number, dto: CreateProductDto): Promise<ManagedProductDto> {
-    const name = dto.name.trim();
-    const description = dto.description.trim();
 
-    if (!name || !description) {
-      throw new BadRequestException('El nombre y la descripción del producto son obligatorios.');
+    const publicationStatus = dto.publicationStatus ?? ProductPublicationStatus.PUBLISHED;
+
+    if (![ProductPublicationStatus.DRAFT, ProductPublicationStatus.PUBLISHED].includes(publicationStatus)) {
+      throw new BadRequestException('Un producto nuevo solo puede crearse como borrador o publicado.');
+    }
+
+    const name = dto.name?.trim() ?? null;
+    const description = dto.description?.trim() ?? null;
+
+    if (name === '' || description === '') {
+      throw new BadRequestException('El nombre y la descripción no pueden estar vacíos.');
     }
 
     const productId = await this.dataSource.transaction(async manager => {
 
-      const category = await manager.findOne(CategoryEntity, {
+      const category = dto.categoryId === undefined ? null : await manager.findOne(CategoryEntity, {
         where: { id: dto.categoryId },
       });
 
-      if (!category) {
+      if (dto.categoryId !== undefined && !category) {
         throw new CategoryNotFoundError();
       }
 
+      if (!category && dto.details !== undefined) {
+        throw new BadRequestException('Debe seleccionar una categoría antes de proporcionar atributos especializados.');
+      }
+
       const details = dto.details ?? {};
-
-      this.validateSpecializedDetails(category.name, details);
-
       const now = new Date();
 
-      const product = await manager.save(ProductEntity, {
+      if (category) {
+        this.validateSpecializedDetails(category.name, details);
+      }
+
+      const product = manager.create(ProductEntity, {
         producerId,
-        categoryId: category.id,
+        categoryId: category?.id ?? null,
         name,
         description,
-        price: dto.price,
-        stock: dto.stock,
-        co2Avoided: dto.co2Avoided.toFixed(4),
+        price: dto.price ?? null,
+        stock: dto.stock ?? null,
+        co2Avoided: dto.co2Avoided?.toFixed(4) ?? null,
         productionProcess: dto.productionProcess?.trim() ?? null,
-        isActive: dto.isActive ?? true,
+        publicationStatus,
+        deletedAt: null,
         offerPrice: null,
         offerStartAt: null,
         offerEndAt: null,
@@ -817,10 +944,15 @@ export class ProductsService {
         updatedAt: now,
       });
 
-      await this.saveSpecializedDetails(product.id, category.name, details, manager);
+      this.validatePublicationRequirements(product);
+
+      await manager.save(ProductEntity, product);
+
+      if (category) {
+        await this.saveSpecializedDetails(product.id, category.name, details, manager);
+      }
 
       await this.saveSustainabilityAttributes(product.id, dto.sustainabilityAttributeIds ?? [], manager);
-
       await this.saveMaterials(product.id, dto.materials ?? [], manager);
 
       return product.id;
@@ -835,7 +967,7 @@ export class ProductsService {
     }
 
     const product = await this.productsRepository.findOne({
-      where: { id: productId, producerId },
+      where: { id: productId, producerId, deletedAt: IsNull() },
       relations: {
         producer: true,
         category: true,
@@ -921,7 +1053,7 @@ export class ProductsService {
     return {
       productId: product.id,
       co2Avoided: Number(product.co2Avoided),
-      greenPoints: this.calculateGreenPoints(product.co2Avoided),
+      greenPoints: this.calculateGreenPoints(this.requireCompleteProduct(product).co2Avoided),
       materials: await this.findMaterials(product.id),
       productionProcess: product.productionProcess,
       sustainabilityAttributes: attributes
@@ -1027,7 +1159,8 @@ export class ProductsService {
     return this.productsRepository.createQueryBuilder('product')
       .innerJoinAndSelect('product.producer', 'producer')
       .innerJoin('producer.user', 'user')
-      .where('product.isActive = :productActive', { productActive: true })
+      .where('product.publicationStatus = :status', { status: ProductPublicationStatus.PUBLISHED })
+      .andWhere('product.deletedAt IS NULL')
       .andWhere('user.isActive = :userActive', { userActive: true })
       .andWhere('user.role = :role', { role: UserRole.PRODUCER });
   }
@@ -1042,7 +1175,7 @@ export class ProductsService {
     ];
 
     if (managed) {
-      allowedSortFields.push('isActive');
+      allowedSortFields.push('publicationStatus');
     }
 
     if (!allowedSortFields.includes(sortBy)) {
@@ -1080,14 +1213,9 @@ export class ProductsService {
       .limit(size)
       .getMany();
 
-    const summaries = await this.toSummaryDtos(products, now);
-
     const content = managed
-      ? summaries.map((summary, index) => ({
-        ...summary,
-        isActive: products[index].isActive,
-      }))
-      : summaries;
+      ? await this.toManagedSummaryDtos(products, now)
+      : await this.toSummaryDtos(products, now);
 
     return {
       content,
@@ -1149,6 +1277,16 @@ export class ProductsService {
   }
 
   private async toSummaryDtos(products: ProductEntity[], now: Date): Promise<ProductSummaryDto[]> {
+
+    const summaries = await this.toManagedSummaryDtos(products, now);
+
+    return summaries.map((summary, index) => ProductMapper.toSummaryDto(
+      products[index], summary.offerPrice, summary.greenPoints, summary.rating,
+      summary.reviewCount, summary.primaryImageFileId, summary.sustainabilityAttributes,
+    ));
+  }
+
+  private async toManagedSummaryDtos(products: ProductEntity[], now: Date): Promise<ManagedProductSummaryDto[]> {
     if (products.length === 0) {
       return [];
     }
@@ -1211,10 +1349,10 @@ export class ProductsService {
 
       const reviewCount = review ? Number(review.reviewCount) : 0;
 
-      return ProductMapper.toSummaryDto(
+      return ProductMapper.toManagedSummaryDto(
         product,
         this.getActiveOfferPrice(product, now),
-        this.calculateGreenPoints(product.co2Avoided),
+        product.co2Avoided === null ? null : this.calculateGreenPoints(product.co2Avoided),
         rating,
         reviewCount,
         imageMap.get(product.id) ?? null,
@@ -1225,7 +1363,7 @@ export class ProductsService {
 
   async findSpecializedDetails(product: ProductEntity, manager?: EntityManager): Promise<Record<string, string | number | null> | null> {
     const productId = product.id;
-    switch (product.category.name) {
+    switch (product.category?.name) {
 
       case 'Alimentos': {
 
