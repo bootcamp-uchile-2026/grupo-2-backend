@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 23 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 24 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -196,7 +196,7 @@ La ejecución sobre una base de datos existente debe considerar la conservación
 
 El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
 
-Las migraciones estructurales actuales contemplan **34 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
+Las migraciones estructurales actuales contemplan **35 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
 
 El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
 
@@ -304,6 +304,20 @@ erDiagram
         uuid primary_image_file_id FK
     }
 
+    order_reports {
+        int id PK
+        int order_id FK
+        enum reason
+        text description
+        uuid evidence_file_id FK,UK
+        enum status
+        text admin_notes
+        int resolved_by FK
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz resolved_at
+    }
+
     order_status_history {
         int id PK
         int order_id FK
@@ -352,6 +366,9 @@ erDiagram
     addresses ||--o{ orders : utilizada
     orders ||--o{ order_items : contiene
     orders ||--o{ order_status_history : registra
+    orders ||--o{ order_reports : reportado
+    files o|--o| order_reports : evidencia
+    users o|--o{ order_reports : resuelve
     users ||--o{ order_status_history : modifica
     files o|--o{ order_items : imagen_historica
     products ||--o{ order_items : vendido
@@ -1300,3 +1317,54 @@ y autorización sobre la compra o venta correspondiente.
 La migración UpdateOrderManagement elimina el estado obsoleto
 PENDING y la preparación individual de productos, incorporando
 el historial de estados y los atributos históricos de compra.
+
+## Reportes de problemas asociados a pedidos
+
+Los clientes pueden reportar problemas relacionados con sus
+propios pedidos, indicando un motivo, una descripción opcional
+y una fotografía opcional como evidencia.
+
+### Motivos
+
+- ORDER_NOT_RECEIVED: Mi pedido no ha llegado.
+- DAMAGED_PRODUCT: Recibí un producto dañado.
+- RETURN_REQUEST: Necesito hacer una devolución.
+- OTHER: Otro problema.
+
+### Estados
+
+- OPEN: Reporte recibido.
+- IN_REVIEW: En revisión.
+- RESOLVED: Resuelto.
+
+### Endpoints
+
+| Método | Endpoint | Rol |
+|---|---|---|
+| POST | /customers/:customerId/orders/:orderId/reports | CUSTOMER |
+| GET | /customers/:customerId/orders/:orderId/reports | CUSTOMER |
+| GET | /order-reports | ADMIN |
+| GET | /order-reports/:reportId | ADMIN |
+| PATCH | /order-reports/:reportId/status | ADMIN |
+
+La creación utiliza multipart/form-data con los campos reason,
+description y file. Solo reason es obligatorio.
+
+### Evidencias y seguridad
+
+- Formatos permitidos: JPEG, PNG y WebP.
+- Tamaño máximo: 5 MB.
+- Validación del tipo de archivo.
+- Almacenamiento privado en el dominio reportes.
+- Acceso mediante GET /files/:fileId/private.
+- Acceso exclusivo para el cliente propietario y administradores.
+- Las notas administrativas no se exponen al cliente.
+
+### Reglas de negocio
+
+La gestión de reportes es independiente de los pedidos y
+devoluciones. Resolver un reporte no genera automáticamente
+reembolsos, devoluciones ni modificaciones de stock o puntos.
+
+El administrador gestiona las transiciones de estado y se
+registra el usuario responsable y la fecha de resolución.
