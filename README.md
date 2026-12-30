@@ -1,4 +1,3 @@
-
 # BuenOrigen Backend
 
 ![Logo BuenOrigen](https://drive.google.com/thumbnail?id=10uSzFualz9I89UUehPdV6E7CJ81EpDZj&sz=w1000)
@@ -24,7 +23,8 @@ El proyecto utiliza PostgreSQL y TypeORM para la persistencia de información, a
 - Cookie Parser
 - Swagger / OpenAPI
 - Docker y Docker Compose
-- Jest
+- Argon2id, Google Identity Services y Nodemailer
+- Pino, ESLint y Prettier
 
 ## Funcionalidades principales
 
@@ -44,6 +44,8 @@ El Backend incorpora servicios para las siguientes funcionalidades:
 | Valoraciones | Registro y consulta de opiniones sobre productos. |
 | Favoritos | Administración de productos favoritos. |
 | Direcciones | Gestión de direcciones de clientes. |
+| Notificaciones | Avisos de reposición de stock por correo. |
+| Reportes | Gestión de problemas asociados a pedidos. |
 | Artículos | Consulta y administración de contenidos. |
 | Archivos | Almacenamiento y consulta de imágenes. |
 
@@ -55,11 +57,30 @@ BuenOrigen contempla un sistema de beneficios asociado a la compra de productos 
 
 Entre las principales reglas de negocio se encuentran:
 
-- Asignación de 80 Puntos Verdes de bienvenida.
+- Asignación de 80 Puntos Verdes de bienvenida y 5 por valoración elegible.
 - Acumulación de 100 Puntos Verdes por kilogramo de CO₂e evitado, acreditados cuando el pedido se encuentra entregado.
 - Equivalencia de 1 Punto Verde a $1 CLP.
 - Canje máximo del 20 % del subtotal elegible.
 - Consulta de información de sustentabilidad de los productos.
+
+### Arquitectura
+
+La API REST se organiza en módulos NestJS por dominio. Los controladores reciben solicitudes HTTP y delegan las reglas de negocio a los servicios. Los DTO definen contratos y validaciones; las entidades TypeORM representan el modelo relacional. Los servicios utilizan repositorios, QueryBuilder y transacciones cuando corresponde. Guards, pipes, middleware y filtros centralizan aspectos transversales. PostgreSQL es la fuente de verdad del inventario y las operaciones comerciales.
+
+```mermaid
+flowchart LR
+    W[Web] -->|Cookie HttpOnly| C[Controladores REST]
+    M[Mobile] -->|Bearer JWT| C
+    C --> S[Servicios de dominio]
+    S --> R[TypeORM: repositorios y transacciones]
+    R --> P[(PostgreSQL)]
+    S --> F[Almacenamiento de imágenes]
+    S --> E[SMTP]
+    S --> G[Google Identity]
+    C -.-> L[Pino y filtro de excepciones]
+```
+
+Los módulos se encuentran en `src/`; los DTO en `src/dto`, las entidades en `src/models` y los componentes transversales en `src/common`. La configuración de TypeORM para la CLI se encuentra en `src/typeorm.config.ts`.
 
 ## Requisitos
 
@@ -82,381 +103,379 @@ cd grupo-2-backend
 Instalar las dependencias:
 
 ```bash
-npm install
+npm ci
 ```
 
 ## Configuración
 
-El repositorio incluye un archivo `.env.example` con las variables de entorno necesarias.
-
-Crear el archivo `.env`:
+Copiar `.env.example` a `.env` y completar los valores del ambiente. No publicar credenciales, tokens ni archivos `.env`.
 
 ```bash
 cp .env.example .env
 ```
 
-Configurar las variables correspondientes a PostgreSQL, JWT y almacenamiento de archivos.
-
 | Variable | Descripción |
 |---|---|
-| `PORT` | Puerto de la aplicación. |
-| `DB_HOST` | Servidor de PostgreSQL. |
-| `DB_PORT` | Puerto de PostgreSQL. |
-| `DB_USERNAME` | Usuario de la base de datos. |
-| `DB_PASSWORD` | Contraseña de PostgreSQL. |
-| `DB_DATABASE` | Nombre de la base de datos. |
-| `JWT_SECRET` | Clave utilizada para firmar los tokens JWT. |
-| `JWT_EXPIRES_IN` | Tiempo de expiración del token. |
-| `BASE_ARCHIVOS` | Directorio de almacenamiento de archivos. |
-| `CORS_ORIGINS` | Orígenes autorizados, separados por comas. |
-| `COOKIE_SECURE` | Restringe la cookie de autenticación a conexiones seguras. |
-| `COOKIE_SAME_SITE` | Política SameSite de la cookie: lax, strict o none. |
+| `PORT` | Puerto HTTP (3000 por defecto). |
+| `DB_HOST`, `DB_PORT` | Host y puerto PostgreSQL. |
+| `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` | Acceso y nombre de la base de datos. |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | Secreto de firma y duración del JWT. |
+| `BASE_ARCHIVOS` | Directorio de almacenamiento de imágenes. |
+| `CORS_ORIGINS` | Orígenes autorizados separados por comas. |
+| `COOKIE_SECURE`, `COOKIE_SAME_SITE` | Seguridad y política de la cookie Web. |
+| `TRUST_PROXY` | IP o CIDR de proxies confiables, separados por comas. |
+| `LOG_LEVEL`, `LOG_DIR` | Nivel y directorio de logs. |
+| `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_MOBILE_CLIENT_IDS` | Audiencias autorizadas para Google Web y Mobile. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Configuración de correo SMTP. |
+| `PASSWORD_RESET_URL` | URL de la pantalla de restablecimiento. |
+| `DEMO_SEED_ENABLED`, `DEMO_USERS_PASSWORD` | Habilitación explícita y contraseña del seed de demostración. |
 
-**Importante:** no publicar archivos `.env` ni credenciales reales en GitHub.
+`ADMIN_EMAIL` y `ADMIN_PASSWORD` aparecen en el ejemplo de entorno, pero este snapshot no contiene un comando independiente que las utilice para crear un administrador. No deben interpretarse como un mecanismo de aprovisionamiento implementado.
 
 ## Ejecución local
 
-Con PostgreSQL disponible y las variables de entorno configuradas, iniciar el servidor:
-
-```bash
-npm run start:dev
-```
-
-La API estará disponible en:
-
-http://localhost:3000
-
-## Scripts disponibles
-
-Los siguientes comandos están definidos en `package.json`.
-
-### Desarrollo y compilación
-
-| Comando | Descripción |
-|---|---|
-| `npm run start` | Inicia la aplicación. |
-| `npm run start:dev` | Inicia el servidor en desarrollo con recarga automática. |
-| `npm run start:debug` | Inicia la aplicación en modo depuración. |
-| `npm run build` | Compila el proyecto. |
-| `npm run start:prod` | Ejecuta la versión compilada. |
-
-### Calidad y pruebas
-
-| Comando | Descripción |
-|---|---|
-| `npm run format` | Aplica formato al código mediante Prettier. |
-| `npm run lint` | Ejecuta ESLint con corrección automática. |
-| `npm run test` | Ejecuta las pruebas unitarias. |
-| `npm run test:watch` | Ejecuta las pruebas en modo observación. |
-| `npm run test:cov` | Genera un reporte de cobertura. |
-| `npm run test:e2e` | Ejecuta las pruebas end-to-end. |
-
-### Base de datos y migraciones
-
-| Comando | Descripción |
-|---|---|
-| `npm run migration:show` | Consulta el estado de las migraciones. |
-| `npm run migration:run` | Ejecuta las migraciones pendientes. |
-| `npm run migration:revert` | Revierte la última migración ejecutada. |
-| `npm run migration:show:prod` | Consulta las migraciones de la versión compilada. |
-| `npm run migration:run:prod` | Ejecuta las migraciones de la versión compilada. |
-| `npm run migration:generate -- <ruta>` | Genera una migración a partir de cambios en las entidades. |
-
-Los comandos de migraciones requieren una conexión válida con PostgreSQL. Los scripts de producción requieren los archivos compilados y la configuración correspondiente.
-
-## Base de datos
-
-BuenOrigen utiliza **PostgreSQL y TypeORM** para administrar las entidades, relaciones y persistencia de información.
-
-El modelo de datos contempla usuarios, clientes, productores, productos, categorías, carritos, pedidos, devoluciones, valoraciones y otros componentes del comercio electrónico.
-
-Las migraciones se encuentran en:
-
-`src/database/migrations`
-
-El estado actual del proyecto contiene 26 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
-
-Para consultar el estado de las migraciones:
-
-```bash
-npm run migration:show
-```
-
-Para ejecutar las migraciones pendientes:
+Con PostgreSQL disponible y `.env` configurado, utilizar una base nueva para el esquema consolidado:
 
 ```bash
 npm run migration:run
+npm run start:dev
 ```
 
-Antes de ejecutar las migraciones, PostgreSQL debe estar disponible y las variables de entorno deben estar configuradas.
+API: http://localhost:3000. El seed de demostración es opcional y se ejecuta según el procedimiento de Base de datos.
 
-La ejecución sobre una base de datos existente debe considerar la conservación de los datos almacenados.
+## Scripts disponibles
+
+Los siguientes scripts están definidos en `package.json`.
+
+| Comando | Descripción |
+|---|---|
+| `npm run build` | Compilar TypeScript. |
+| `npm run format` | Aplicar Prettier a src. |
+| `npm run start` | Iniciar NestJS. |
+| `npm run start:dev` | Iniciar con recarga automática. |
+| `npm run start:debug` | Iniciar con depuración. |
+| `npm run start:prod` | Ejecutar dist/main. |
+| `npm run lint` | Validar ESLint sin corrección, máximo cero advertencias. |
+| `npm run typeorm` | Ejecutar CLI TypeORM con configuración de src. |
+| `npm run migration:generate` | Generar migración desde diferencias de esquema. |
+| `npm run migration:show` | Consultar migraciones en desarrollo. |
+| `npm run migration:show:prod` | Consultar migraciones compiladas. |
+| `npm run migration:run` | Aplicar migraciones pendientes. |
+| `npm run migration:run:prod` | Aplicar migraciones compiladas. |
+| `npm run migration:revert` | Revertir la última migración. |
+| `npm run seed:demo` | Cargar datos ficticios desde TypeScript. |
+| `npm run seed:demo:prod` | Cargar datos ficticios desde JavaScript compilado. |
+| `npm run lint:fix` | Aplicar correcciones ESLint. |
+
+Para generar una migración: `npm run migration:generate -- src/database/migrations/NombreMigracion`. Para ejecutar scripts compilados fuera de Docker, establecer `NODE_ENV=production` y compilar previamente. El seed compilado requiere también los recursos de imágenes en `dist/database/seeds/images` (el Dockerfile los copia expresamente).
+
+No existen scripts Jest ni suites automatizadas `*.spec.ts` en este snapshot; no se documentan comandos de prueba inexistentes.
+
+## Base de datos
+
+PostgreSQL 18.6 y TypeORM. La sincronización automática del esquema está deshabilitada (`synchronize: false`). El modelo consolidado reemplaza las migraciones incrementales de desarrollo por siete migraciones: seis estructurales y una de datos maestros. No ejecutar estas migraciones iniciales sobre una base antigua con las tablas del Hito 3: respaldar y preparar una base nueva o definir un procedimiento explícito de transición. No eliminar volúmenes con datos que deban conservarse.
+
+| Migración | Alcance |
+|---|---|
+
+| `1798660211837-CreateUsersAndFiles` | Usuarios, clientes, archivos, sesiones y recuperación de contraseña. |
+| `1798660211838-CreateProductCatalog` | Productores, categorías, productos, variantes, detalles, imágenes y sustentabilidad. |
+| `1798660211839-CreateCartsAndAddresses` | Direcciones, carritos y líneas. |
+| `1798660211840-CreateOrdersAndReturns` | Pedidos, historial, reportes y devoluciones. |
+| `1798660211841-CreateCustomerInteractions` | Favoritos, valoraciones, Puntos Verdes y notificaciones. |
+| `1798660211842-CreateArticles` | Artículos. |
+| `1798660211843-InsertMasterData` | Ocho categorías y once atributos de sustentabilidad. |
+
+Consultar con `npm run migration:show` y aplicar con `npm run migration:run`. Las restricciones CHECK, UNIQUE, claves foráneas e índices especializados (incluido UNIQUE NULLS NOT DISTINCT para variantes) se mantienen mediante las migraciones. No aplicar cambios sugeridos por sincronización automática sin revisar su efecto sobre estas restricciones.
+
+### Datos maestros y seed de demostración
+
+La última migración inserta categorías y etiquetas, sin usuarios ni operaciones comerciales. Categorías: Alimentos, Cuidado Personal, Huerto y Jardinería, Limpieza del Hogar, Aromas y Bienestar, Ropa y Accesorios, Mascotas, Decoración y Artesanías.
+
+El seed independiente se encuentra en `src/database/seeds/seed-demo.ts`. Requiere migraciones aplicadas, ausencia de usuarios, `DEMO_SEED_ENABLED=true` y una contraseña definida mediante `DEMO_USERS_PASSWORD` (mínimo 12 caracteres cuando `NODE_ENV=production`).
+
+```bash
+npm run seed:demo
+```
+
+En el contenedor, con las variables previamente configuradas:
+
+```bash
+docker compose exec backend npm run seed:demo:prod
+```
+
+El seed crea un administrador, ocho productores, cinco clientes, catálogo con variantes e imágenes, perfiles, carritos, direcciones, pedidos, historial, favoritos, valoraciones, movimientos de puntos, devoluciones, reportes y artículos de demostración. Los recursos se encuentran en `src/database/seeds/data` e `images`. La carga utiliza Argon2id, una transacción PostgreSQL y un bloqueo advisory transaccional; ante errores intenta eliminar los archivos creados. Ajusta las secuencias de productores y clientes. No es un seed idempotente: rechaza una base con usuarios existentes. Deshabilitarlo después de ejecutarlo y no utilizar los datos ficticios como datos reales de producción. No se incluyen cuentas ni contraseñas en este README.
 
 ## Modelo Entidad-Relación
 
-El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
+El esquema consolidado crea 35 tablas de negocio (sin contar la tabla técnica de migraciones de TypeORM). Los diagramas representan las claves foráneas efectivas de las migraciones; las tablas repetidas conectan dominios. Los atributos se simplifican a claves y relaciones, y las restricciones compuestas se detallan debajo.
 
-Las migraciones estructurales actuales contemplan **36 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
-
-El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
+### Identidad y catálogo
 
 ```mermaid
 erDiagram
-    users ||--o| customers : tiene
-    users ||--o| producers : tiene
-    users ||--o{ articles : escribe
-    users ||--o{ returns : procesa
-    users ||--o{ user_sessions : tiene
-
-    files ||--o{ users : perfil
-    files ||--o{ producers : imagenes
-    files ||--o{ categories : imagen
-    files ||--o{ articles : portada
-    files ||--o| product_images : archivo
-
-    producers ||--o{ products : publica
-    categories o|--o{ producers : clasifica
-    producers ||--o{ producer_sustainability_attributes : posee
-    sustainability_attributes ||--o{ producer_sustainability_attributes : clasifica
-    categories o|--o{ products : clasifica
-    products ||--o{ product_images : imagenes
-
-    products ||--o| food_details : alimentos
-    products ||--o| personal_care_details : cuidado_personal
-    products ||--o| garden_details : jardin
-    products ||--o| home_cleaning_details : limpieza
-    products ||--o| wellness_details : bienestar
-    products ||--o| clothing_details : ropa
-    products ||--o| pet_details : mascotas
-    products ||--o| craft_details : artesania
-
-    products ||--o{ product_sustainability_attributes : tiene
-    products ||--o{ product_materials : contiene
-    products ||--o{ product_variants : tiene
-
-    products {
+    files o|--o{ users : profile_file_id
+    users ||--o| customers : user_id
+    users ||--o{ password_reset_tokens : user_id
+    users ||--o{ user_sessions : user_id
+    files o|--o{ categories : image_file_id
+    categories o|--o{ producers : category_id
+    users ||--o| producers : user_id
+    files o|--o{ producers : logo_file_id
+    files o|--o{ producers : banner_file_id
+    producers ||--o{ products : producer_id
+    categories o|--o{ products : category_id
+    products ||--o{ product_variants : product_id
+    products ||--o| craft_details : product_id
+    products ||--o| food_details : product_id
+    products ||--o| garden_details : product_id
+    products ||--o| home_cleaning_details : product_id
+    products ||--o| personal_care_details : product_id
+    products ||--o| pet_details : product_id
+    producers ||--o{ producer_sustainability_attributes : producer_id
+    sustainability_attributes ||--o{ producer_sustainability_attributes : sustainability_attribute_id
+    products ||--o{ product_images : product_id
+    files ||--o| product_images : file_id
+    products ||--o{ product_materials : product_id
+    products ||--o{ product_sustainability_attributes : product_id
+    sustainability_attributes ||--o{ product_sustainability_attributes : sustainability_attribute_id
+    categories {
         int id PK
-        int producer_id FK
-        int category_id FK
-        varchar name
-        text description
-        int price
-        numeric co2_avoided
-        text production_process
-        enum publication_status
-        timestamptz deleted_at
+        uuid image_file_id FK
     }
-
+    craft_details {
+        int product_id PK,FK
+    }
+    customers {
+        int id PK
+        int user_id FK
+    }
+    files {
+        uuid id PK
+    }
+    food_details {
+        int product_id PK,FK
+    }
+    garden_details {
+        int product_id PK,FK
+    }
+    home_cleaning_details {
+        int product_id PK,FK
+    }
+    password_reset_tokens {
+        uuid id PK
+        int user_id FK
+    }
+    personal_care_details {
+        int product_id PK,FK
+    }
+    pet_details {
+        int product_id PK,FK
+    }
+    producer_sustainability_attributes {
+        int producer_id PK,FK
+        int sustainability_attribute_id PK,FK
+    }
+    producers {
+        int id PK
+        uuid banner_file_id FK
+        int category_id FK
+        uuid logo_file_id FK
+        int user_id FK
+    }
+    product_images {
+        int id PK
+        uuid file_id FK
+        int product_id FK
+    }
+    product_materials {
+        int id PK
+        int product_id FK
+    }
+    product_sustainability_attributes {
+        int product_id PK,FK
+        int sustainability_attribute_id PK,FK
+    }
     product_variants {
         int id PK
         int product_id FK
-        varchar size
-        varchar color
-        int stock
-        boolean is_active
-        timestamptz created_at
-        timestamptz updated_at
     }
+    products {
+        int id PK
+        int category_id FK
+        int producer_id FK
+    }
+    sustainability_attributes {
+        int id PK
+    }
+    user_sessions {
+        uuid id PK
+        int user_id FK
+    }
+    users {
+        int id PK
+        uuid profile_file_id FK
+    }
+```
 
-    stock_notifications {
+### Compras, interacciones y contenidos
+
+```mermaid
+erDiagram
+    products ||--o| wellness_details : product_id
+    customers ||--o{ addresses : customer_id
+    customers ||--o| carts : customer_id
+    carts ||--o{ cart_items : cart_id
+    products ||--o{ cart_items : product_id
+    product_variants ||--o{ cart_items : product_variant_id
+    customers ||--o{ orders : customer_id
+    addresses ||--o{ orders : address_id
+    orders ||--o{ returns : order_id
+    users o|--o{ returns : processed_by
+    files o|--o{ order_items : primary_image_file_id
+    orders ||--o{ order_items : order_id
+    products ||--o{ order_items : product_id
+    product_variants ||--o{ order_items : product_variant_id
+    orders ||--o{ order_reports : order_id
+    files o|--o| order_reports : evidence_file_id
+    users o|--o{ order_reports : resolved_by
+    orders ||--o{ order_status_history : order_id
+    users ||--o{ order_status_history : changed_by_user_id
+    returns ||--o{ return_items : return_id
+    order_items ||--o{ return_items : order_item_id
+    customers ||--o{ favorites : customer_id
+    products ||--o{ favorites : product_id
+    customers ||--o{ reviews : customer_id
+    products ||--o{ reviews : product_id
+    customers ||--o{ green_point_movements : customer_id
+    orders o|--o{ green_point_movements : order_id
+    returns o|--o{ green_point_movements : return_id
+    reviews o|--o{ green_point_movements : review_id
+    customers ||--o{ stock_notifications : customer_id
+    products ||--o{ stock_notifications : product_id
+    product_variants o|--o{ stock_notifications : product_variant_id
+    users ||--o{ articles : author_id
+    files o|--o{ articles : cover_file_id
+    addresses {
         int id PK
         int customer_id FK
-        int product_id FK
-        int product_variant_id FK
-        enum status
-        timestamptz created_at
-        timestamptz notified_at
-        timestamptz cancelled_at
     }
-
+    articles {
+        int id PK
+        int author_id FK
+        uuid cover_file_id FK
+    }
     cart_items {
         int id PK
         int cart_id FK
         int product_id FK
         int product_variant_id FK
-        int quantity
     }
-
-    orders {
+    carts {
         int id PK
         int customer_id FK
-        int address_id FK
-        enum status
-        enum payment_method
-        enum payment_status
-        enum delivery_method
-        int shipping_cost
-        varchar customer_email
-        varchar shipping_carrier
-        varchar tracking_number
     }
-
+    customers {
+        int id PK
+        int user_id FK
+    }
+    favorites {
+        int customer_id PK,FK
+        int product_id PK,FK
+    }
+    files {
+        uuid id PK
+    }
+    green_point_movements {
+        int id PK
+        int customer_id FK
+        int order_id FK
+        int return_id FK
+        int review_id FK
+    }
     order_items {
         int id PK
         int order_id FK
+        uuid primary_image_file_id FK
         int product_id FK
         int product_variant_id FK
-        varchar product_size
-        varchar product_color
-        int quantity
-        int original_unit_price
-        int unit_price
-        int green_point_discount
-        varchar product_category_name
-        jsonb product_details
-        uuid primary_image_file_id FK
     }
-
     order_reports {
         int id PK
+        uuid evidence_file_id FK
         int order_id FK
-        enum reason
-        text description
-        uuid evidence_file_id FK,UK
-        enum status
-        text admin_notes
         int resolved_by FK
-        timestamptz created_at
-        timestamptz updated_at
-        timestamptz resolved_at
     }
-
     order_status_history {
         int id PK
-        int order_id FK
-        enum previous_status
-        enum new_status
         int changed_by_user_id FK
-        timestamptz created_at
+        int order_id FK
     }
-
-    product_materials {
+    orders {
+        int id PK
+        int address_id FK
+        int customer_id FK
+    }
+    product_variants {
         int id PK
         int product_id FK
-        varchar name
-        int display_order
     }
-    sustainability_attributes ||--o{ product_sustainability_attributes : define
-
-    sustainability_attributes {
+    products {
         int id PK
-        varchar name UK
-        text description
-        enum classification
-        boolean is_active
+        int category_id FK
+        int producer_id FK
     }
-
-    product_sustainability_attributes {
+    return_items {
+        int return_id PK,FK
+        int order_item_id PK,FK
+    }
+    returns {
+        int id PK
+        int order_id FK
+        int processed_by FK
+    }
+    reviews {
+        int id PK
+        int customer_id FK
+        int product_id FK
+    }
+    stock_notifications {
+        int id PK
+        int customer_id FK
+        int product_id FK
+        int product_variant_id FK
+    }
+    users {
+        int id PK
+        uuid profile_file_id FK
+    }
+    wellness_details {
         int product_id PK,FK
-        int sustainability_attribute_id PK,FK
     }
-
-
-    customers ||--o| carts : posee
-    customers ||--o{ addresses : registra
-    customers ||--o{ orders : realiza
-    customers ||--o{ reviews : escribe
-    customers ||--o{ favorites : guarda
-    customers ||--o{ green_point_movements : registra
-    customers ||--o{ stock_notifications : solicita
-    products ||--o{ stock_notifications : genera
-    product_variants o|--o{ stock_notifications : especifica
-
-    carts ||--o{ cart_items : contiene
-    products ||--o{ cart_items : seleccionado
-    product_variants ||--o{ cart_items : seleccionada
-
-    addresses ||--o{ orders : utilizada
-    orders ||--o{ order_items : contiene
-    orders ||--o{ order_status_history : registra
-    orders ||--o{ order_reports : reportado
-    files o|--o| order_reports : evidencia
-    users o|--o{ order_reports : resuelve
-    users ||--o{ order_status_history : modifica
-    files o|--o{ order_items : imagen_historica
-    products ||--o{ order_items : vendido
-    product_variants ||--o{ order_items : adquirida
-
-    orders ||--o{ returns : genera
-    returns ||--o{ return_items : contiene
-    order_items ||--o{ return_items : devuelto
-
-    products ||--o{ reviews : recibe
-    products ||--o{ favorites : favorito
-
-    orders ||--o{ green_point_movements : movimientos
-    returns ||--o{ green_point_movements : movimientos
-    reviews ||--o{ green_point_movements : movimientos
 ```
 
-### Organización del modelo
-
-El modelo permite:
-
-- Relacionar usuarios con clientes y productores.
-- Gestionar sesiones de autenticación Web y Mobile.
-- Asociar productos a sus categorías y productores.
-- Administrar carritos, pedidos y sus respectivos productos.
-- Registrar solicitudes de devolución y valoraciones.
-- Gestionar variantes e inventario de productos.
-- Registrar notificaciones de reposición por producto o variante.
-- Gestionar movimientos de Puntos Verdes.
-- Asociar productos y productores con características de sustentabilidad.
-- Gestionar imágenes y archivos vinculados a los distintos registros.
-- Almacenar información específica según el tipo de producto.
-
-Las entidades se encuentran en `src/models` y las migraciones de la base de datos en `src/database/migrations`.
-
-Para revisar los atributos, claves primarias, claves foráneas y restricciones exactas del modelo, se deben consultar las entidades y migraciones del repositorio.
+Las claves foráneas de variantes en `cart_items`, `order_items` y `stock_notifications` utilizan conjuntamente `product_variant_id` y `product_id`. Los detalles especializados y las tablas de asociación utilizan las claves primarias y restricciones de sus migraciones. La categoría de un producto puede ser nula durante el borrador. No existe una tabla de detalles de ropa: talla y color se representan en variantes. Las imágenes de perfil de productores se relacionan con `users.profile_file_id`; el logotipo y banner se relacionan con `producers`.
 
 ## Ejecución con Docker
 
-El proyecto incluye un `Dockerfile` y archivos Docker Compose para ejecutar los servicios.
-
-### Iniciar los servicios
-
-Desde la raíz del proyecto, con el archivo `.env` configurado:
+El Dockerfile construye con Node.js 22 Alpine en dos etapas y ejecuta la API compilada con dependencias de producción. Su comando de inicio aplica `migration:run:prod` antes de arrancar NestJS.
 
 ```bash
-docker compose up -d --build
-```
-
-Este comando construye la imagen local del Backend e inicia PostgreSQL y la API.
-
-### Revisar los contenedores
-
-```bash
+docker compose up -d db-postgres
+docker compose exec db-postgres pg_isready
+docker compose up -d --build backend
 docker compose ps
-```
-
-### Consultar los registros
-
-```bash
 docker compose logs -f backend
 ```
 
-### Detener los servicios
-
-```bash
-docker compose down
-```
-
-La configuración utiliza un volumen para conservar los datos de PostgreSQL y un directorio para almacenar archivos.
-
-Las migraciones de TypeORM deben ejecutarse por separado, utilizando el procedimiento correspondiente al entorno configurado.
+El Compose local utiliza `db-postgres` y `backend`; PostgreSQL publica el puerto configurado solamente en localhost y la API publica 3000. Se recomienda confirmar la disponibilidad de PostgreSQL antes de iniciar el Backend porque el Compose local no define una espera por healthcheck. Los datos se conservan en el volumen de PostgreSQL; `./ARCHIVOS` y `./logs` se montan en `/app/ARCHIVOS` y `/app/logs`. Para detener: `docker compose down` (sin `-v` para conservar datos).
 
 ## Swagger / OpenAPI
 
-La API utiliza Swagger para documentar sus endpoints, parámetros, DTO, mecanismos de autenticación y respuestas HTTP.
+- Swagger UI: http://localhost:3000/api
+- OpenAPI JSON: http://localhost:3000/api-json
 
-Con el Backend ejecutándose localmente:
-
-- **Swagger UI:** http://localhost:3000/api
-- **OpenAPI JSON:** http://localhost:3000/api-json
-
-Desde Swagger es posible consultar los servicios disponibles y probar las operaciones de la API.
-
-Para utilizar endpoints protegidos se requiere autenticación JWT y los permisos correspondientes.
+No existe un prefijo global `/api` en las rutas de negocio. Swagger documenta DTO, parámetros, respuestas y mecanismos Cookie/Bearer. La URL base de integración será la del entorno correspondiente.
 
 ## Autenticación Web y Mobile
 
@@ -470,7 +489,7 @@ La API utiliza JWT como mecanismo de autenticación, diferenciando su transporte
 
 Ambos endpoints de inicio de sesión responden HTTP 200 cuando las credenciales son válidas, HTTP 400 cuando los datos no cumplen las validaciones, HTTP 401 cuando las credenciales son incorrectas o la cuenta está desactivada y HTTP 429 cuando se supera el límite de solicitudes.
 
-El endpoint anterior `/auth/login` fue eliminado.
+
 
 ### Integración Web
 
@@ -525,12 +544,6 @@ La autenticación Web utiliza cookies HttpOnly con atributos Secure y SameSite c
 
 La implementación actual no incorpora Refresh Tokens ni almacena el JWT completo en PostgreSQL.
 
-#### Validación funcional
-
-Se verificaron localmente 14 escenarios representativos, incluyendo creación de sesiones Web y Mobile, persistencia, último acceso, expiración, logout, revocación, protección CSRF y desactivación y reactivación de cuentas.
-
-Todos los escenarios definidos fueron aprobados. La validación del atributo Secure sobre HTTPS queda asociada al despliegue final.
-
 ### Cambio seguro de contraseña
 
 La actualización de contraseña se encuentra separada de la actualización general del perfil.
@@ -577,7 +590,7 @@ Al superar el límite, la API responde HTTP 429 e incorpora el encabezado `Retry
 
 Los contadores son independientes por endpoint y se mantienen en memoria. Se reinician al reiniciar la aplicación y no se comparten entre distintas instancias del Backend.
 
-El guard se aplica exclusivamente a los endpoints de login.
+También se aplica throttling en autenticación Google y recuperación/restablecimiento de contraseña.
 
 ### Configuración local
 
@@ -643,22 +656,9 @@ Los contratos de respuesta reutilizan `LoginWebResponseDto` y `LoginMobileRespon
 - Los usuarios desactivados no pueden autenticarse mediante Google.
 - Las cuentas exclusivamente Google no requieren contraseña local.
 
-#### Modelo de datos
-
-La migración `AddGoogleAuthentication1798582577243` incorpora:
-
-- Columna `google_sub`, VARCHAR(255), nullable y UNIQUE.
-- Modificación de `password_hash` para admitir valores nulos.
-- Restricción `chk_users_auth_credentials`: exige al menos un mecanismo de autenticación.
-- Restricción `chk_users_google_role`: reserva Google para usuarios CUSTOMER.
-
-El modelo conserva las 29 tablas de negocio y alcanza un total de 14 migraciones.
-
-La reversión de esta migración requiere resolver previamente las cuentas que no poseen contraseña local. Eliminar `google_sub` también implica perder la asociación con Google.
-
 #### Configuración de Google Cloud
 
-Se utiliza un proyecto Google Cloud denominado BuenOrigen, administrado por Backend.
+Las audiencias de Google se configuran por ambiente.
 
 | Variable | Descripción |
 | --- | --- |
@@ -667,7 +667,7 @@ Se utiliza un proyecto Google Cloud denominado BuenOrigen, administrado por Back
 
 El método directo no requiere almacenar el Client Secret de Google.
 
-Para desarrollo Web se configuraron los orígenes `http://localhost` y `http://localhost:5173`.
+En desarrollo, autorizar los orígenes reales del cliente Web en Google Cloud.
 
 Frontend debe obtener el ID Token mediante Google Identity Services y enviarlo al endpoint Web utilizando `credentials: include`.
 
@@ -690,29 +690,6 @@ La configuración OAuth definitiva de Mobile requiere coordinar los identificado
 Los endpoints aplican un límite independiente de cinco solicitudes por minuto por IP. La autenticación Web mantiene la protección CSRF mediante validación del encabezado Origin.
 
 La emisión de JWT y la gestión de sesiones son compartidas con la autenticación tradicional. Pino excluye los cuerpos de solicitudes HTTP e incorpora el campo `idToken` entre los datos sensibles.
-
-#### Validaciones funcionales - Issue #150
-
-Se aprobaron 29 de los 29 escenarios ejecutados localmente por Backend.
-
-| Pruebas | Resultado |
-| --- | --- |
-| 1-4 | Regresión de autenticación tradicional Web y Mobile. |
-| 5-13 | Configuración, validación de DTO, CSRF, throttling y OpenAPI. |
-| 14-16 | Registro tradicional, integridad y prevención de duplicados. |
-| 17-18 | Rechazo de ID Token inválido y audiencia incorrecta. |
-| 19-23 | Privacidad, registro real Google, persistencia, login recurrente y cookie HttpOnly. |
-| 24 | Integración Google Mobile pendiente de configuración y validación desde la aplicación móvil. |
-| 25-27 | Conflicto de correo, cuenta desactivada y login sin contraseña local. |
-| 28 | Registro concurrente: dos solicitudes exitosas, una cuenta y dos sesiones independientes. |
-| 29 | Restricciones CHECK y UNIQUE de PostgreSQL. |
-| 30 | Trazabilidad de solicitudes sin exposición del ID Token de prueba. |
-
-Las pruebas Web utilizaron ID Tokens reales emitidos por Google. Se verificó la creación de clientes, carritos y movimientos de bienvenida, además de la autorización sobre recursos propios.
-
-Las cuentas personales, sesiones y archivos temporales utilizados durante las pruebas fueron eliminados del ambiente local.
-
-La autenticación Mobile está implementada y documentada. Su integración real permanece pendiente de coordinación con el equipo Mobile y no se contabiliza como una prueba aprobada.
 
 ### Recuperación de contraseña
 
@@ -742,12 +719,6 @@ El DTO `ForgotPasswordDto` recibe el correo electrónico. El DTO `ResetPasswordD
 - Las cuentas exclusivamente Google conservan su mecanismo de autenticación.
 - Throttling de tres solicitudes de recuperación y cinco de restablecimiento por minuto e IP.
 
-#### Persistencia
-
-La migración `AddPasswordResetTokens1798587996385` incorpora la tabla `password_reset_tokens`, con clave foránea a usuarios, índice de usuario y restricción UNIQUE sobre el hash del token.
-
-El modelo alcanza 30 tablas de negocio y 15 migraciones.
-
 #### Configuración
 
 | Variable | Descripción |
@@ -761,16 +732,6 @@ El modelo alcanza 30 tablas de negocio y 15 migraciones.
 | `PASSWORD_RESET_URL` | URL de la pantalla de recuperación. |
 
 El módulo MailModule permite reutilizar MailService en otras funcionalidades.
-
-#### Pruebas locales - Issue #151
-
-Se utilizó Mailpit en Docker para verificar el envío de correos sin depender de un proveedor externo.
-
-Se verificó la recepción de correos, persistencia del hash, expiración, reenvío, invalidación, uso único, validación de DTO, throttling, restablecimiento, revocación de sesiones y autenticación con la nueva contraseña.
-
-La contraseña original de prueba fue restaurada.
-
-La configuración SMTP de producción y la URL definitiva de recuperación quedan pendientes de integración. La respuesta genérica evita revelar directamente la existencia de cuentas, aunque permanece una diferencia temporal asociada al envío SMTP.
 
 ### Etiquetas de sustentabilidad
 
@@ -789,16 +750,6 @@ Los listados y detalles de productos incluyen `sustainabilityAttributes`. Tambi�
 La creación y actualización de productos permite asignar identificadores de etiquetas activas mediante los DTO existentes.
 
 La consulta de etiquetas se realiza por conjuntos de productos, evitando consultas individuales por cada elemento del catálogo.
-
-#### Persistencia
-
-La migración `UpdateSustainabilityAttribute1798590738927` incorpora las columnas `classification` e `is_active` a `sustainability_attributes`.
-
-Se mantienen las relaciones existentes y se amplía el catálogo de siete a once etiquetas, sin crear nuevas tablas.
-
-La migración conserva los 64 productos y las 42 asociaciones existentes en los datos locales de prueba.
-
-El modelo alcanza 30 tablas de negocio y 16 migraciones.
 
 ### Materiales y proceso de elaboración
 
@@ -819,106 +770,9 @@ La información está disponible en:
 - `GET /products/:productId/green-footprint`.
 - `GET /producers/:producerId/products/:productId`.
 
-#### Persistencia
-
-La migración `AddProductMaterialsAndProductionProcess1798595263013` incorpora:
-
-- La tabla `product_materials`, relacionada con `products`.
-- La columna nullable `production_process` en `products`.
-- Restricciones de integridad y unicidad para los materiales.
-- Ordenamiento explícito mediante `display_order`.
-
-Las operaciones de escritura se ejecutan dentro de las transacciones existentes de creación y actualización de productos.
-
-Se conservan las entidades especializadas por categoría y los datos históricos de las compras.
-
-El modelo alcanza 31 tablas de negocio y 17 migraciones.
-
 ## Fortalecimiento de seguridad
 
-Las medidas incorporadas consideran las observaciones del informe de análisis de código y los requerimientos de la entrega final.
-
-### Auditoría de dependencias
-
-Se utilizaron los comandos `npm audit`, `npm audit --omit=dev` y `npm audit fix`.
-
-Resultados de la auditoría del 29 de diciembre de 2026:
-
-| Alcance | Antes | Después |
-|---|---:|---:|
-| Dependencias de producción | 13 | 0 |
-| Auditoría completa | 34 | 19 |
-| Vulnerabilidades críticas | 3 | 0 |
-| Vulnerabilidades altas | 10 | 0 |
-| Vulnerabilidades moderadas | 21 | 19 |
-
-Las vulnerabilidades restantes corresponden a dependencias de desarrollo asociadas a glob, minimatch, NestJS CLI y herramientas de pruebas.
-
-No se utilizó `npm audit fix --force`, debido a que la solución automática propuesta requiere cambios mayores potencialmente incompatibles.
-
-Los resultados corresponden a las vulnerabilidades conocidas reportadas por npm y no garantizan la ausencia de otras vulnerabilidades.
-
-### Validaciones funcionales de seguridad
-
-Se ejecutaron 25 escenarios funcionales numerados, con resultados satisfactorios en el ambiente local.
-
-| Escenarios | Validación |
-|---|---|
-| 1-7 | Validación de contraseñas, autenticación, roles, propiedad y protección de los DTO de perfil. |
-| 8-12 | Cambio de contraseña del cliente, invalidación de sesiones Web y Mobile y nuevo login. |
-| 13-16 | Propiedad del productor, cambio de contraseña, invalidación del JWT y nuevo login. |
-| 17-21 | Throttling Web y Mobile, HTTP 429, recuperación del acceso y OpenAPI. |
-| 22 | Rechazo de manipulación de IP mediante X-Forwarded-For en ambiente local. |
-| 23 | Cambio concurrente de contraseña, con respuestas HTTP 204 y 400. |
-| 24 | Aceptación de un JWT nuevo emitido durante el mismo segundo del cambio de contraseña. |
-| 25 | Regresión de carga, recuperación y eliminación de imágenes tras actualizar Multer. |
-
-Adicionalmente, se verificaron los límites de longitud de las credenciales, la ausencia de X-Powered-By, la persistencia de la fecha de cambio de contraseña, la revocación de sesiones y la restauración de las credenciales de prueba.
-
-La prueba de imágenes comprobó la recuperación mediante su URL pública y la igualdad binaria y SHA-256 respecto del archivo original.
-
-La configuración de proxies confiables detrás de Nginx queda pendiente de validación en el despliegue final.
-
-## Versionado y Docker Hub
-
-El proyecto utiliza versionado semántico para identificar sus versiones estables.
-
-### Versión Hito 3
-
-| Elemento | Referencia |
-|---|---|
-| Versión de la aplicación | `3.0.1` |
-| Tag Git | `v3.0.1` |
-| Commit de entrega | `ff7e7ecc18e2b4a9dce57fc59b6f97272ce50749` |
-| Imagen Docker | `sebackend/ecotienda-backend:v3.0.1` |
-
-La imagen versionada está publicada en Docker Hub.
-
-Para descargarla:
-
-```bash
-docker pull sebackend/ecotienda-backend:v3.0.1
-```
-
-El repositorio incluye el archivo `docker-compose.oracle.yml` para configurar el despliegue en servidor mediante la imagen publicada.
-
-La configuración del entorno, PostgreSQL y las migraciones deben verificarse antes de iniciar la aplicación.
-
-## Documentación técnica
-
-La documentación complementaria se encuentra disponible en la Wiki del repositorio:
-
-[Wiki de BuenOrigen Backend](https://github.com/bootcamp-uchile-2026/grupo-2-backend/wiki)
-
-La Wiki contiene información sobre la implementación, configuración, funcionalidades y decisiones técnicas del proyecto.
-
-Los contratos HTTP y las operaciones disponibles se documentan mediante Swagger / OpenAPI.
-
-## Equipo
-
-Proyecto desarrollado por el equipo **BuenOrigen**, en el marco del Bootcamp de Desarrollo Backend del Departamento de Ciencias de la Computación de la Universidad de Chile.
-
-**Repositorio:** https://github.com/bootcamp-uchile-2026/grupo-2-backend
+La implementación incorpora validación de entradas, autenticación y autorización, controles de sesiones, throttling, protección CSRF, tratamiento restrictivo de errores, acceso controlado a archivos y logging sin cuerpos sensibles. Para revisar dependencias utilizar `npm audit` y `npm audit --omit=dev`. No se afirma un resultado de auditoría para esta revisión estática; evitar `npm audit fix --force` sin evaluar compatibilidad.
 
 ## Logging y trazabilidad
 
@@ -953,22 +807,6 @@ Los archivos de logging se almacenan en /app/logs dentro del contenedor, utiliza
 En el ambiente local se utiliza ./logs. Para el despliegue en Oracle se propone /home/bootcamp/storage/ecotienda-logs, sujeto a la configuración y permisos del servidor.
 
 Los archivos de logging se excluyen del repositorio Git y del contexto de construcción de la imagen Docker.
-
-### Validaciones realizadas
-
-- Registro de solicitudes HTTP exitosas y rechazadas.
-- Registro de solicitudes rechazadas por la protección CSRF.
-- Generación, validación y reutilización de Request ID.
-- Correlación de los registros de entrada y salida.
-- Verificación de ausencia de contraseñas y tokens utilizados en las pruebas.
-- Emisión de registros INFO, WARN y ERROR.
-- Serialización restrictiva de excepciones.
-- Creación de un segundo archivo mediante rotación por tamaño.
-- Funcionamiento del logging JSON en Docker.
-- Persistencia de registros después de recrear el contenedor Backend.
-
-La rotación diaria se encuentra configurada, aunque no se realizó una prueba de transcurso efectivo de 24 horas.
-
 
 ## Ciclo de vida y publicación de productos
 
@@ -1011,7 +849,7 @@ La categoría solo puede cambiarse durante el estado DRAFT. Los atributos especi
 
 ### Imágenes
 
-La API entrega directamente las URL relativas de las imágenes junto con sus identificadores UUID.
+La API entrega las URL relativas de las imágenes junto con sus identificadores UUID.
 
 | Endpoint | Descripción |
 | --- | --- |
@@ -1032,32 +870,6 @@ Las operaciones de carga utilizan el decorador ImageUpload y el pipe ImageFilePi
 El servicio de estadísticas del productor incorpora los indicadores totalProducts, publishedProducts, unpublishedProducts, draftProducts, archivedProducts y outOfStockProducts.
 
 Los productos eliminados lógicamente no se incluyen en los indicadores del catálogo.
-
-### Persistencia e integridad
-
-La migración UpdateProductPublicationStatus1798598069474 reemplaza is_active por publication_status en products, incorpora deleted_at y permite campos comerciales nulos en borradores.
-
-Las restricciones CHECK de PostgreSQL exigen información comercial completa para estados distintos de DRAFT. El stock se administra mediante product_variants.
-
-Los productos no publicados o eliminados quedan excluidos del catálogo público y no pueden adquirirse mediante checkout.
-
-El modelo conserva 31 tablas de negocio y alcanza 18 migraciones.
-
-### Validaciones realizadas
-
-- Creación y edición progresiva de borradores.
-- Validaciones de publicación y transiciones.
-- Despublicación, archivo, restauración y republicación.
-- Eliminación lógica y autorización por propiedad.
-- Filtros administrativos y estadísticas por estado.
-- Acceso público y privado a imágenes.
-- Bloqueo de acceso estático directo en NestJS.
-- Disponibilidad del carrito y bloqueo de previsualización del checkout.
-- Regresión de listados públicos y consultas del historial comercial.
-- Validaciones de DTO y restricciones PostgreSQL.
-- Conservación de los registros existentes tras la migración.
-
-Durante el despliegue final deberá verificarse que Nginx no exponga directamente el almacenamiento de productos.
 
 ## Variantes de productos y gestión de inventario
 
@@ -1120,37 +932,6 @@ totalProducts representa productos diferentes y totalItems representa unidades t
 - Las devoluciones permiten reponer exclusivamente las unidades autorizadas.
 - La reposición no reactiva variantes deshabilitadas.
 
-### Persistencia
-
-La migración AddProductVariants1798601124465 incorpora product_variants, modifica las relaciones de carrito y pedidos y elimina la duplicidad de stock, talla y color.
-
-Se incorporan claves foráneas compuestas, índices y restricciones de integridad y unicidad, incluyendo combinaciones con valores nulos.
-
-La reversión se bloquea cuando el modelo anterior no permite representar los datos existentes.
-
-El modelo alcanza 32 tablas de negocio y 19 migraciones.
-
-### Validaciones funcionales - Issue #154
-
-| Grupo | Verificaciones aprobadas |
-|---|---:|
-| Consultas iniciales y regresión | 20 |
-| Administración de variantes | 23 |
-| Carrito de compras | 23 |
-| Checkout, cancelación y concurrencia | 22 |
-| Preparación, entrega y devoluciones | 7 |
-| Total | 95 |
-
-Adicionalmente, se verificaron siete restricciones PostgreSQL y el ciclo de ejecución, reversión y reaplicación de la migración.
-
-La prueba concurrente confirmó que solamente una de dos solicitudes pudo adquirir la última unidad disponible.
-
-Se eliminaron los datos temporales y se conservaron los 64 productos originales, 940 unidades de stock, 10 líneas de carrito y 20 líneas de pedidos.
-
-Las validaciones corresponden a escenarios funcionales locales y no constituyen pruebas de carga exhaustivas.
-
-Se aprobaron adicionalmente 14 comprobaciones de contratos OpenAPI y cinco pruebas del servicio de reposición, incluyendo variantes inactivas, límites individuales y agregados, variantes inexistentes y conservación del inventario mediante rollback.
-
 ## Notificaciones de reposición de stock
 
 Permiten a los clientes autenticados solicitar avisos por correo electrónico cuando un producto o una variante agotada recupera su disponibilidad.
@@ -1180,12 +961,6 @@ El procesamiento se activa después de confirmar las transacciones de actualizac
 
 Se reutiliza MailService y Nodemailer, implementados para la recuperación de contraseña. Mailpit se utiliza exclusivamente como herramienta complementaria de pruebas locales.
 
-### Persistencia
-
-La entidad StockNotificationEntity representa la tabla stock_notifications.
-
-La migración AddStockNotifications1798605115470 incorpora claves foráneas, una restricción de consistencia de estados e índices para las consultas y la prevención de solicitudes pendientes duplicadas.
-
 ### Consideraciones técnicas y limitaciones
 
 - El envío de correos se realiza después del COMMIT de inventario, sin condicionar la respuesta de las operaciones comerciales.
@@ -1200,20 +975,6 @@ La migración AddStockNotifications1798605115470 incorpora claves foráneas, una
 - Se comprueba la disponibilidad efectiva del producto o variante, sin almacenar cada transición histórica del inventario.
 - El proveedor SMTP es configurable mediante variables de entorno, sin modificar la lógica de negocio.
 - La entrega mediante SMTP de producción debe validarse durante el despliegue final.
-
-### Validaciones funcionales - Issue #155
-
-- Suscripciones por producto y variante.
-- Autenticación, autorización y propiedad de recursos.
-- Prevención de solicitudes pendientes duplicadas.
-- Solicitudes de suscripción y reposición lanzadas en paralelo.
-- Reposición selectiva por talla y color.
-- Cancelación de solicitudes y conservación del historial.
-- Restricciones de publicación y disponibilidad.
-- Reposición mediante actualizaciones de inventario, cancelaciones de pedidos y devoluciones.
-- Envío de correos mediante Mailpit.
-- Recuperación automática ante interrupciones del servidor SMTP.
-- Compilación, arranque de NestJS y documentación Swagger/OpenAPI.
 
 ## Métodos de pago y confirmación del checkout
 
@@ -1254,22 +1015,6 @@ su información histórica ante modificaciones del catálogo.
 
 La confirmación valida nuevamente los importes y registra la
 compra mediante una transacción.
-
-### Migraciones
-
-- `UpdatePaymentMethods`: establece los métodos de pago definitivos.
-- `AddCheckoutDetails`: incorpora modalidad de entrega y precio original.
-
-La transformación de los métodos antiguos corresponde a datos
-ficticios de desarrollo. Su reversión está restringida mientras
-existan pedidos. Las migraciones y datos iniciales serán consolidados
-conforme al modelo definitivo.
-
-### Validaciones
-
-Se verificaron ambos métodos de pago, el desglose de descuentos,
-el canje parcial de Puntos Verdes, las solicitudes inválidas,
-la persistencia de pedidos y los contratos Swagger.
 
 ## Gestión de pedidos, preparación y despacho
 
@@ -1323,9 +1068,7 @@ y autorización sobre la compra o venta correspondiente.
 - La cancelación restituye el inventario y los puntos canjeados.
 - Los pagos, reembolsos y despachos son simulados.
 
-La migración UpdateOrderManagement elimina el estado obsoleto
-PENDING y la preparación individual de productos, incorporando
-el historial de estados y los atributos históricos de compra.
+El esquema consolidado incorpora historial de estados y atributos históricos de compra.
 
 ## Reportes de problemas asociados a pedidos
 
@@ -1427,7 +1170,6 @@ Las operaciones DELETE de carrito, favoritos, direcciones,
 productos, imágenes y notificaciones de stock devuelven
 HTTP 204 No Content cuando son exitosas.
 
-
 ## Directorio y perfiles públicos de productores
 
 El directorio permite consultar los emprendimientos activos y filtrarlos por su
@@ -1482,12 +1224,6 @@ Las fotografías de productores activos pueden consultarse mediante
 `GET /files/:fileId/content`. Las fotografías de clientes mantienen su acceso
 privado y requieren autenticación y autorización.
 
-### Persistencia
-
-La migración UpdateProducerProfiles incorpora los nuevos campos, el ámbito de
-los atributos y la tabla intermedia de sustentabilidad de productores.
-
-
 ## Gestión administrativa de productores
 
 Los administradores pueden registrar, consultar, editar, habilitar,
@@ -1541,7 +1277,6 @@ cambio de estado.
 El checkout utiliza bloqueos pesimistas sobre las cuentas de los productores
 involucrados para coordinar la confirmación de pedidos con las operaciones
 administrativas de eliminación y desactivación.
-
 
 ## Contratos REST, paginación y documentación OpenAPI
 
@@ -1610,3 +1345,242 @@ La sincronización automática del esquema permanece deshabilitada. La restricci
 La validación estructural se realiza mediante DTO y pipes, mientras que las reglas de negocio y las comprobaciones de integridad se mantienen en los servicios.
 
 Las solicitudes con datos inválidos retornan HTTP 400, los recursos inexistentes HTTP 404 y los conflictos de estado o duplicidad HTTP 409.
+
+## Clientes, direcciones, valoraciones, devoluciones y artículos
+
+El registro de clientes es público; las consultas y actualizaciones del perfil exigen autorización del propietario o administrador según la operación. El administrador puede listar clientes y cambiar su estado. Las direcciones, favoritos, carritos, huella verde y movimientos de puntos corresponden al cliente propietario. Las direcciones permiten seleccionar una dirección predeterminada.
+
+Las valoraciones requieren una compra entregada del producto; se admite una valoración por cliente y producto, con calificación entre 1 y 5, y comentario opcional. La creación elegible acredita 5 Puntos Verdes; la actualización no genera un nuevo beneficio.
+
+Las devoluciones requieren pedidos entregados y cantidades válidas de sus líneas. Los estados son REQUESTED, APPROVED, REJECTED y COMPLETED. El administrador gestiona el estado; la devolución completada registra el reembolso simulado, ajusta los puntos y repone stock cuando corresponda. El cliente consulta únicamente sus devoluciones.
+
+Los artículos se consultan públicamente cuando están publicados. El administrador crea, edita, carga portada y gestiona los estados DRAFT, PUBLISHED y ARCHIVED.
+
+## Endpoints de la API
+
+Inventario de rutas obtenido de los controladores del snapshot. P = público; C = CUSTOMER; R = PRODUCER; A = ADMIN; J = JWT válido. C y R requieren propiedad en recursos propios; los archivos privados aplican autorización específica. Los parámetros de ruta identifican recursos, no necesariamente el identificador de usuario (`sub`).
+
+### Addresses
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/customers/:customerId/addresses` | C |
+| GET | `/customers/:customerId/addresses/:addressId` | C |
+| POST | `/customers/:customerId/addresses` | C |
+| PATCH | `/customers/:customerId/addresses/:addressId` | C |
+| PATCH | `/customers/:customerId/addresses/:addressId/default` | C |
+| DELETE | `/customers/:customerId/addresses/:addressId` | C |
+
+### Articles
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/articles` | P |
+| POST | `/articles` | A |
+| POST | `/articles/:articleId/cover` | A |
+| GET | `/articles/manage` | A |
+| GET | `/articles/:articleId/manage` | A |
+| GET | `/articles/:articleId` | P |
+| PATCH | `/articles/:articleId` | A |
+| PATCH | `/articles/:articleId/status` | A |
+
+### Auth
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| POST | `/auth/login/web` | P |
+| POST | `/auth/login/mobile` | P |
+| POST | `/auth/google/web` | P |
+| POST | `/auth/google/mobile` | P |
+| POST | `/auth/forgot-password` | P |
+| POST | `/auth/reset-password` | P |
+| POST | `/auth/logout` | J |
+
+### Carts
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/customers/:customerId/cart` | C |
+| POST | `/customers/:customerId/cart/items` | C |
+| PATCH | `/customers/:customerId/cart/items/:itemId` | C |
+| DELETE | `/customers/:customerId/cart/items/:itemId` | C |
+| DELETE | `/customers/:customerId/cart/items` | C |
+
+### Categories
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/categories` | P |
+| GET | `/categories/:categoryId` | P |
+| POST | `/categories/:categoryId/image` | A |
+
+### Customers
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| POST | `/customers` | P |
+| GET | `/customers` | A |
+| GET | `/customers/:customerId/green-footprint` | C |
+| GET | `/customers/:customerId/green-points/movements` | C |
+| GET | `/customers/:customerId` | C/A |
+| PATCH | `/customers/:customerId` | C/A |
+| PATCH | `/customers/:customerId/password` | C |
+| POST | `/customers/:customerId/profile/image` | C |
+| PATCH | `/customers/:customerId/status` | A |
+
+### Favorites
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/customers/:customerId/favorites` | C |
+| POST | `/customers/:customerId/favorites` | C |
+| DELETE | `/customers/:customerId/favorites/:productId` | C |
+
+### Files
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/files/:fileId` | P |
+| GET | `/files/:fileId/content` | P |
+| GET | `/files/:fileId/private` | J |
+
+### Admin order reports
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/order-reports` | A |
+| GET | `/order-reports/:reportId` | A |
+| PATCH | `/order-reports/:reportId/status` | A |
+
+### Customer order reports
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| POST | `/customers/:customerId/orders/:orderId/reports` | C |
+| GET | `/customers/:customerId/orders/:orderId/reports` | C |
+
+### Admin orders
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/orders` | A |
+| GET | `/orders/statistics` | A |
+| GET | `/orders/:orderId` | A |
+| PATCH | `/orders/:orderId/status` | A |
+
+### Checkout
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/customers/:customerId/checkout/preview` | C |
+| POST | `/customers/:customerId/checkout` | C |
+
+### Customer orders
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/customers/:customerId/orders` | C |
+| GET | `/customers/:customerId/orders/:orderId` | C |
+| PATCH | `/customers/:customerId/orders/:orderId/cancel` | C |
+
+### Producer orders
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/producers/:producerId/orders` | R |
+| GET | `/producers/:producerId/orders/:orderId` | R |
+
+### Producers
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| POST | `/producers` | A |
+| POST | `/producers/:producerId/products` | R |
+| POST | `/producers/:producerId/products/:productId/images` | R |
+| PATCH | `/producers/:producerId/products/:productId/images/:imageId/primary` | R |
+| DELETE | `/producers/:producerId/products/:productId/images/:imageId` | R |
+| POST | `/producers/:producerId/profile/image` | R |
+| POST | `/producers/:producerId/logo` | R |
+| POST | `/producers/:producerId/banner` | R |
+| GET | `/producers` | P |
+| GET | `/producers/manage` | A |
+| GET | `/producers/sustainability-attributes` | P |
+| GET | `/producers/manage/statistics` | A |
+| GET | `/producers/:producerId` | P |
+| GET | `/producers/:producerId/manage` | A |
+| GET | `/producers/:producerId/products` | P |
+| GET | `/producers/:producerId/products/manage` | R |
+| GET | `/producers/:producerId/products/:productId` | R |
+| GET | `/producers/:producerId/profile` | R |
+| GET | `/producers/:producerId/statistics` | R |
+| PATCH | `/producers/:producerId/profile` | R |
+| PATCH | `/producers/:producerId/password` | R |
+| PATCH | `/producers/:producerId/manage` | A |
+| PATCH | `/producers/:producerId/status` | A |
+| DELETE | `/producers/:producerId` | A |
+| DELETE | `/producers/:producerId/products/:productId` | R |
+| PATCH | `/producers/:producerId/products/:productId` | R |
+
+### Products
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/products` | P |
+| GET | `/products/best-sellers` | P |
+| GET | `/products/sustainability-attributes` | P |
+| GET | `/products/:productId` | P |
+| GET | `/products/:productId/green-footprint` | P |
+| GET | `/products/:productId/reviews` | P |
+| GET | `/products/:productId/related` | P |
+
+### Admin returns
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/returns` | A |
+| GET | `/returns/:returnId` | A |
+| PATCH | `/returns/:returnId/status` | A |
+
+### Customer returns
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/customers/:customerId/returns` | C |
+| GET | `/customers/:customerId/returns/:returnId` | C |
+| POST | `/customers/:customerId/returns` | C |
+
+### Reviews
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| GET | `/customers/:customerId/reviews` | C |
+| POST | `/customers/:customerId/reviews` | C |
+| PATCH | `/customers/:customerId/reviews/:reviewId` | C |
+
+### Stock notifications
+
+| Método | Endpoint | Acceso |
+|---|---|---|
+| POST | `/customers/:customerId/stock-notifications` | C |
+| GET | `/customers/:customerId/stock-notifications` | C |
+| DELETE | `/customers/:customerId/stock-notifications/:notificationId` | C |
+
+## Versionado y Docker Hub
+
+La versión declarada en `package.json` y Swagger todavía es `3.0.1`. El archivo `docker-compose.oracle.yml` todavía referencia la imagen del Hito 3; no representa una imagen final validada. El versionado definitivo, tag, publicación de imagen y configuración efectiva de producción quedan sujetos a las issues #144 y #148. No utilizar la imagen histórica para acreditar la integración del código consolidado.
+
+El despliegue debe verificar HTTPS, CORS, cookies, proxy confiable, audiencias Google, SMTP, persistencia de archivos y logs, disponibilidad de PostgreSQL y migraciones sobre el esquema correcto. El aprovisionamiento independiente de un administrador fuera del seed requiere definición antes de operar con datos reales.
+
+## Documentación técnica
+
+[Wiki de BuenOrigen Backend](https://github.com/bootcamp-uchile-2026/grupo-2-backend/wiki). Los contratos HTTP vigentes se consultan en Swagger/OpenAPI de la instancia ejecutada.
+
+### Validación de integración
+
+Para verificar la integración Web y Mobile, utilizar una instancia con migraciones aplicadas y datos autorizados. Comprobar el registro/login, sesión y logout, catálogo y URL de imágenes, acceso por rol y propiedad, carrito con variantes, preview/confirmación con `expectedTotal`, historial, cancelaciones y devoluciones, notificaciones SMTP y contratos OpenAPI. Verificar también los errores 400, 401, 403, 404, 409 y 429 según la operación, así como la trazabilidad mediante `x-request-id`. Las pruebas de concurrencia deben comprobar que no se vende dos veces la última unidad disponible. La revisión de este README es estática; no acredita ejecución de pruebas ni despliegue en la VM.
+
+## Equipo
+
+Proyecto desarrollado por el equipo **BuenOrigen**, en el marco del Bootcamp de Desarrollo Backend del Departamento de Ciencias de la Computación de la Universidad de Chile.
+
+**Repositorio:** https://github.com/bootcamp-uchile-2026/grupo-2-backend
