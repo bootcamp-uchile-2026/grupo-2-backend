@@ -1,3 +1,4 @@
+import { StockNotificationsModule } from '../stock-notifications/stock-notifications.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OrderEntity } from '../models/order.entity';
@@ -14,6 +15,7 @@ import { OrdersService } from './orders.service';
 
 @Module({
     imports: [
+        StockNotificationsModule,
         TypeOrmModule.forFeature([
             OrderEntity,
             OrderItemEntity,

@@ -1,3 +1,4 @@
+import { StockNotificationEntity, StockNotificationStatus } from '../models/stock-notification.entity';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { ProductVariantEntity } from '../models/product-variant.entity';
@@ -137,8 +138,15 @@ export class ProductVariantsService {
                         where: { productVariantId: variant.id },
                     });
 
-                    if (hasOrders || hasCarts) {
-                        throw new ConflictException('No se puede modificar la talla o el color de una variante utilizada en carritos o pedidos.');
+                    const hasNotifications = await manager.exists(StockNotificationEntity, {
+                        where: {
+                            productVariantId: variant.id,
+                            status: StockNotificationStatus.PENDING,
+                        },
+                    });
+
+                    if (hasOrders || hasCarts || hasNotifications) {
+                        throw new ConflictException('No se puede modificar la talla o el color de una variante utilizada en carritos, pedidos o solicitudes de notificacion pendientes.');
                     }
                 }
 

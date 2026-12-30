@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 19 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 20 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -196,7 +196,7 @@ La ejecución sobre una base de datos existente debe considerar la conservación
 
 El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
 
-Las migraciones estructurales actuales contemplan **32 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
+Las migraciones estructurales actuales contemplan **33 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
 
 El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
 
@@ -255,6 +255,17 @@ erDiagram
         timestamptz updated_at
     }
 
+    stock_notifications {
+        int id PK
+        int customer_id FK
+        int product_id FK
+        int product_variant_id FK
+        enum status
+        timestamptz created_at
+        timestamptz notified_at
+        timestamptz cancelled_at
+    }
+
     cart_items {
         int id PK
         int cart_id FK
@@ -301,6 +312,9 @@ erDiagram
     customers ||--o{ reviews : escribe
     customers ||--o{ favorites : guarda
     customers ||--o{ green_point_movements : registra
+    customers ||--o{ stock_notifications : solicita
+    products ||--o{ stock_notifications : genera
+    product_variants o|--o{ stock_notifications : especifica
 
     carts ||--o{ cart_items : contiene
     products ||--o{ cart_items : seleccionado
@@ -332,6 +346,8 @@ El modelo permite:
 - Asociar productos a sus categorías y productores.
 - Administrar carritos, pedidos y sus respectivos productos.
 - Registrar solicitudes de devolución y valoraciones.
+- Gestionar variantes e inventario de productos.
+- Registrar notificaciones de reposición por producto o variante.
 - Gestionar movimientos de Puntos Verdes.
 - Asociar productos con características de sustentabilidad.
 - Gestionar imágenes y archivos vinculados a los distintos registros.
@@ -1076,3 +1092,67 @@ Se eliminaron los datos temporales y se conservaron los 64 productos originales,
 Las validaciones corresponden a escenarios funcionales locales y no constituyen pruebas de carga exhaustivas.
 
 Se aprobaron adicionalmente 14 comprobaciones de contratos OpenAPI y cinco pruebas del servicio de reposición, incluyendo variantes inactivas, límites individuales y agregados, variantes inexistentes y conservación del inventario mediante rollback.
+
+## Notificaciones de reposición de stock
+
+Permiten a los clientes autenticados solicitar avisos por correo electrónico cuando un producto o una variante agotada recupera su disponibilidad.
+
+### Endpoints
+
+| Método | Endpoint | Descripción |
+| --- | --- | --- |
+| POST | /customers/:customerId/stock-notifications | Registrar una solicitud |
+| GET | /customers/:customerId/stock-notifications | Consultar solicitudes propias |
+| DELETE | /customers/:customerId/stock-notifications/:notificationId | Cancelar una solicitud pendiente |
+
+### Reglas de negocio
+
+- Acceso exclusivo para clientes autenticados y propietarios de las solicitudes.
+- Utilización del correo vigente registrado en la cuenta del cliente.
+- Suscripciones por producto completo o variante específica.
+- Prevención de solicitudes pendientes duplicadas para un mismo alcance.
+- Notificación por variante agotada, aunque existan otras tallas o colores disponibles.
+- Protección de la identidad de las variantes con solicitudes pendientes.
+- Conservación del historial mediante los estados PENDING, NOTIFIED y CANCELLED.
+- Exclusión de productos no publicados, eliminados, productores inactivos y variantes desactivadas.
+
+### Integración con inventario
+
+El procesamiento se activa después de confirmar las transacciones de actualización de productos, cancelación de pedidos y devoluciones completadas con reposición de existencias.
+
+Se reutiliza MailService y Nodemailer, implementados para la recuperación de contraseña. Mailpit se utiliza exclusivamente como herramienta complementaria de pruebas locales.
+
+### Persistencia
+
+La entidad StockNotificationEntity representa la tabla stock_notifications.
+
+La migración AddStockNotifications1798605115470 incorpora claves foráneas, una restricción de consistencia de estados e índices para las consultas y la prevención de solicitudes pendientes duplicadas.
+
+### Consideraciones técnicas y limitaciones
+
+- El envío de correos se realiza después del COMMIT de inventario, sin condicionar la respuesta de las operaciones comerciales.
+- Los errores SMTP conservan las solicitudes pendientes para su recuperación posterior.
+- El procesamiento periódico se ejecuta cada 60 segundos, seleccionando hasta 100 solicitudes por ejecución.
+- Se utilizan bloqueos pesimistas y SKIP LOCKED para reducir el riesgo de envíos concurrentes duplicados.
+- SMTP no garantiza una entrega exactamente una vez ante fallos entre la aceptación del mensaje y la persistencia del estado.
+- NOTIFIED representa la aceptación del envío por SMTP, no la confirmación de recepción o lectura.
+- Las notificaciones no reservan existencias.
+- No se incorpora una cola distribuida, contador persistente de intentos ni reintentos exponenciales.
+- Los fallos reiterados pueden retrasar el procesamiento de otras solicitudes.
+- Se comprueba la disponibilidad efectiva del producto o variante, sin almacenar cada transición histórica del inventario.
+- El proveedor SMTP es configurable mediante variables de entorno, sin modificar la lógica de negocio.
+- La entrega mediante SMTP de producción debe validarse durante el despliegue final.
+
+### Validaciones funcionales - Issue #155
+
+- Suscripciones por producto y variante.
+- Autenticación, autorización y propiedad de recursos.
+- Prevención de solicitudes pendientes duplicadas.
+- Solicitudes de suscripción y reposición lanzadas en paralelo.
+- Reposición selectiva por talla y color.
+- Cancelación de solicitudes y conservación del historial.
+- Restricciones de publicación y disponibilidad.
+- Reposición mediante actualizaciones de inventario, cancelaciones de pedidos y devoluciones.
+- Envío de correos mediante Mailpit.
+- Recuperación automática ante interrupciones del servidor SMTP.
+- Compilación, arranque de NestJS y documentación Swagger/OpenAPI.

@@ -1,3 +1,4 @@
+import { StockNotificationsModule } from '../stock-notifications/stock-notifications.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ReturnEntity } from '../models/return.entity';
@@ -10,6 +11,7 @@ import { AdminReturnsController } from './admin-returns.controller';
 
 @Module({
     imports: [
+        StockNotificationsModule,
         TypeOrmModule.forFeature([
             ReturnEntity,
             ReturnItemEntity,

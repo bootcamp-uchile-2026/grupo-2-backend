@@ -1,3 +1,4 @@
+import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { ProductVariantsService } from './product-variants.service';
 import { ManagedProductSummaryDto } from '../dto/managed-product-summary.dto';
 import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
@@ -46,6 +47,7 @@ import { FileEntity } from 'src/models/file.entity';
 export class ProductsService {
 
   constructor(
+    private readonly stockNotificationDeliveryService: StockNotificationDeliveryService,
     @InjectRepository(ProductEntity)
     private readonly productsRepository: Repository<ProductEntity>,
 
@@ -707,6 +709,8 @@ export class ProductsService {
         await this.saveSustainabilityAttributes(product.id, dto.sustainabilityAttributeIds, manager);
       }
     });
+
+    void this.stockNotificationDeliveryService.processPending([productId]);
 
     return this.findManagedProduct(producerId, productId);
   }

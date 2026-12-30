@@ -1,3 +1,4 @@
+import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { ProductVariantsService } from '../products/product-variants.service';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
@@ -26,6 +27,7 @@ import { InvalidReturnStatusError } from 'src/common/errors/invalid-return-statu
 export class ReturnsService {
 
     constructor(
+        private readonly stockNotificationDeliveryService: StockNotificationDeliveryService,
         private readonly customersService: CustomersService,
         private readonly productVariantsService: ProductVariantsService,
         private readonly dataSource: DataSource) { }
@@ -272,7 +274,7 @@ export class ReturnsService {
 
         this.validateReturnId(returnId);
 
-        return this.dataSource.transaction(async manager => {
+        const result = await this.dataSource.transaction(async manager => {
 
             const existingReturn = await manager.findOne(
                 ReturnEntity,
@@ -394,6 +396,14 @@ export class ReturnsService {
                     );
             }
         });
+
+        if (dto.status === ReturnStatus.COMPLETED && dto.restockOrderItemIds?.length) {
+            void this.stockNotificationDeliveryService.processPending(
+                [...new Set(result.items.map(item => item.productId))]
+            );
+        }
+
+        return result;
     }
 
     private async approveReturn(returnRequest: ReturnEntity, returnItems: ReturnItemEntity[], dto: UpdateReturnStatusDto, userId: number, manager: EntityManager): Promise<ReturnResponseDto> {
