@@ -82,6 +82,9 @@ export class ProducerEntity {
     })
     updatedAt: Date;
 
+    @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+    deletedAt: Date | null;
+
     @ManyToOne(() => CategoryEntity, {
         nullable: true,
         onDelete: 'RESTRICT',

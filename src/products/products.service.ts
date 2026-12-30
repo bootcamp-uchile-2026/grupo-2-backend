@@ -302,6 +302,7 @@ export class ProductsService {
           AND o.delivered_at <= $2
           AND p.publication_status = 'PUBLISHED'
           AND p.deleted_at IS NULL
+          AND pr.deleted_at IS NULL
           AND u.is_active = true
         AND u.role = 'PRODUCER'
         AND ($4::integer IS NULL OR p.category_id = $4)
@@ -1247,6 +1248,7 @@ export class ProductsService {
       .innerJoin('producer.user', 'user')
       .where('product.publicationStatus = :status', { status: ProductPublicationStatus.PUBLISHED })
       .andWhere('product.deletedAt IS NULL')
+      .andWhere('producer.deletedAt IS NULL')
       .andWhere('user.isActive = :userActive', { userActive: true })
       .andWhere('user.role = :role', { role: UserRole.PRODUCER });
   }
