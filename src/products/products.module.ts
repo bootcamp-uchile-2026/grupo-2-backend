@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
 import { ProductEntity } from '../models/product.entity';
+import { ProductMaterialEntity } from '../models/product-material.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
 import { ReviewEntity } from '../models/review.entity';
 import { OrderItemEntity } from '../models/order-item.entity';
@@ -23,6 +24,7 @@ import { SustainabilityAttributeEntity } from '../models/sustainability-attribut
     imports: [
         TypeOrmModule.forFeature([
             ProductEntity,
+            ProductMaterialEntity,
             ProductImageEntity,
             ReviewEntity,
             OrderItemEntity,

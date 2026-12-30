@@ -40,6 +40,9 @@ export class ProductEntity {
     @Column({ type: 'text' })
     description: string;
 
+    @Column({ name: 'production_process', type: 'text', nullable: true })
+    productionProcess: string | null;
+
     @Column({ type: 'integer' })
     price: number;
 

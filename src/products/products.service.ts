@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, SelectQueryBuilder, In, EntityManager, DataSource } from 'typeorm';
 import { ProductEntity } from '../models/product.entity';
+import { ProductMaterialEntity } from '../models/product-material.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
 import { ReviewEntity } from '../models/review.entity';
 import { UserRole } from '../models/user.entity';
@@ -324,6 +325,8 @@ export class ProductsService {
       description: product.description,
       categoryName: product.category.name,
       imageFileIds: images.map(image => image.fileId),
+      materials: await this.findMaterials(product.id),
+      productionProcess: product.productionProcess,
       details,
     };
   }
@@ -582,7 +585,15 @@ export class ProductsService {
 
       product.updatedAt = new Date();
 
+      if (dto.productionProcess !== undefined) {
+        product.productionProcess = dto.productionProcess?.trim() ?? null;
+      }
+
       await manager.save(ProductEntity, product);
+
+      if (dto.materials !== undefined) {
+        await this.saveMaterials(product.id, dto.materials, manager);
+      }
 
       if (dto.details !== undefined) {
 
@@ -797,6 +808,7 @@ export class ProductsService {
         price: dto.price,
         stock: dto.stock,
         co2Avoided: dto.co2Avoided.toFixed(4),
+        productionProcess: dto.productionProcess?.trim() ?? null,
         isActive: dto.isActive ?? true,
         offerPrice: null,
         offerStartAt: null,
@@ -808,6 +820,8 @@ export class ProductsService {
       await this.saveSpecializedDetails(product.id, category.name, details, manager);
 
       await this.saveSustainabilityAttributes(product.id, dto.sustainabilityAttributeIds ?? [], manager);
+
+      await this.saveMaterials(product.id, dto.materials ?? [], manager);
 
       return product.id;
     });
@@ -863,6 +877,38 @@ export class ProductsService {
     };
   }
 
+  private async findMaterials(productId: number): Promise<string[]> {
+    const materials = await this.dataSource.getRepository(ProductMaterialEntity).find({
+      where: { productId },
+      order: { displayOrder: 'ASC' },
+    });
+
+    return materials.map(material => material.name);
+  }
+
+  private async saveMaterials(productId: number, materials: string[], manager: EntityManager): Promise<void> {
+    const names = materials.map(material => material.trim().normalize('NFC'));
+    const normalizedNames = names.map(name => name.toLowerCase());
+
+    if (names.some(name => !name)) {
+      throw new BadRequestException('Los materiales no pueden estar vacíos.');
+    }
+
+    if (new Set(normalizedNames).size !== names.length) {
+      throw new BadRequestException('Los materiales no pueden estar duplicados.');
+    }
+
+    await manager.delete(ProductMaterialEntity, { productId });
+
+    if (names.length > 0) {
+      await manager.save(ProductMaterialEntity, names.map((name, index) => ({
+        productId,
+        name,
+        displayOrder: index + 1,
+      })));
+    }
+  }
+
   async findGreenFootprint(productId: number): Promise<ProductGreenFootprintDto> {
     const product = await this.findPublicProduct(productId);
 
@@ -876,6 +922,8 @@ export class ProductsService {
       productId: product.id,
       co2Avoided: Number(product.co2Avoided),
       greenPoints: this.calculateGreenPoints(product.co2Avoided),
+      materials: await this.findMaterials(product.id),
+      productionProcess: product.productionProcess,
       sustainabilityAttributes: attributes
         .filter(item => item.sustainabilityAttribute.isActive)
         .map(item => this.toSustainabilityAttributeDto(item.sustainabilityAttribute))

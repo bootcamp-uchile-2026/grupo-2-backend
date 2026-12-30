@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 16 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 17 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -196,7 +196,7 @@ La ejecución sobre una base de datos existente debe considerar la conservación
 
 El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
 
-Las migraciones estructurales actuales contemplan **30 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
+Las migraciones estructurales actuales contemplan **31 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
 
 El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
 
@@ -228,6 +228,19 @@ erDiagram
     products ||--o| craft_details : artesania
 
     products ||--o{ product_sustainability_attributes : tiene
+    products ||--o{ product_materials : contiene
+
+    products {
+        int id PK
+        text production_process
+    }
+
+    product_materials {
+        int id PK
+        int product_id FK
+        varchar name
+        int display_order
+    }
     sustainability_attributes ||--o{ product_sustainability_attributes : define
 
     sustainability_attributes {
@@ -678,6 +691,40 @@ Se mantienen las relaciones existentes y se amplía el catálogo de siete a once
 La migración conserva los 64 productos y las 42 asociaciones existentes en los datos locales de prueba.
 
 El modelo alcanza 30 tablas de negocio y 16 migraciones.
+
+### Materiales y proceso de elaboración
+
+Los productores pueden registrar los materiales utilizados y una descripción del proceso de elaboración mediante los endpoints existentes de creación y actualización de productos.
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `materials` | `string[]` | Lista ordenada de hasta 30 materiales, con un máximo de 150 caracteres por elemento. |
+| `productionProcess` | `string \| null` | Descripción del proceso de elaboración, con un máximo de 5000 caracteres. |
+
+Ambos campos son opcionales. No se permiten materiales duplicados ni valores compuestos exclusivamente por espacios.
+
+En las actualizaciones parciales, omitir un campo conserva su valor. Enviar un arreglo vacío elimina los materiales y enviar `null` elimina la descripción del proceso de elaboración.
+
+La información está disponible en:
+
+- `GET /products/:productId`.
+- `GET /products/:productId/green-footprint`.
+- `GET /producers/:producerId/products/:productId`.
+
+#### Persistencia
+
+La migración `AddProductMaterialsAndProductionProcess1798595263013` incorpora:
+
+- La tabla `product_materials`, relacionada con `products`.
+- La columna nullable `production_process` en `products`.
+- Restricciones de integridad y unicidad para los materiales.
+- Ordenamiento explícito mediante `display_order`.
+
+Las operaciones de escritura se ejecutan dentro de las transacciones existentes de creación y actualización de productos.
+
+Se conservan las entidades especializadas por categoría y los datos históricos de las compras.
+
+El modelo alcanza 31 tablas de negocio y 17 migraciones.
 
 ## Fortalecimiento de seguridad
 

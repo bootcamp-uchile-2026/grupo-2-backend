@@ -1,6 +1,7 @@
 import {ApiPropertyOptional} from '@nestjs/swagger';
 import {IsString,IsNotEmpty,MaxLength,IsInt,IsNumber, Min,Max,IsBoolean,IsOptional,IsArray,ArrayUnique,IsObject,IsDateString,ValidateNested,ValidateIf} from 'class-validator';
 import { Type } from 'class-transformer';
+import { ArrayMaxSize, Matches } from 'class-validator';
 import { ProductSpecializedDetailsDto }from './product-specialized-details.dto';
 
 export class UpdateProductDto {
@@ -84,6 +85,28 @@ export class UpdateProductDto {
     @IsInt({ each: true })
     @Min(1, { each: true })
     sustainabilityAttributeIds?: number[];
+
+    @ApiPropertyOptional({ type: [String], example: ['Yute', 'Madera reciclada'], maxItems: 30 })
+    @ValidateIf((object, value) => value !== undefined)
+    @IsArray()
+    @ArrayMaxSize(30)
+    @ArrayUnique()
+    @IsString({ each: true })
+    @MaxLength(150, { each: true })
+    @Matches(/\S/, { each: true })
+    materials?: string[];
+
+    @ApiPropertyOptional({
+        type: String,
+        nullable: true,
+        maxLength: 5000,
+        example: 'Elaborado artesanalmente.',
+    })
+    @IsOptional()
+    @IsString()
+    @MaxLength(5000)
+    @Matches(/\S/)
+    productionProcess?: string | null;
 
     @ApiPropertyOptional({
         type: ProductSpecializedDetailsDto,
