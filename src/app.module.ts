@@ -44,10 +44,7 @@ import { ReturnEntity } from './models/return.entity';
       autoLoadEntities: true,
       synchronize: false,
     }),
-    TypeOrmModule.forFeature([
-      SustainabilityAttributeEntity,
-      ReturnEntity,
-    ]),
+    TypeOrmModule.forFeature([SustainabilityAttributeEntity, ReturnEntity]),
     FavoritesModule,
     CategoriesModule,
     ProductsModule,
@@ -68,7 +65,6 @@ import { ReturnEntity } from './models/return.entity';
   providers: [],
 })
 export class AppModule implements NestModule {
-
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(CsrfMiddleware).forRoutes('*');
   }

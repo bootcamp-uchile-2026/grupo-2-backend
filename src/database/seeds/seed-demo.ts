@@ -9,174 +9,171 @@ import { products } from './data/products';
 import { seedTransactions } from './seed-transactions';
 
 async function seedDemo(): Promise<void> {
+  if (process.env.DEMO_SEED_ENABLED !== 'true') {
+    throw new Error('La carga de datos de demostración no está habilitada.');
+  }
 
-    if (process.env.DEMO_SEED_ENABLED !== 'true') {
-        throw new Error('La carga de datos de demostración no está habilitada.');
-    }
+  const password = process.env.DEMO_USERS_PASSWORD;
 
-    const password = process.env.DEMO_USERS_PASSWORD;
+  if (!password) {
+    throw new Error('Falta DEMO_USERS_PASSWORD.');
+  }
 
-    if (!password) {
-        throw new Error('Falta DEMO_USERS_PASSWORD.');
-    }
+  if (process.env.NODE_ENV === 'production' && password.length < 12) {
+    throw new Error('La contraseña de demostración desplegada debe tener al menos 12 caracteres.');
+  }
 
-    if (process.env.NODE_ENV === 'production' && password.length < 12) {
-        throw new Error('La contraseña de demostración desplegada debe tener al menos 12 caracteres.');
-    }
+  const passwordHash = await argon2.hash(password, {
+    type: argon2.argon2id,
+  });
 
-    const passwordHash = await argon2.hash(password, {
-        type: argon2.argon2id,
-    });
+  const images = new SeedImages();
 
-    const images = new SeedImages();
+  await dataSource.initialize();
 
-    await dataSource.initialize();
+  try {
+    await dataSource.transaction(async (manager) => {
+      await manager.query('SELECT pg_advisory_xact_lock($1)', [162140]);
 
-    try {
-        await dataSource.transaction(async manager => {
+      const users = await manager.query<{ id: number }[]>('SELECT id FROM users LIMIT 1');
 
-            await manager.query(
-                'SELECT pg_advisory_xact_lock($1)', [162140]
-            );
+      if (users.length > 0) {
+        throw new Error('El seed requiere una base sin usuarios existentes.');
+      }
 
-            const users = await manager.query('SELECT id FROM users LIMIT 1');
-
-            if (users.length > 0) {
-                throw new Error('El seed requiere una base sin usuarios existentes.');
-            }
-
-            await manager.query(`
+      await manager.query(
+        `
                 INSERT INTO users
                     (email, password_hash, first_name, last_name, role, privacy_accepted_at)
                 VALUES ($1, $2, $3, $4, 'ADMIN', NOW())
-            `, [
-                'admin@buenorigen.test',
-                passwordHash,
-                'Administrador',
-                'BuenOrigen',
-            ]);
+            `,
+        ['admin@buenorigen.test', passwordHash, 'Administrador', 'BuenOrigen'],
+      );
 
-            for (const producer of producers) {
-                const [user] = await manager.query(`
+      for (const producer of producers) {
+        const [user] = await manager.query<{ id: number }[]>(
+          `
                     INSERT INTO users
                         (email, password_hash, first_name, last_name, role, privacy_accepted_at)
                     VALUES ($1, $2, $3, $4, 'PRODUCER', NOW())
                     RETURNING id
-                `, [
-                    producer.email,
-                    passwordHash,
-                    producer.firstName,
-                    producer.lastName,
-                ]);
+                `,
+          [producer.email, passwordHash, producer.firstName, producer.lastName],
+        );
 
-                const profileFileId = await images.save(
-                    manager, `perfiles/productor-${producer.id}.png`, 'perfiles'
-                );
+        const profileFileId = await images.save(manager, `perfiles/productor-${producer.id}.png`, 'perfiles');
 
-                const extension = [4, 5].includes(producer.id) ? 'jpeg' : 'png';
+        const extension = [4, 5].includes(producer.id) ? 'jpeg' : 'png';
 
-                const bannerFileId = await images.save(
-                    manager, `banners/productor-${producer.id}.${extension}`, 'banners'
-                );
+        const bannerFileId = await images.save(manager, `banners/productor-${producer.id}.${extension}`, 'banners');
 
-                await manager.query(`
+        await manager.query(
+          `
                     UPDATE users SET profile_file_id = $1 WHERE id = $2
-                `, [profileFileId, user.id]);
+                `,
+          [profileFileId, user.id],
+        );
 
-                await manager.query(`
+        await manager.query(
+          `
                     INSERT INTO producers
                         (id, user_id, category_id, business_name, banner_file_id)
                     VALUES ($1, $2, $3, $4, $5)
-                `, [
-                    producer.id,
-                    user.id,
-                    producer.categoryId,
-                    producer.businessName,
-                    bannerFileId,
-                ]);
-            }
+                `,
+          [producer.id, user.id, producer.categoryId, producer.businessName, bannerFileId],
+        );
+      }
 
-            for (const producer of producers) {
-                const profile = producerProfiles[producer.id];
+      for (const producer of producers) {
+        const profile = producerProfiles[producer.id];
 
-                await manager.query(`
+        await manager.query(
+          `
                     UPDATE producers
                     SET short_description = $1, description = $2
                     WHERE id = $3
-                `, [
-                    profile.shortDescription,
-                    profile.description,
-                    producer.id,
-                ]);
+                `,
+          [profile.shortDescription, profile.description, producer.id],
+        );
 
-                for (const attributeId of profile.sustainabilityAttributes) {
-                    await manager.query(`
+        for (const attributeId of profile.sustainabilityAttributes) {
+          await manager.query(
+            `
                         INSERT INTO producer_sustainability_attributes
                             (producer_id, sustainability_attribute_id)
                         VALUES ($1, $2)
-                    `, [producer.id, attributeId]);
-                }
-            }
+                    `,
+            [producer.id, attributeId],
+          );
+        }
+      }
 
-            await seedProducts(manager, images, products);
+      await seedProducts(manager, images, products);
 
-            for (const customer of customers) {
-                const [user] = await manager.query(`
+      for (const customer of customers) {
+        const [user] = await manager.query<{ id: number }[]>(
+          `
                     INSERT INTO users
                         (email, password_hash, first_name, last_name, role, privacy_accepted_at)
                     VALUES ($1, $2, $3, $4, 'CUSTOMER', NOW())
                     RETURNING id
-                `, [
-                    customer.email,
-                    passwordHash,
-                    customer.firstName,
-                    customer.lastName,
-                ]);
+                `,
+          [customer.email, passwordHash, customer.firstName, customer.lastName],
+        );
 
-                await manager.query(`
+        await manager.query(
+          `
                     INSERT INTO customers (id, user_id)
                     VALUES ($1, $2)
-                `, [customer.id, user.id]);
+                `,
+          [customer.id, user.id],
+        );
 
-                await manager.query(`
+        await manager.query(
+          `
                     INSERT INTO carts (customer_id)
                     VALUES ($1)
-                `, [customer.id]);
+                `,
+          [customer.id],
+        );
 
-                await manager.query(`
+        await manager.query(
+          `
                     INSERT INTO green_point_movements
                         (customer_id, type, points, description)
                     VALUES ($1, 'WELCOME', 80, 'Puntos de bienvenida')
-                `, [customer.id]);
-            }
+                `,
+          [customer.id],
+        );
+      }
 
-            await seedTransactions(manager);
+      await seedTransactions(manager);
 
-            await manager.query(`
+      await manager.query(`
                 SELECT setval(
                     pg_get_serial_sequence('producers', 'id'),
                     (SELECT MAX(id) FROM producers)
                 )
             `);
 
-            await manager.query(`
+      await manager.query(`
                 SELECT setval(
                     pg_get_serial_sequence('customers', 'id'),
                     (SELECT MAX(id) FROM customers)
                 )
             `);
-        });
+    });
 
-        console.log('Carga de demostración completada.');
-    } catch (error) {
-        await images.rollback();
-        throw error;
-    } finally {
-        await dataSource.destroy();
-    }
+    console.log('Carga de demostración completada.');
+  } catch (error) {
+    await images.rollback();
+    throw error;
+  } finally {
+    await dataSource.destroy();
+  }
 }
 
 seedDemo().catch((error: unknown) => {
-    console.error(error);
-    process.exitCode = 1;
+  console.error(error);
+  process.exitCode = 1;
 });

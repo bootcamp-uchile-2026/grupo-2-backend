@@ -8,7 +8,7 @@ import { DataSource, EntityManager, Repository } from 'typeorm';
 import * as argon2 from 'argon2';
 import { UserEntity, UserRole } from '../models/user.entity';
 import { CustomerEntity } from '../models/customer.entity';
-import { GreenPointMovementEntity, GreenPointMovementType } from '../models/green-point-movement.entity';
+import { GreenPointMovementEntity } from '../models/green-point-movement.entity';
 import { CreateCustomerDto } from '../dto/create-customer.dto';
 import { UpdateCustomerDto } from '../dto/update-customer.dto';
 import { CustomerResponseDto } from '../dto/customer-response.dto';
@@ -25,7 +25,6 @@ import { FileEntity } from '../models/file.entity';
 
 @Injectable()
 export class CustomersService {
-
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
@@ -39,10 +38,10 @@ export class CustomersService {
     private readonly dataSource: DataSource,
     private readonly filesService: FilesService,
     private readonly sessionsService: SessionsService,
-    private readonly authService: AuthService) { }
+    private readonly authService: AuthService,
+  ) {}
 
   async create(dto: CreateCustomerDto): Promise<CustomerResponseDto> {
-
     const email = dto.email.trim().toLowerCase();
     const firstName = dto.firstName.trim();
 
@@ -60,8 +59,7 @@ export class CustomersService {
       type: argon2.argon2id,
     });
 
-    return this.dataSource.transaction(async manager => {
-
+    return this.dataSource.transaction(async (manager) => {
       const savedCustomer = await createCustomerAccount(manager, {
         email,
         passwordHash,
@@ -77,7 +75,6 @@ export class CustomersService {
 
   async findAll(pagination: PaginationDto) {
     const { page, size, sortBy, sortDirection } = pagination;
-
 
     let sortField = `user.${sortBy}`;
 
@@ -103,50 +100,43 @@ export class CustomersService {
       .take(size)
       .getMany();
 
-    const points = await this.getGreenPoints(
-      customers.map(customer => customer.id),
-    );
+    const points = await this.getGreenPoints(customers.map((customer) => customer.id));
 
-    return toPage(customers.map(customer =>
-        CustomerMapper.toResponseDto(
-          customer,
-          points.get(customer.id) ?? 0,
-        ),
-      ), totalElements, { page, size, sortBy, sortDirection });
+    return toPage(
+      customers.map((customer) => CustomerMapper.toResponseDto(customer, points.get(customer.id) ?? 0)),
+      totalElements,
+      { page, size, sortBy, sortDirection },
+    );
   }
 
   async findOne(customerId: number): Promise<CustomerResponseDto> {
     const customer = await this.findCustomer(customerId);
     const points = await this.getGreenPoints([customer.id]);
 
-    return CustomerMapper.toResponseDto(
-      customer,
-      points.get(customer.id) ?? 0,
-    );
+    return CustomerMapper.toResponseDto(customer, points.get(customer.id) ?? 0);
   }
 
-  async validateOwnership(customerId: number, userId: number, requireActive: boolean = false, manager?: EntityManager): Promise<void> {
-
+  async validateOwnership(
+    customerId: number,
+    userId: number,
+    requireActive: boolean = false,
+    manager?: EntityManager,
+  ): Promise<void> {
     const customer = await this.findCustomer(customerId, manager);
 
     if (customer.userId !== userId) {
-      throw new ForbiddenException(
-        'No tienes permisos para acceder a este perfil.',
-      );
+      throw new ForbiddenException('No tienes permisos para acceder a este perfil.');
     }
 
     if (requireActive && !customer.user.isActive) {
-      throw new ForbiddenException(
-        'El cliente se encuentra inactivo.',
-      );
+      throw new ForbiddenException('El cliente se encuentra inactivo.');
     }
   }
 
   async updateStatus(customerId: number, dto: UpdateUserStatusDto): Promise<CustomerResponseDto> {
     const customer = await this.findCustomer(customerId);
 
-    await this.dataSource.transaction(async manager => {
-
+    await this.dataSource.transaction(async (manager) => {
       await manager.update(UserEntity, customer.userId, {
         isActive: dto.isActive,
         updatedAt: new Date(),
@@ -161,20 +151,15 @@ export class CustomersService {
   }
 
   async getGreenPointsBalance(customerId: number, manager?: EntityManager): Promise<number> {
-
-    const points = await this.getGreenPoints(
-      [customerId],
-      manager,
-    );
+    const points = await this.getGreenPoints([customerId], manager);
 
     return points.get(customerId) ?? 0;
   }
 
   async getGreenFootprint(customerId: number, userId: number): Promise<CustomerGreenFootprintDto> {
-
     await this.validateOwnership(customerId, userId, true);
 
-    const result = await this.dataSource.query(
+    const result = await this.dataSource.query<{ co2Avoided: string | number }[]>(
       `
         SELECT
             COALESCE(
@@ -208,33 +193,17 @@ export class CustomersService {
   }
 
   async findGreenPointMovements(customerId: number, pagination: PaginationDto, userId: number) {
+    await this.validateOwnership(customerId, userId, true);
 
-    await this.validateOwnership(
+    const { page, size, sortBy, sortDirection } = pagination;
+
+    const query = this.greenPointRepository.createQueryBuilder('movement').where('movement.customerId = :customerId', {
       customerId,
-      userId,
-      true,
-    );
-
-    const {
-      page,
-      size,
-      sortBy,
-      sortDirection,
-    } = pagination;
-
-
-    const query = this.greenPointRepository
-      .createQueryBuilder('movement')
-      .where('movement.customerId = :customerId', {
-        customerId,
-      });
+    });
 
     const totalElements = await query.getCount();
 
-    query.orderBy(
-      `movement.${sortBy}`,
-      sortDirection,
-    );
+    query.orderBy(`movement.${sortBy}`, sortDirection);
 
     if (sortBy !== 'id') {
       query.addOrderBy('movement.id', 'ASC');
@@ -245,23 +214,21 @@ export class CustomersService {
       .take(size)
       .getMany();
 
-    const content: GreenPointMovementDto[] =
-      movements.map(movement => ({
-        id: movement.id,
-        type: movement.type,
-        points: movement.points,
-        orderId: movement.orderId,
-        returnId: movement.returnId,
-        reviewId: movement.reviewId,
-        description: movement.description,
-        createdAt: movement.createdAt,
-      }));
+    const content: GreenPointMovementDto[] = movements.map((movement) => ({
+      id: movement.id,
+      type: movement.type,
+      points: movement.points,
+      orderId: movement.orderId,
+      returnId: movement.returnId,
+      reviewId: movement.reviewId,
+      description: movement.description,
+      createdAt: movement.createdAt,
+    }));
 
     return toPage(content, totalElements, { page, size, sortBy, sortDirection });
   }
 
   async changePassword(customerId: number, dto: ChangePasswordDto, userId: number): Promise<void> {
-
     await this.validateOwnership(customerId, userId, true);
     await this.authService.changePassword(userId, dto);
   }
@@ -310,19 +277,18 @@ export class CustomersService {
 
     const points = await this.getGreenPoints([customer.id]);
 
-    return CustomerMapper.toResponseDto(
-      customer,
-      points.get(customer.id) ?? 0,
-    );
+    return CustomerMapper.toResponseDto(customer, points.get(customer.id) ?? 0);
   }
 
-  async uploadProfileImage(customerId: number, archivo: Express.Multer.File, userId: number): Promise<CustomerResponseDto> {
-
+  async uploadProfileImage(
+    customerId: number,
+    archivo: Express.Multer.File,
+    userId: number,
+  ): Promise<CustomerResponseDto> {
     let storageKey: string | undefined;
 
     try {
-      const previousStorageKey = await this.dataSource.transaction(async manager => {
-
+      const previousStorageKey = await this.dataSource.transaction(async (manager) => {
         await this.validateOwnership(customerId, userId, true, manager);
 
         const user = await manager.findOne(UserEntity, {
@@ -346,7 +312,6 @@ export class CustomersService {
         });
 
         if (previousFileId) {
-
           const previousFile = await manager.findOne(FileEntity, {
             where: { id: previousFileId },
           });
@@ -364,7 +329,6 @@ export class CustomersService {
       if (previousStorageKey) {
         await this.filesService.deletePhysicalImage(previousStorageKey);
       }
-
     } catch (error) {
       if (storageKey) {
         await this.filesService.deletePhysicalImage(storageKey);
@@ -377,15 +341,11 @@ export class CustomersService {
   }
 
   private async findCustomer(customerId: number, manager?: EntityManager): Promise<CustomerEntity> {
-
     if (!Number.isInteger(customerId) || customerId <= 0) {
-      throw new BadRequestException(
-        'El identificador debe ser un número entero positivo.');
+      throw new BadRequestException('El identificador debe ser un número entero positivo.');
     }
 
-    const repository = manager
-      ? manager.getRepository(CustomerEntity)
-      : this.customerRepository;
+    const repository = manager ? manager.getRepository(CustomerEntity) : this.customerRepository;
 
     const customer = await repository.findOne({
       where: {
@@ -418,14 +378,11 @@ export class CustomersService {
   }
 
   private async getGreenPoints(customerIds: number[], manager?: EntityManager): Promise<Map<number, number>> {
-
     if (customerIds.length === 0) {
       return new Map();
     }
 
-    const repository = manager
-      ? manager.getRepository(GreenPointMovementEntity)
-      : this.greenPointRepository;
+    const repository = manager ? manager.getRepository(GreenPointMovementEntity) : this.greenPointRepository;
 
     const results = await repository
       .createQueryBuilder('movement')
@@ -433,13 +390,8 @@ export class CustomersService {
       .addSelect('SUM(movement.points)', 'greenPoints')
       .where('movement.customerId IN (:...customerIds)', { customerIds })
       .groupBy('movement.customerId')
-      .getRawMany();
+      .getRawMany<{ customerId: number; greenPoints: string | number }>();
 
-    return new Map<number, number>(
-      results.map(result => [
-        Number(result.customerId),
-        Number(result.greenPoints),
-      ]),
-    );
+    return new Map<number, number>(results.map((result) => [Number(result.customerId), Number(result.greenPoints)]));
   }
 }

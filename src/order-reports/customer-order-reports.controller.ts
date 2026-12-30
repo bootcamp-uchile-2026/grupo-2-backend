@@ -2,8 +2,22 @@ import { ImageUpload } from '../common/decorators/image-upload.decorator';
 import { ImageFilePipe } from '../common/pipes/image-file.pipe';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
-import { Body, Controller, Get, Param, Post, UseGuards, UploadedFile, FileTypeValidator } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiCookieAuth, ApiOperation, ApiConsumes, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiResponse } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, UseGuards, UploadedFile } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiCookieAuth,
+  ApiOperation,
+  ApiConsumes,
+  ApiBody,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiBadRequestResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -21,52 +35,51 @@ import { OrderReportsService } from './order-reports.service';
 @Roles(UserRole.CUSTOMER)
 @Controller('customers/:customerId/orders/:orderId/reports')
 export class CustomerOrderReportsController {
+  constructor(private readonly orderReportsService: OrderReportsService) {}
 
-    constructor(private readonly orderReportsService: OrderReportsService) {}
+  @Post()
+  @ApiOperation({ summary: 'Reportar un problema asociado a un pedido propio.' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['reason'],
+      properties: {
+        reason: { type: 'string', enum: Object.values(OrderReportReason) },
+        description: { type: 'string', maxLength: 2000 },
+        file: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiCreatedResponse({ type: OrderReportResponseDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos o fotografía inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o pedido no encontrado.' })
+  @ApiResponse({ status: 413, type: ErrorResponseDto, description: 'La fotografía supera el tamaño permitido.' })
+  @ImageUpload(true)
+  create(
+    @Param('customerId', ParseIdPipe) customerId: number,
+    @Param('orderId', ParseIdPipe) orderId: number,
+    @Body() dto: CreateOrderReportDto,
+    @CurrentUser() user: { id: number; role: UserRole },
+    @UploadedFile(new ImageFilePipe(false)) archivo?: Express.Multer.File,
+  ): Promise<OrderReportResponseDto> {
+    return this.orderReportsService.create(customerId, orderId, user.id, dto, archivo);
+  }
 
-    @Post()
-    @ApiOperation({ summary: 'Reportar un problema asociado a un pedido propio.' })
-    @ApiConsumes('multipart/form-data')
-    @ApiBody({
-        schema: {
-            type: 'object',
-            required: ['reason'],
-            properties: {
-                reason: { type: 'string', enum: Object.values(OrderReportReason) },
-                description: { type: 'string', maxLength: 2000 },
-                file: { type: 'string', format: 'binary' },
-            },
-        },
-    })
-    @ApiCreatedResponse({ type: OrderReportResponseDto })
-    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos o fotografía inválidos.' })
-    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
-    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
-    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o pedido no encontrado.' })
-    @ApiResponse({ status: 413, type: ErrorResponseDto, description: 'La fotografía supera el tamaño permitido.' })
-    @ImageUpload(true)
-    create(
-        @Param('customerId', ParseIdPipe) customerId: number,
-        @Param('orderId', ParseIdPipe) orderId: number,
-        @Body() dto: CreateOrderReportDto,
-        @CurrentUser() user: { id: number; role: UserRole },
-        @UploadedFile(new ImageFilePipe(false)) archivo?: Express.Multer.File,
-    ): Promise<OrderReportResponseDto> {
-        return this.orderReportsService.create(customerId, orderId, user.id, dto, archivo);
-    }
-
-    @Get()
-    @ApiOperation({ summary: 'Consultar reportes asociados a un pedido propio.' })
-    @ApiOkResponse({ type: [OrderReportResponseDto] })
-    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
-    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
-    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o pedido no encontrado.' })
-    findAll(
-        @Param('customerId', ParseIdPipe) customerId: number,
-        @Param('orderId', ParseIdPipe) orderId: number,
-        @CurrentUser() user: { id: number; role: UserRole },
-    ): Promise<OrderReportResponseDto[]> {
-        return this.orderReportsService.findByCustomer(customerId, orderId, user.id);
-    }
+  @Get()
+  @ApiOperation({ summary: 'Consultar reportes asociados a un pedido propio.' })
+  @ApiOkResponse({ type: [OrderReportResponseDto] })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o pedido no encontrado.' })
+  findAll(
+    @Param('customerId', ParseIdPipe) customerId: number,
+    @Param('orderId', ParseIdPipe) orderId: number,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<OrderReportResponseDto[]> {
+    return this.orderReportsService.findByCustomer(customerId, orderId, user.id);
+  }
 }

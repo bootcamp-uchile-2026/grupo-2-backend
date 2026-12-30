@@ -15,25 +15,16 @@ import { AdminOrdersController } from './admin-orders.controller';
 import { OrdersService } from './orders.service';
 
 @Module({
-    imports: [
-        StockNotificationsModule,
-        TypeOrmModule.forFeature([
-            OrderEntity,
-            OrderItemEntity,
-            OrderStatusHistoryEntity,
-        ]),
-        CustomersModule,
-        ProductsModule,
-        CartsModule,
-        ProducersModule,
-    ],
-    controllers: [
-        CheckoutController,
-        CustomerOrdersController,
-        ProducerOrdersController,
-        AdminOrdersController,
-    ],
-    providers: [OrdersService],
-    exports: [OrdersService],
+  imports: [
+    StockNotificationsModule,
+    TypeOrmModule.forFeature([OrderEntity, OrderItemEntity, OrderStatusHistoryEntity]),
+    CustomersModule,
+    ProductsModule,
+    CartsModule,
+    ProducersModule,
+  ],
+  controllers: [CheckoutController, CustomerOrdersController, ProducerOrdersController, AdminOrdersController],
+  providers: [OrdersService],
+  exports: [OrdersService],
 })
-export class OrdersModule { }
+export class OrdersModule {}

@@ -7,7 +7,20 @@ import { SessionClientType } from '../models/user-session.entity';
 import { Controller, Post, Body, HttpCode, Res, UseGuards, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiBody, ApiBearerAuth, ApiCookieAuth, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiTooManyRequestsResponse, ApiConflictResponse, ApiServiceUnavailableResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBody,
+  ApiBearerAuth,
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiBadRequestResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+  ApiTooManyRequestsResponse,
+  ApiConflictResponse,
+  ApiServiceUnavailableResponse,
+} from '@nestjs/swagger';
 import type { Response, CookieOptions, Request } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from '../dto/login.dto';
@@ -17,13 +30,12 @@ import { LoginWebResponseDto, LoginMobileResponseDto } from '../dto/login-respon
 @ApiTags('Autenticación')
 @Controller('auth')
 export class AuthController {
-
   constructor(
     private readonly authService: AuthService,
-    private readonly configService: ConfigService) { }
+    private readonly configService: ConfigService,
+  ) {}
 
   private getCookieOptions(): CookieOptions {
-
     const secure = this.configService.get<string>('COOKIE_SECURE', 'true') === 'true';
     const sameSite = this.configService.get<string>('COOKIE_SAME_SITE', 'lax');
 
@@ -42,7 +54,10 @@ export class AuthController {
   @Post('login/web')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.' })
+  @ApiTooManyRequestsResponse({
+    type: ErrorResponseDto,
+    description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.',
+  })
   @HttpCode(200)
   @ApiOperation({
     summary: 'Iniciar sesión Web',
@@ -55,9 +70,8 @@ export class AuthController {
   })
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos de autenticación inválidos.' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Credenciales inválidas o cuenta desactivada.' })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: "Origen de solicitud no autorizado." })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado.' })
   async loginWeb(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<LoginWebResponseDto> {
-
     const result = await this.authService.login(dto, SessionClientType.WEB);
 
     res.cookie('access_token', result.access_token, {
@@ -71,7 +85,10 @@ export class AuthController {
   @Post('login/mobile')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.' })
+  @ApiTooManyRequestsResponse({
+    type: ErrorResponseDto,
+    description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.',
+  })
   @HttpCode(200)
   @ApiOperation({
     summary: 'Iniciar sesión Mobile',
@@ -85,7 +102,6 @@ export class AuthController {
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos de autenticación inválidos.' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Credenciales inválidas o cuenta desactivada.' })
   loginMobile(@Body() dto: LoginDto): Promise<LoginMobileResponseDto> {
-
     return this.authService.login(dto, SessionClientType.MOBILE);
   }
 
@@ -95,18 +111,27 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Iniciar sesión Web con Google',
-    description: 'Verifica la identidad de Google, registra al cliente cuando corresponda y entrega el JWT mediante una cookie HttpOnly.',
+    description:
+      'Verifica la identidad de Google, registra al cliente cuando corresponda y entrega el JWT mediante una cookie HttpOnly.',
   })
   @ApiBody({ type: GoogleLoginDto })
   @ApiOkResponse({ description: 'Autenticación Web exitosa.', type: LoginWebResponseDto })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos inválidos o política de privacidad no aceptada.' })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Identidad de Google inválida o usuario no autorizado.' })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Datos inválidos o política de privacidad no aceptada.',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Identidad de Google inválida o usuario no autorizado.',
+  })
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado.' })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'Conflicto con una cuenta existente.' })
   @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de autenticación.' })
   @ApiServiceUnavailableResponse({ type: ErrorResponseDto, description: 'Autenticación con Google no configurada.' })
-  async loginGoogleWeb(@Body() dto: GoogleLoginDto, @Res({ passthrough: true }) res: Response): Promise<LoginWebResponseDto> {
-
+  async loginGoogleWeb(
+    @Body() dto: GoogleLoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginWebResponseDto> {
     const result = await this.authService.loginGoogle(dto, SessionClientType.WEB);
 
     res.cookie('access_token', result.access_token, {
@@ -123,18 +148,27 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Iniciar sesión Mobile con Google',
-    description: 'Verifica la identidad de Google, registra al cliente cuando corresponda y devuelve el JWT para autenticación mediante Bearer Token.',
+    description:
+      'Verifica la identidad de Google, registra al cliente cuando corresponda y devuelve el JWT para autenticación mediante Bearer Token.',
   })
   @ApiBody({ type: GoogleLoginDto })
   @ApiOkResponse({ description: 'Autenticación Mobile exitosa.', type: LoginMobileResponseDto })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos inválidos o política de privacidad no aceptada.' })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Identidad de Google inválida o usuario no autorizado.' })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Datos inválidos o política de privacidad no aceptada.',
+  })
+  @ApiUnauthorizedResponse({
+    type: ErrorResponseDto,
+    description: 'Identidad de Google inválida o usuario no autorizado.',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Origen de solicitud no autorizado cuando se utilizan cookies.',
+  })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'Conflicto con una cuenta existente.' })
   @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de autenticación.' })
   @ApiServiceUnavailableResponse({ type: ErrorResponseDto, description: 'Autenticación con Google no configurada.' })
   loginGoogleMobile(@Body() dto: GoogleLoginDto): Promise<LoginMobileResponseDto> {
-
     return this.authService.loginGoogle(dto, SessionClientType.MOBILE);
   }
 
@@ -146,11 +180,13 @@ export class AuthController {
   @ApiBody({ type: ForgotPasswordDto })
   @ApiOkResponse({ description: 'Solicitud procesada sin revelar la existencia de la cuenta.' })
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Correo electrónico inválido.' })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Origen de solicitud no autorizado cuando se utilizan cookies.',
+  })
   @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiadas solicitudes de recuperación.' })
   @ApiServiceUnavailableResponse({ type: ErrorResponseDto, description: 'Servicio de recuperación no configurado.' })
   forgotPassword(@Body() dto: ForgotPasswordDto): Promise<{ message: string }> {
-
     return this.authService.forgotPassword(dto);
   }
 
@@ -161,11 +197,16 @@ export class AuthController {
   @ApiOperation({ summary: 'Restablecer contraseña mediante un token de recuperación' })
   @ApiBody({ type: ResetPasswordDto })
   @ApiNoContentResponse({ description: 'Contraseña actualizada y sesiones anteriores revocadas.' })
-  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Token inválido, expirado, utilizado o datos incorrectos.' })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Token inválido, expirado, utilizado o datos incorrectos.',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Origen de solicitud no autorizado cuando se utilizan cookies.',
+  })
   @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de restablecimiento.' })
   resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
-
     return this.authService.resetPassword(dto);
   }
 
@@ -179,10 +220,9 @@ export class AuthController {
     description: 'Revoca la sesión actual y elimina la cookie de autenticación cuando corresponda.',
   })
   @ApiOkResponse({ description: 'Sesión cerrada correctamente.' })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: "Origen de solicitud no autorizado." })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado.' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Sesión no válida o expirada.' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-
     const user = req.user as { id: number; sessionId: string };
 
     await this.authService.logout(user.id, user.sessionId);

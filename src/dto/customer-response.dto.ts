@@ -1,7 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CustomerResponseDto {
-
   @ApiProperty({ example: 6 })
   id: number;
 

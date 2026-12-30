@@ -14,8 +14,38 @@ import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { ManagedProductPageDto } from '../dto/managed-product-page.dto';
 import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
-import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, UploadedFile, Delete, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiCookieAuth, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiCreatedResponse, ApiConflictResponse, ApiConsumes, ApiBody, ApiResponse, ApiNoContentResponse } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  UploadedFile,
+  Delete,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiBearerAuth,
+  ApiCookieAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+  ApiCreatedResponse,
+  ApiConflictResponse,
+  ApiConsumes,
+  ApiBody,
+  ApiResponse,
+  ApiNoContentResponse,
+} from '@nestjs/swagger';
 import { ProducersService } from './producers.service';
 import { ProducerDetailDto } from '../dto/producer-detail.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
@@ -39,9 +69,7 @@ import { ProductImageDto } from '../dto/product-image.dto';
 @ApiTags('Producers')
 @Controller('producers')
 export class ProducersController {
-
-  constructor(
-    private readonly producersService: ProducersService) { }
+  constructor(private readonly producersService: ProducersService) {}
 
   @Post()
   @ApiBearerAuth()
@@ -49,23 +77,15 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Registrar un nuevo emprendedor'
+    summary: 'Registrar un nuevo emprendedor',
   })
   @ApiCreatedResponse({
-    type: ProducerProfileDto
+    type: ProducerProfileDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Datos del emprendedor inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiConflictResponse({ type: ErrorResponseDto,
-    description: 'El correo electrónico ya está registrado.'
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos del emprendedor inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'El correo electrónico ya está registrado.' })
   create(@Body() dto: CreateProducerDto): Promise<ProducerProfileDto> {
     return this.producersService.create(dto);
   }
@@ -76,30 +96,29 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Crear un producto del productor'
+    summary: 'Crear un producto del productor',
   })
   @ApiParam({
-    name: 'producerId', type: Number, example: 12
+    name: 'producerId',
+    type: Number,
+    example: 12,
   })
   @ApiCreatedResponse({
-    type: ManagedProductDto
+    type: ManagedProductDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Datos del producto inválidos.'
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos del producto inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor no encontrado.' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'Conflicto con los requisitos de publicación del producto.',
   })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor no encontrado.'
-  })
-  @ApiConflictResponse({ type: ErrorResponseDto,
-    description: 'Conflicto con los requisitos de publicación del producto.'
-  })
-  createProduct(@Param('producerId', ParseIdPipe) producerId: number, @Body() dto: CreateProductDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ManagedProductDto> {
+  createProduct(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Body() dto: CreateProductDto,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ManagedProductDto> {
     return this.producersService.createProduct(producerId, dto, user.id);
   }
 
@@ -109,43 +128,41 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Subir una imagen de un producto propio'
+    summary: 'Subir una imagen de un producto propio',
   })
   @ApiParam({
     name: 'producerId',
     type: Number,
-    example: 12
+    example: 12,
   })
   @ApiParam({
     name: 'productId',
     type: Number,
-    example: 65
+    example: 65,
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    type: UploadImageDto
+    type: UploadImageDto,
   })
   @ApiCreatedResponse({
-    type: ProductImageDto
+    type: ProductImageDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Archivo o identificadores inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor o producto no encontrado.'
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Archivo o identificadores inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor o producto no encontrado.' })
   @ApiResponse({
-    status: 413, type: ErrorResponseDto,
-    description: 'El archivo supera el tamaño permitido.'
+    status: 413,
+    type: ErrorResponseDto,
+    description: 'El archivo supera el tamaño permitido.',
   })
   @ImageUpload()
-  addProductImage(@Param('producerId', ParseIdPipe) producerId: number, @Param('productId', ParseIdPipe) productId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProductImageDto> {
+  addProductImage(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Param('productId', ParseIdPipe) productId: number,
+    @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ProductImageDto> {
     return this.producersService.addProductImage(producerId, productId, archivo, user.id);
   }
 
@@ -155,34 +172,33 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Establecer imagen principal de un producto'
+    summary: 'Establecer imagen principal de un producto',
   })
   @ApiParam({
-    name: 'producerId', example: 12
+    name: 'producerId',
+    example: 12,
   })
   @ApiParam({
-    name: 'productId', example: 65
+    name: 'productId',
+    example: 65,
   })
   @ApiParam({
-    name: 'imageId', example: 2
+    name: 'imageId',
+    example: 2,
   })
   @ApiOkResponse({
-    type: ProductImageDto
+    type: ProductImageDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Identificadores inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor, producto o imagen no encontrada.'
-  })
-  setPrimaryProductImage(@Param('producerId', ParseIdPipe) producerId: number, @Param('productId', ParseIdPipe) productId: number, @Param('imageId', ParseIdPipe) imageId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProductImageDto> {
-
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificadores inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor, producto o imagen no encontrada.' })
+  setPrimaryProductImage(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Param('productId', ParseIdPipe) productId: number,
+    @Param('imageId', ParseIdPipe) imageId: number,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ProductImageDto> {
     return this.producersService.setPrimaryProductImage(producerId, productId, imageId, user.id);
   }
 
@@ -193,34 +209,33 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Eliminar una imagen de un producto'
+    summary: 'Eliminar una imagen de un producto',
   })
   @ApiParam({
-    name: 'producerId', example: 12
+    name: 'producerId',
+    example: 12,
   })
   @ApiParam({
-    name: 'productId', example: 65
+    name: 'productId',
+    example: 65,
   })
   @ApiParam({
-    name: 'imageId', example: 1
+    name: 'imageId',
+    example: 1,
   })
   @ApiNoContentResponse({
-    description: 'Imagen eliminada correctamente.'
+    description: 'Imagen eliminada correctamente.',
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Identificadores inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor, producto o imagen no encontrada.'
-  })
-  deleteProductImage(@Param('producerId', ParseIdPipe) producerId: number, @Param('productId', ParseIdPipe) productId: number, @Param('imageId', ParseIdPipe) imageId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
-
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificadores inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor, producto o imagen no encontrada.' })
+  deleteProductImage(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Param('productId', ParseIdPipe) productId: number,
+    @Param('imageId', ParseIdPipe) imageId: number,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<void> {
     return this.producersService.deleteProductImage(producerId, productId, imageId, user.id);
   }
 
@@ -233,30 +248,26 @@ export class ProducersController {
   @ApiParam({ name: 'producerId', example: 12 })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    type: UploadImageDto
+    type: UploadImageDto,
   })
   @ApiCreatedResponse({
-    type: ProducerProfileDto
+    type: ProducerProfileDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Archivo o identificador inválido.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Emprendedor no encontrado.'
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Archivo o identificador inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Emprendedor no encontrado.' })
   @ApiResponse({
-    status: 413, type: ErrorResponseDto,
-    description: 'El archivo supera el tamaño permitido.'
+    status: 413,
+    type: ErrorResponseDto,
+    description: 'El archivo supera el tamaño permitido.',
   })
   @ImageUpload()
-  uploadProfileImage(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
-
+  uploadProfileImage(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ProducerProfileDto> {
     return this.producersService.uploadImage(producerId, archivo, user.id, 'perfiles');
   }
 
@@ -266,37 +277,34 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Cargar o reemplazar logo del emprendedor'
+    summary: 'Cargar o reemplazar logo del emprendedor',
   })
   @ApiParam({
-    name: 'producerId', example: 12
+    name: 'producerId',
+    example: 12,
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    type: UploadImageDto
+    type: UploadImageDto,
   })
   @ApiCreatedResponse({
-    type: ProducerProfileDto
+    type: ProducerProfileDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Archivo o identificador inválido.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Emprendedor no encontrado.'
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Archivo o identificador inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Emprendedor no encontrado.' })
   @ApiResponse({
-    status: 413, type: ErrorResponseDto,
-    description: 'El archivo supera el tamaño permitido.'
+    status: 413,
+    type: ErrorResponseDto,
+    description: 'El archivo supera el tamaño permitido.',
   })
   @ImageUpload()
-  uploadLogo(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
-
+  uploadLogo(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ProducerProfileDto> {
     return this.producersService.uploadImage(producerId, archivo, user.id, 'logos');
   }
 
@@ -309,30 +317,26 @@ export class ProducersController {
   @ApiParam({ name: 'producerId', example: 12 })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    type: UploadImageDto
+    type: UploadImageDto,
   })
   @ApiCreatedResponse({
-    type: ProducerProfileDto
+    type: ProducerProfileDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Archivo o identificador inválido.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Emprendedor no encontrado.'
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Archivo o identificador inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Emprendedor no encontrado.' })
   @ApiResponse({
-    status: 413, type: ErrorResponseDto,
-    description: 'El archivo supera el tamaño permitido.'
+    status: 413,
+    type: ErrorResponseDto,
+    description: 'El archivo supera el tamaño permitido.',
   })
   @ImageUpload()
-  uploadBanner(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
-
+  uploadBanner(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ProducerProfileDto> {
     return this.producersService.uploadImage(producerId, archivo, user.id, 'banners');
   }
 
@@ -344,9 +348,7 @@ export class ProducersController {
     description: 'Listado paginado de productores',
     type: ProducerPageDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Parámetros de paginación inválidos',
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Parámetros de paginación inválidos' })
   findAll(@Query() pagination: ProducerQueryDto): Promise<ProducerPageDto> {
     return this.producersService.findAll(pagination);
   }
@@ -357,21 +359,15 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Consultar emprendedores activos e inactivos'
+    summary: 'Consultar emprendedores activos e inactivos',
   })
   @ApiOkResponse({
     description: 'Listado paginado de emprendedores.',
-    type: ManagedProducerPageDto
+    type: ManagedProducerPageDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Parámetros de paginación inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Parámetros de paginación inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
   findManagedProducers(@Query() pagination: ManagedProducerQueryDto): Promise<ManagedProducerPageDto> {
     return this.producersService.findManagedProducers(pagination);
   }
@@ -396,7 +392,6 @@ export class ProducersController {
     return this.producersService.getAdminStatistics();
   }
 
-
   @Get(':producerId')
   @ApiOperation({
     summary: 'Obtener perfil público de un productor',
@@ -409,12 +404,8 @@ export class ProducersController {
   @ApiOkResponse({
     type: ProducerDetailDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Identificador inválido',
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor no encontrado',
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor no encontrado' })
   findOne(@Param('producerId', ParseIdPipe) producerId: number): Promise<ProducerDetailDto> {
     return this.producersService.findOne(producerId);
   }
@@ -425,28 +416,20 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Consultar información administrativa de un emprendedor'
+    summary: 'Consultar información administrativa de un emprendedor',
   })
   @ApiParam({
     name: 'producerId',
     type: Number,
-    example: 12
+    example: 12,
   })
   @ApiOkResponse({
-    type: ManagedProducerDto
+    type: ManagedProducerDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Identificador inválido.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Emprendedor no encontrado.'
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Emprendedor no encontrado.' })
   findManagedProducer(@Param('producerId', ParseIdPipe) producerId: number): Promise<ManagedProducerDto> {
     return this.producersService.findAdministrativeDetail(producerId);
   }
@@ -464,14 +447,12 @@ export class ProducersController {
     description: 'Listado paginado de productos',
     type: ProductPageDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Parámetros inválidos',
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor no encontrado',
-  })
-  findProductsByProducer(@Param('producerId', ParseIdPipe) producerId: number,
-    @Query() pagination: ProducerProductsQueryDto): Promise<ProductPageDto> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Parámetros inválidos' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor no encontrado' })
+  findProductsByProducer(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Query() pagination: ProducerProductsQueryDto,
+  ): Promise<ProductPageDto> {
     return this.producersService.findProductsByProducer(producerId, pagination);
   }
 
@@ -481,29 +462,26 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Consultar los productos propios por estado de publicación'
+    summary: 'Consultar los productos propios por estado de publicación',
   })
   @ApiParam({
     name: 'producerId',
-    type: Number, example: 12
+    type: Number,
+    example: 12,
   })
   @ApiOkResponse({
     description: 'Listado paginado de productos del productor.',
-    type: ManagedProductPageDto
+    type: ManagedProductPageDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Parámetros inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor no encontrado.'
-  })
-  findManagedProducts(@Param('producerId', ParseIdPipe) producerId: number, @Query() pagination: ManagedProductQueryDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ManagedProductPageDto> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Parámetros inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor no encontrado.' })
+  findManagedProducts(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Query() pagination: ManagedProductQueryDto,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ManagedProductPageDto> {
     return this.producersService.findManagedProducts(producerId, pagination, user.id);
   }
 
@@ -513,30 +491,30 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Consultar un producto para su administración'
+    summary: 'Consultar un producto para su administración',
   })
   @ApiParam({
-    name: 'producerId', type: Number, example: 12
+    name: 'producerId',
+    type: Number,
+    example: 12,
   })
   @ApiParam({
-    name: 'productId', type: Number, example: 65
+    name: 'productId',
+    type: Number,
+    example: 65,
   })
   @ApiOkResponse({
-    type: ManagedProductDto
+    type: ManagedProductDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Identificadores inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor o producto no encontrado.'
-  })
-  findManagedProduct(@Param('producerId', ParseIdPipe) producerId: number, @Param('productId', ParseIdPipe) productId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<ManagedProductDto> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificadores inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor o producto no encontrado.' })
+  findManagedProduct(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Param('productId', ParseIdPipe) productId: number,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ManagedProductDto> {
     return this.producersService.findManagedProduct(producerId, productId, user.id);
   }
 
@@ -546,29 +524,24 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Consultar perfil propio del emprendedor'
+    summary: 'Consultar perfil propio del emprendedor',
   })
   @ApiParam({
     name: 'producerId',
     type: Number,
-    example: 12
+    example: 12,
   })
   @ApiOkResponse({
-    type: ProducerProfileDto
+    type: ProducerProfileDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Identificador inválido.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Emprendedor no encontrado.'
-  })
-  findProfile(@Param('producerId', ParseIdPipe) producerId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Emprendedor no encontrado.' })
+  findProfile(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ProducerProfileDto> {
     return this.producersService.findProfile(producerId, user.id);
   }
 
@@ -587,19 +560,15 @@ export class ProducersController {
   @ApiOkResponse({
     type: ProducerStatisticsDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Identificador o periodo inválido.',
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.',
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.',
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor no encontrado.',
-  })
-  getStatistics(@Param('producerId', ParseIdPipe) producerId: number, @Query() query: StatisticsQueryDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerStatisticsDto> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador o periodo inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor no encontrado.' })
+  getStatistics(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Query() query: StatisticsQueryDto,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ProducerStatisticsDto> {
     return this.producersService.getStatistics(producerId, query, user.id);
   }
 
@@ -609,32 +578,26 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Actualizar perfil personal y comercial del emprendedor'
+    summary: 'Actualizar perfil personal y comercial del emprendedor',
   })
   @ApiParam({
     name: 'producerId',
     type: Number,
-    example: 12
+    example: 12,
   })
   @ApiOkResponse({
-    type: ProducerProfileDto
+    type: ProducerProfileDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Datos de actualización inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Emprendedor no encontrado.'
-  })
-  @ApiConflictResponse({ type: ErrorResponseDto,
-    description: 'El correo electrónico ya está registrado.'
-  })
-  updateProfile(@Param('producerId', ParseIdPipe) producerId: number, @Body() dto: UpdateProducerDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos de actualización inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Emprendedor no encontrado.' })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'El correo electrónico ya está registrado.' })
+  updateProfile(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Body() dto: UpdateProducerDto,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ProducerProfileDto> {
     return this.producersService.updateProfile(producerId, dto, user.id);
   }
 
@@ -652,7 +615,11 @@ export class ProducersController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor no encontrado.' })
-  changePassword(@Param('producerId', ParseIdPipe) producerId: number, @Body() dto: ChangePasswordDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+  changePassword(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Body() dto: ChangePasswordDto,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<void> {
     return this.producersService.changePassword(producerId, dto, user.id);
   }
 
@@ -669,7 +636,10 @@ export class ProducersController {
   @ApiForbiddenResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   @ApiConflictResponse({ type: ErrorResponseDto })
-  updateManagedProducer(@Param('producerId', ParseIdPipe) producerId: number, @Body() dto: UpdateManagedProducerDto): Promise<ManagedProducerDto> {
+  updateManagedProducer(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Body() dto: UpdateManagedProducerDto,
+  ): Promise<ManagedProducerDto> {
     return this.producersService.updateManagedProducer(producerId, dto);
   }
 
@@ -679,29 +649,24 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Activar o desactivar la cuenta de un emprendedor'
+    summary: 'Activar o desactivar la cuenta de un emprendedor',
   })
   @ApiParam({
     name: 'producerId',
     type: Number,
-    example: 12
+    example: 12,
   })
   @ApiOkResponse({
-    type: ProducerProfileDto
+    type: ProducerProfileDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Datos inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Emprendedor no encontrado.'
-  })
-  updateStatus(@Param('producerId', ParseIdPipe) producerId: number, @Body() dto: UpdateUserStatusDto): Promise<ProducerProfileDto> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Emprendedor no encontrado.' })
+  updateStatus(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Body() dto: UpdateUserStatusDto,
+  ): Promise<ProducerProfileDto> {
     return this.producersService.updateStatus(producerId, dto);
   }
 
@@ -737,7 +702,11 @@ export class ProducersController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor o producto no encontrado.' })
-  removeProduct(@Param('producerId', ParseIdPipe) producerId: number, @Param('productId', ParseIdPipe) productId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+  removeProduct(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Param('productId', ParseIdPipe) productId: number,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<void> {
     return this.producersService.removeProduct(producerId, productId, user.id);
   }
 
@@ -747,33 +716,32 @@ export class ProducersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PRODUCER)
   @ApiOperation({
-    summary: 'Actualizar un producto, su stock, oferta o estado de publicación'
+    summary: 'Actualizar un producto, su stock, oferta o estado de publicación',
   })
   @ApiParam({
-    name: 'producerId', type: Number, example: 12
+    name: 'producerId',
+    type: Number,
+    example: 12,
   })
   @ApiParam({
-    name: 'productId', type: Number, example: 65
+    name: 'productId',
+    type: Number,
+    example: 65,
   })
   @ApiOkResponse({
-    type: ManagedProductDto
+    type: ManagedProductDto,
   })
-  @ApiBadRequestResponse({ type: ErrorResponseDto,
-    description: 'Datos de actualización inválidos.'
-  })
-  @ApiUnauthorizedResponse({ type: ErrorResponseDto,
-    description: 'Usuario no autenticado.'
-  })
-  @ApiForbiddenResponse({ type: ErrorResponseDto,
-    description: 'Acceso no autorizado.'
-  })
-  @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor o producto no encontrado.'
-  })
-  @ApiConflictResponse({ type: ErrorResponseDto,
-    description: 'La actualización no cumple las reglas de negocio.'
-  })
-  updateProduct(@Param('producerId', ParseIdPipe) producerId: number, @Param('productId', ParseIdPipe) productId: number, @Body() dto: UpdateProductDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ManagedProductDto> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos de actualización inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Productor o producto no encontrado.' })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'La actualización no cumple las reglas de negocio.' })
+  updateProduct(
+    @Param('producerId', ParseIdPipe) producerId: number,
+    @Param('productId', ParseIdPipe) productId: number,
+    @Body() dto: UpdateProductDto,
+    @CurrentUser() user: { id: number; role: UserRole },
+  ): Promise<ManagedProductDto> {
     return this.producersService.updateProduct(producerId, productId, dto, user.id);
   }
 }

@@ -12,117 +12,112 @@ import { FileEntity } from '../models/file.entity';
 
 @Injectable()
 export class CategoriesService {
+  constructor(
+    @InjectRepository(CategoryEntity)
+    private readonly categoriesRepository: Repository<CategoryEntity>,
+    private readonly dataSource: DataSource,
+    private readonly filesService: FilesService,
+  ) {}
 
-    constructor(
-        @InjectRepository(CategoryEntity)
-        private readonly categoriesRepository: Repository<CategoryEntity>,
-        private readonly dataSource: DataSource,
-        private readonly filesService: FilesService) { }
+  async findAll(pagination: PaginationDto) {
+    const { page, size, sortBy, sortDirection } = pagination;
 
-    async findAll(pagination: PaginationDto) {
+    const categories = await this.categoriesRepository.find({
+      skip: page * size,
+      take: size,
+      order: {
+        [sortBy]: sortDirection,
+        id: sortBy === 'id' ? sortDirection : 'ASC',
+      },
+    });
 
-        const { page, size, sortBy, sortDirection } = pagination;
+    const totalElements = await this.categoriesRepository.count();
 
+    const content: CategoryDto[] = categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      description: category.description,
+      imageFileId: category.imageFileId,
+      imageUrl: imageUrl(category.imageFileId),
+    }));
 
-        const categories = await this.categoriesRepository.find({
-            skip: page * size,
-            take: size,
-            order: {
-                [sortBy]: sortDirection,
-                id: sortBy === 'id' ? sortDirection : 'ASC',
-            },
+    return toPage(content, totalElements, { page, size, sortBy, sortDirection });
+  }
+
+  async findOne(categoryId: number): Promise<CategoryDto> {
+    if (categoryId <= 0) {
+      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+    }
+
+    const category = await this.categoriesRepository.findOne({
+      where: { id: categoryId },
+    });
+
+    if (!category) {
+      throw new CategoryNotFoundError();
+    }
+
+    return {
+      id: category.id,
+      name: category.name,
+      description: category.description,
+      imageFileId: category.imageFileId,
+      imageUrl: imageUrl(category.imageFileId),
+    };
+  }
+
+  async uploadImage(categoryId: number, archivo: Express.Multer.File): Promise<CategoryDto> {
+    await this.findOne(categoryId);
+
+    let storageKey: string | undefined;
+
+    try {
+      const previousStorageKey = await this.dataSource.transaction(async (manager) => {
+        const category = await manager.findOne(CategoryEntity, {
+          where: { id: categoryId },
+          lock: { mode: 'pessimistic_write' },
         });
 
-        const totalElements = await this.categoriesRepository.count();
-
-        const content: CategoryDto[] = categories.map(category => ({
-            id: category.id,
-            name: category.name,
-            description: category.description,
-            imageFileId: category.imageFileId,
-            imageUrl: imageUrl(category.imageFileId),
-        }));
-
-        return toPage(content, totalElements, { page, size, sortBy, sortDirection });
-    }
-
-    async findOne(categoryId: number): Promise<CategoryDto> {
-        if (categoryId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.');
+        if (!category) {
+          throw new CategoryNotFoundError();
         }
 
-        const category = await this.categoriesRepository.findOne({
-            where: { id: categoryId }
+        const previousFileId = category.imageFileId;
+
+        const file = await this.filesService.saveImage(archivo, 'categorias', manager);
+
+        storageKey = file.storageKey;
+
+        await manager.update(CategoryEntity, category.id, {
+          imageFileId: file.id,
         });
 
-        if (!category) { throw new CategoryNotFoundError() }
+        if (previousFileId) {
+          const previousFile = await manager.findOne(FileEntity, {
+            where: { id: previousFileId },
+          });
 
-        return {
-            id: category.id,
-            name: category.name,
-            description: category.description,
-            imageFileId: category.imageFileId,
-            imageUrl: imageUrl(category.imageFileId),
-        };
-    }
+          if (previousFile) {
+            await manager.delete(FileEntity, previousFile.id);
 
-    async uploadImage(categoryId: number, archivo: Express.Multer.File): Promise<CategoryDto> {
-
-        await this.findOne(categoryId);
-
-        let storageKey: string | undefined;
-
-        try {
-            const previousStorageKey = await this.dataSource.transaction(async manager => {
-
-                const category = await manager.findOne(CategoryEntity, {
-                    where: { id: categoryId },
-                    lock: { mode: 'pessimistic_write' },
-                });
-
-                if (!category) {
-                    throw new CategoryNotFoundError();
-                }
-
-                const previousFileId = category.imageFileId;
-
-                const file = await this.filesService.saveImage(archivo, 'categorias', manager);
-
-                storageKey = file.storageKey;
-
-                await manager.update(CategoryEntity, category.id, {
-                    imageFileId: file.id,
-                });
-
-                if (previousFileId) {
-
-                    const previousFile = await manager.findOne(FileEntity, {
-                        where: { id: previousFileId },
-                    });
-
-                    if (previousFile) {
-                        await manager.delete(FileEntity, previousFile.id);
-
-                        return previousFile.storageKey;
-                    }
-                }
-
-                return undefined;
-            });
-
-            if (previousStorageKey) {
-                await this.filesService.deletePhysicalImage(previousStorageKey);
-            }
-
-        } catch (error) {
-            if (storageKey) {
-                await this.filesService.deletePhysicalImage(storageKey);
-            }
-
-            throw error;
+            return previousFile.storageKey;
+          }
         }
 
-        return this.findOne(categoryId);
+        return undefined;
+      });
+
+      if (previousStorageKey) {
+        await this.filesService.deletePhysicalImage(previousStorageKey);
+      }
+    } catch (error) {
+      if (storageKey) {
+        await this.filesService.deletePhysicalImage(storageKey);
+      }
+
+      throw error;
     }
+
+    return this.findOne(categoryId);
+  }
 }

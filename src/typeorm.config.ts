@@ -11,17 +11,9 @@ export default new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_DATABASE,
 
-  entities: [
-    isProduction
-      ? 'dist/**/*.entity.js'
-      : 'src/**/*.entity.ts',
-  ],
+  entities: [isProduction ? 'dist/**/*.entity.js' : 'src/**/*.entity.ts'],
 
-  migrations: [
-    isProduction
-      ? 'dist/database/migrations/*.js'
-      : 'src/database/migrations/*.ts',
-  ],
+  migrations: [isProduction ? 'dist/database/migrations/*.js' : 'src/database/migrations/*.ts'],
 
   synchronize: false,
 });

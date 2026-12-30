@@ -11,19 +11,19 @@ import { FilesModule } from '../files/files.module';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([
-            ProducerEntity,
-            ProducerSustainabilityAttributeEntity,
-            SustainabilityAttributeEntity,
-            CategoryEntity,
-        ]),
-        ProductsModule,
-        FilesModule,
-        AuthModule,
-    ],
-    controllers: [ProducersController],
-    providers: [ProducersService],
-    exports: [ProducersService],
+  imports: [
+    TypeOrmModule.forFeature([
+      ProducerEntity,
+      ProducerSustainabilityAttributeEntity,
+      SustainabilityAttributeEntity,
+      CategoryEntity,
+    ]),
+    ProductsModule,
+    FilesModule,
+    AuthModule,
+  ],
+  controllers: [ProducersController],
+  providers: [ProducersService],
+  exports: [ProducersService],
 })
-export class ProducersModule { }
+export class ProducersModule {}

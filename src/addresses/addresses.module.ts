@@ -6,14 +6,9 @@ import { AddressesController } from './addresses.controller';
 import { AddressesService } from './addresses.service';
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([
-            AddressEntity,
-        ]),
-        CustomersModule,
-    ],
-    controllers: [AddressesController],
-    providers: [AddressesService],
-    exports: [AddressesService],
+  imports: [TypeOrmModule.forFeature([AddressEntity]), CustomersModule],
+  controllers: [AddressesController],
+  providers: [AddressesService],
+  exports: [AddressesService],
 })
 export class AddressesModule {}

@@ -2,7 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { SustainabilityAttributeDto } from './product-green-footprint.dto';
 
 export class ProductSummaryDto {
-
   @ApiProperty({ example: 65 })
   id: number;
 
@@ -86,6 +85,6 @@ export class ProductSummaryDto {
   @ApiProperty({ type: SustainabilityAttributeDto, isArray: true })
   sustainabilityAttributes: SustainabilityAttributeDto[];
 
-    @ApiProperty({ example: false })
-    isFeatured: boolean;
+  @ApiProperty({ example: false })
+  isFeatured: boolean;
 }

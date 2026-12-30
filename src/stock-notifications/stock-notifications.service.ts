@@ -13,187 +13,184 @@ import { StockNotificationPageDto } from '../dto/stock-notification-page.dto';
 
 @Injectable()
 export class StockNotificationsService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly customersService: CustomersService,
+  ) {}
 
-    constructor(
-        private readonly dataSource: DataSource,
-        private readonly customersService: CustomersService,
-    ) {}
+  async create(
+    customerId: number,
+    dto: CreateStockNotificationDto,
+    userId: number,
+  ): Promise<StockNotificationResponseDto> {
+    await this.customersService.validateOwnership(customerId, userId, true);
 
-    async create(customerId: number, dto: CreateStockNotificationDto, userId: number): Promise<StockNotificationResponseDto> {
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        await this.customersService.validateOwnership(customerId, userId, true, manager);
 
+        const product = await this.findPublishedProduct(dto.productId, manager);
 
-        await this.customersService.validateOwnership(customerId, userId, true);
-
-        try {
-            return await this.dataSource.transaction(async manager => {
-
-                await this.customersService.validateOwnership(customerId, userId, true, manager);
-
-                const product = await this.findPublishedProduct(dto.productId, manager);
-
-                const variants = await manager.find(ProductVariantEntity, {
-                    where: { productId: product.id, isActive: true },
-                });
-
-                const variant = dto.variantId === undefined
-                    ? null
-                    : variants.find(item => item.id === dto.variantId);
-
-                if (dto.variantId !== undefined && !variant) {
-                    throw new NotFoundException('Variante activa no encontrada.');
-                }
-
-                const stock = variant
-                    ? variant.stock
-                    : variants.reduce((total, item) => total + item.stock, 0);
-
-                if (stock > 0) {
-                    throw new ConflictException('El producto o variante tiene stock disponible.');
-                }
-
-                const existing = await manager.findOne(StockNotificationEntity, {
-                    where: {
-                        customerId,
-                        productId: product.id,
-                        productVariantId: variant ? variant.id : IsNull(),
-                        status: StockNotificationStatus.PENDING,
-                    },
-                });
-
-                if (existing) {
-                    throw new ConflictException('Ya existe una solicitud de notificación pendiente.');
-                }
-
-                const notification = await manager.save(StockNotificationEntity, {
-                    customerId,
-                    productId: product.id,
-                    productVariantId: variant?.id ?? null,
-                    status: StockNotificationStatus.PENDING,
-                    createdAt: new Date(),
-                    notifiedAt: null,
-                    cancelledAt: null,
-                });
-
-                return this.toResponse(notification, product, variant ?? null);
-            });
-
-        } catch (error) {
-
-            if (error instanceof QueryFailedError &&
-                error.driverError.code === '23505' &&
-                error.driverError.constraint === 'uq_stock_notifications_pending') {
-                throw new ConflictException('Ya existe una solicitud de notificación pendiente.');
-            }
-
-            throw error;
-        }
-    }
-
-    async findAll(customerId: number, query: StockNotificationQueryDto, userId: number): Promise<StockNotificationPageDto> {
-
-
-        await this.customersService.validateOwnership(customerId, userId, true);
-
-        const { page, size, sortBy, sortDirection, status, productId } = query;
-
-
-        const qb = this.dataSource.manager
-            .createQueryBuilder(StockNotificationEntity, 'notification')
-            .innerJoinAndSelect('notification.product', 'product')
-            .leftJoinAndSelect('notification.productVariant', 'variant')
-            .where('notification.customerId = :customerId', { customerId });
-
-        if (status !== undefined) {
-            qb.andWhere('notification.status = :status', { status });
-        }
-
-        if (productId !== undefined) {
-            qb.andWhere('notification.productId = :productId', { productId });
-        }
-
-        qb.orderBy(`notification.${sortBy}`, sortDirection);
-
-        if (sortBy !== 'id') {
-            qb.addOrderBy('notification.id', 'ASC');
-        }
-
-        const [notifications, totalElements] = await qb
-            .skip(page * size)
-            .take(size)
-            .getManyAndCount();
-
-        return toPage(notifications.map(notification =>
-                this.toResponse(notification, notification.product, notification.productVariant)), totalElements, { page, size, sortBy, sortDirection });
-    }
-
-    async cancel(customerId: number, notificationId: number, userId: number): Promise<void> {
-
-
-        await this.customersService.validateOwnership(customerId, userId, true);
-
-        await this.dataSource.transaction(async manager => {
-
-            const notification = await manager.findOne(StockNotificationEntity, {
-                where: { id: notificationId, customerId },
-                lock: { mode: 'pessimistic_write' },
-            });
-
-            if (!notification) {
-                throw new NotFoundException('Solicitud de notificación no encontrada.');
-            }
-
-            if (notification.status !== StockNotificationStatus.PENDING) {
-                throw new ConflictException('Solo se pueden cancelar solicitudes pendientes.');
-            }
-
-            notification.status = StockNotificationStatus.CANCELLED;
-            notification.cancelledAt = new Date();
-
-            await manager.save(StockNotificationEntity, notification);
-        });
-    }
-
-    private async findPublishedProduct(productId: number, manager: EntityManager): Promise<ProductEntity> {
-
-        const product = await manager.findOne(ProductEntity, {
-            where: { id: productId },
-            lock: { mode: 'pessimistic_write' },
+        const variants = await manager.find(ProductVariantEntity, {
+          where: { productId: product.id, isActive: true },
         });
 
-        if (!product ||
-            product.deletedAt !== null ||
-            product.publicationStatus !== ProductPublicationStatus.PUBLISHED) {
-            throw new NotFoundException('Producto publicado no encontrado.');
+        const variant = dto.variantId === undefined ? null : variants.find((item) => item.id === dto.variantId);
+
+        if (dto.variantId !== undefined && !variant) {
+          throw new NotFoundException('Variante activa no encontrada.');
         }
 
-        const publicProduct = await manager.findOne(ProductEntity, {
-            where: { id: productId },
-            relations: { producer: { user: true } },
+        const stock = variant ? variant.stock : variants.reduce((total, item) => total + item.stock, 0);
+
+        if (stock > 0) {
+          throw new ConflictException('El producto o variante tiene stock disponible.');
+        }
+
+        const existing = await manager.findOne(StockNotificationEntity, {
+          where: {
+            customerId,
+            productId: product.id,
+            productVariantId: variant ? variant.id : IsNull(),
+            status: StockNotificationStatus.PENDING,
+          },
         });
 
-        if (!publicProduct?.producer?.user?.isActive ||
-            publicProduct.producer.user.role !== UserRole.PRODUCER) {
-            throw new NotFoundException('Producto publicado no encontrado.');
+        if (existing) {
+          throw new ConflictException('Ya existe una solicitud de notificación pendiente.');
         }
 
-        return publicProduct;
+        const notification = await manager.save(StockNotificationEntity, {
+          customerId,
+          productId: product.id,
+          productVariantId: variant?.id ?? null,
+          status: StockNotificationStatus.PENDING,
+          createdAt: new Date(),
+          notifiedAt: null,
+          cancelledAt: null,
+        });
+
+        return this.toResponse(notification, product, variant ?? null);
+      });
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === '23505' &&
+        (error.driverError as { constraint?: string }).constraint === 'uq_stock_notifications_pending'
+      ) {
+        throw new ConflictException('Ya existe una solicitud de notificación pendiente.');
+      }
+
+      throw error;
+    }
+  }
+
+  async findAll(
+    customerId: number,
+    query: StockNotificationQueryDto,
+    userId: number,
+  ): Promise<StockNotificationPageDto> {
+    await this.customersService.validateOwnership(customerId, userId, true);
+
+    const { page, size, sortBy, sortDirection, status, productId } = query;
+
+    const qb = this.dataSource.manager
+      .createQueryBuilder(StockNotificationEntity, 'notification')
+      .innerJoinAndSelect('notification.product', 'product')
+      .leftJoinAndSelect('notification.productVariant', 'variant')
+      .where('notification.customerId = :customerId', { customerId });
+
+    if (status !== undefined) {
+      qb.andWhere('notification.status = :status', { status });
     }
 
-
-    private toResponse(notification: StockNotificationEntity, product: ProductEntity, variant: ProductVariantEntity | null): StockNotificationResponseDto {
-
-        return {
-            id: notification.id,
-            customerId: notification.customerId,
-            productId: notification.productId,
-            productName: product.name ?? '',
-            variantId: notification.productVariantId,
-            size: variant?.size ?? null,
-            color: variant?.color ?? null,
-            status: notification.status,
-            createdAt: notification.createdAt,
-            notifiedAt: notification.notifiedAt,
-            cancelledAt: notification.cancelledAt,
-        };
+    if (productId !== undefined) {
+      qb.andWhere('notification.productId = :productId', { productId });
     }
+
+    qb.orderBy(`notification.${sortBy}`, sortDirection);
+
+    if (sortBy !== 'id') {
+      qb.addOrderBy('notification.id', 'ASC');
+    }
+
+    const [notifications, totalElements] = await qb
+      .skip(page * size)
+      .take(size)
+      .getManyAndCount();
+
+    return toPage(
+      notifications.map((notification) =>
+        this.toResponse(notification, notification.product, notification.productVariant),
+      ),
+      totalElements,
+      { page, size, sortBy, sortDirection },
+    );
+  }
+
+  async cancel(customerId: number, notificationId: number, userId: number): Promise<void> {
+    await this.customersService.validateOwnership(customerId, userId, true);
+
+    await this.dataSource.transaction(async (manager) => {
+      const notification = await manager.findOne(StockNotificationEntity, {
+        where: { id: notificationId, customerId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!notification) {
+        throw new NotFoundException('Solicitud de notificación no encontrada.');
+      }
+
+      if (notification.status !== StockNotificationStatus.PENDING) {
+        throw new ConflictException('Solo se pueden cancelar solicitudes pendientes.');
+      }
+
+      notification.status = StockNotificationStatus.CANCELLED;
+      notification.cancelledAt = new Date();
+
+      await manager.save(StockNotificationEntity, notification);
+    });
+  }
+
+  private async findPublishedProduct(productId: number, manager: EntityManager): Promise<ProductEntity> {
+    const product = await manager.findOne(ProductEntity, {
+      where: { id: productId },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (!product || product.deletedAt !== null || product.publicationStatus !== ProductPublicationStatus.PUBLISHED) {
+      throw new NotFoundException('Producto publicado no encontrado.');
+    }
+
+    const publicProduct = await manager.findOne(ProductEntity, {
+      where: { id: productId },
+      relations: { producer: { user: true } },
+    });
+
+    if (!publicProduct?.producer?.user?.isActive || publicProduct.producer.user.role !== UserRole.PRODUCER) {
+      throw new NotFoundException('Producto publicado no encontrado.');
+    }
+
+    return publicProduct;
+  }
+
+  private toResponse(
+    notification: StockNotificationEntity,
+    product: ProductEntity,
+    variant: ProductVariantEntity | null,
+  ): StockNotificationResponseDto {
+    return {
+      id: notification.id,
+      customerId: notification.customerId,
+      productId: notification.productId,
+      productName: product.name ?? '',
+      variantId: notification.productVariantId,
+      size: variant?.size ?? null,
+      color: variant?.color ?? null,
+      status: notification.status,
+      createdAt: notification.createdAt,
+      notifiedAt: notification.notifiedAt,
+      cancelledAt: notification.cancelledAt,
+    };
+  }
 }

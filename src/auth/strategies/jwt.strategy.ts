@@ -18,13 +18,13 @@ interface JwtPayload {
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-
-  constructor(configService: ConfigService,
+  constructor(
+    configService: ConfigService,
 
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
-    private readonly sessionsService: SessionsService) {
-
+    private readonly sessionsService: SessionsService,
+  ) {
     const secret = configService.get<string>('JWT_SECRET');
 
     if (!secret) {
@@ -33,15 +33,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
-        (req: Request) => req?.cookies?.access_token ?? null,
+        (req: Request) => {
+          const cookies = req?.cookies as Record<string, unknown> | undefined;
+          const token = cookies?.access_token;
+          return typeof token === 'string' ? token : null;
+        },
         ExtractJwt.fromAuthHeaderAsBearerToken(),
       ]),
       ignoreExpiration: false,
-      secretOrKey: secret});
+      secretOrKey: secret,
+    });
   }
 
   async validate(payload: JwtPayload) {
-
     if (!Number.isInteger(payload.sub) || payload.sub <= 0) {
       throw new UnauthorizedException('Usuario no autorizado');
     }

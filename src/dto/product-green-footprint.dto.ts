@@ -2,7 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { SustainabilityClassification } from '../models/sustainability-attribute.entity';
 
 export class SustainabilityAttributeDto {
-
   @ApiProperty({ example: 1 })
   id: number;
 
@@ -20,7 +19,6 @@ export class SustainabilityAttributeDto {
 }
 
 export class SustainabilityAttributeGroupDto {
-
   @ApiProperty({ enum: SustainabilityClassification })
   classification: SustainabilityClassification;
 
@@ -32,7 +30,6 @@ export class SustainabilityAttributeGroupDto {
 }
 
 export class ProductGreenFootprintDto {
-
   @ApiProperty({ example: 65 })
   productId: number;
 

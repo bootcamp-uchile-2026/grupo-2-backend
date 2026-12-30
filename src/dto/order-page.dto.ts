@@ -3,7 +3,6 @@ import { PageMetaDto } from './page-meta.dto';
 import { OrderSummaryDto } from './order-summary.dto';
 
 export class OrderPageDto extends PageMetaDto {
-
-    @ApiProperty({ type: [OrderSummaryDto] })
-    content: OrderSummaryDto[];
+  @ApiProperty({ type: [OrderSummaryDto] })
+  content: OrderSummaryDto[];
 }

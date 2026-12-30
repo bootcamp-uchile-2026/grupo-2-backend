@@ -18,20 +18,13 @@ import { ProducerEntity } from '../models/producer.entity';
 @Module({
   imports: [
     MailModule,
-    TypeOrmModule.forFeature([
-      PasswordResetTokenEntity,
-      UserEntity,
-      UserSessionEntity,
-      CustomerEntity,
-      ProducerEntity,
-    ]),
+    TypeOrmModule.forFeature([PasswordResetTokenEntity, UserEntity, UserSessionEntity, CustomerEntity, ProducerEntity]),
     PassportModule.register({
       defaultStrategy: 'jwt',
     }),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-
         const secret = configService.get<string>('JWT_SECRET');
 
         if (!secret) {
@@ -41,10 +34,7 @@ import { ProducerEntity } from '../models/producer.entity';
         return {
           secret,
           signOptions: {
-            expiresIn: configService.get<string>(
-              'JWT_EXPIRES_IN',
-              '1h',
-            ) as StringValue,
+            expiresIn: configService.get<string>('JWT_EXPIRES_IN', '1h') as StringValue,
           },
         };
       },
@@ -54,4 +44,4 @@ import { ProducerEntity } from '../models/producer.entity';
   providers: [AuthService, JwtStrategy, SessionsService],
   exports: [AuthService, SessionsService],
 })
-export class AuthModule { }
+export class AuthModule {}

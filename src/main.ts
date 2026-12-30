@@ -14,7 +14,11 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   const configService = app.get(ConfigService);
 
-  const trustedProxies = configService.get<string>('TRUST_PROXY', '').split(',').map(proxy => proxy.trim()).filter(Boolean);
+  const trustedProxies = configService
+    .get<string>('TRUST_PROXY', '')
+    .split(',')
+    .map((proxy) => proxy.trim())
+    .filter(Boolean);
 
   if (trustedProxies.length > 0) {
     app.set('trust proxy', trustedProxies);
@@ -23,7 +27,11 @@ async function bootstrap() {
   app.use(cookieParser());
 
   app.enableCors({
-    origin: configService.get<string>('CORS_ORIGINS', '').split(',').map(origin => origin.trim()).filter(Boolean),
+    origin: configService
+      .get<string>('CORS_ORIGINS', '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
     credentials: true,
     exposedHeaders: ['x-request-id'],
   });
@@ -51,4 +59,7 @@ async function bootstrap() {
   await app.listen(process.env.PORT ?? 3000);
 }
 
-bootstrap();
+bootstrap().catch((error: unknown) => {
+  console.error('No se pudo iniciar la aplicación:', error instanceof Error ? error.name : 'UnknownError');
+  process.exitCode = 1;
+});

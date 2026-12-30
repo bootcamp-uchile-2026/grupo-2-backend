@@ -2,7 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { UserRole } from '../models/user.entity';
 
 export class AuthenticatedUserDto {
-
   @ApiProperty({ example: 24 })
   id: number;
 
@@ -41,7 +40,6 @@ export class AuthenticatedUserDto {
 }
 
 export class LoginWebResponseDto {
-
   @ApiProperty({
     description: 'Información del usuario autenticado.',
     type: AuthenticatedUserDto,
@@ -50,7 +48,6 @@ export class LoginWebResponseDto {
 }
 
 export class LoginMobileResponseDto extends LoginWebResponseDto {
-
   @ApiProperty({
     description: 'Token JWT de autenticación.',
     example: 'eyJhbGciOiJIUzI1NiIs...',
