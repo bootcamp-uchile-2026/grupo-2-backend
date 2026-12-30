@@ -7,6 +7,8 @@ import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
@@ -45,10 +47,11 @@ async function bootstrap() {
   );
 
   app.useGlobalFilters(new GlobalExceptionFilter());
+  const packageInfo = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8')) as { version: string };
   const config = new DocumentBuilder()
     .setTitle('BuenOrigen API')
     .setDescription('Backend API for BuenOrigen')
-    .setVersion('3.0.1')
+    .setVersion(packageInfo.version)
     .addBearerAuth()
     .addCookieAuth('access_token')
     .build();

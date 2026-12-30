@@ -1567,7 +1567,7 @@ Inventario de rutas obtenido de los controladores del snapshot. P = público; C 
 
 ## Versionado y Docker Hub
 
-La versión declarada en `package.json` y Swagger todavía es `3.0.1`. El archivo `docker-compose.oracle.yml` todavía referencia la imagen del Hito 3; no representa una imagen final validada. El versionado definitivo, tag, publicación de imagen y configuración efectiva de producción quedan sujetos a las issues #144 y #148. No utilizar la imagen histórica para acreditar la integración del código consolidado.
+La versión de la aplicación se declara en `package.json` y se utiliza automáticamente en Swagger / OpenAPI. Para la Entrega Final se establece la versión `4.0.0`, con tag Git `v4.0.0` e imagen Docker `sebackend/ecotienda-backend:4.0.0`. La creación del tag, publicación de la imagen y validación del despliegue se realizarán sobre el código definitivo, una vez integradas las configuraciones correspondientes a la issue #148.
 
 El despliegue debe verificar HTTPS, CORS, cookies, proxy confiable, audiencias Google, SMTP, persistencia de archivos y logs, disponibilidad de PostgreSQL y migraciones sobre el esquema correcto. El aprovisionamiento independiente de un administrador fuera del seed requiere definición antes de operar con datos reales.
 
