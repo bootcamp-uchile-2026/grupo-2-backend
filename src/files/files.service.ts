@@ -152,6 +152,25 @@ export class FilesService {
         return query.getExists();
     }
 
+    private async hasReportImageAccess(fileId: string, userId: number, role: UserRole): Promise<boolean> {
+
+        const query = this.fileRepository.manager
+            .createQueryBuilder()
+            .select('1')
+            .from('order_reports', 'report')
+            .innerJoin('orders', 'o', 'o.id = report.order_id')
+            .where('report.evidence_file_id = :fileId', { fileId });
+
+        if (role === UserRole.CUSTOMER) {
+            query.innerJoin('customers', 'customer', 'customer.id = o.customer_id')
+                .andWhere('customer.user_id = :userId', { userId });
+        } else if (role !== UserRole.ADMIN) {
+            return false;
+        }
+
+        return query.getExists();
+    }
+
     private async validatePublishedCover(fileId: string): Promise<void> {
 
         const article = await this.articleRepository.findOne({
@@ -212,6 +231,12 @@ export class FilesService {
                 await this.validateOwnedProductImage(file.id, userId);
             }
 
+        } else if (domain === 'reportes') {
+
+            if (!await this.hasReportImageAccess(file.id, userId, role)) {
+                throw new NotFoundException('Imagen no encontrada.');
+            }
+
         } else if (domain === 'articulos' && role === UserRole.ADMIN) {
 
             const article = await this.articleRepository.findOne({
@@ -232,7 +257,7 @@ export class FilesService {
         };
     }
 
-    async saveImage(archivo: Express.Multer.File, domain: 'productos' | 'perfiles' | 'logos' | 'banners' | 'articulos' | 'categorias', manager: EntityManager): Promise<FileEntity> {
+    async saveImage(archivo: Express.Multer.File, domain: 'productos' | 'perfiles' | 'logos' | 'banners' | 'articulos' | 'categorias' | 'reportes', manager: EntityManager): Promise<FileEntity> {
 
         this.validateImage(archivo);
         let storageKey: string | undefined;

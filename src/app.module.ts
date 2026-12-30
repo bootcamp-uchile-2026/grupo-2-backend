@@ -16,6 +16,7 @@ import { AuthModule } from './auth/auth.module';
 import { OrdersModule } from './orders/orders.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { ReturnsModule } from './returns/returns.module';
+import { OrderReportsModule } from './order-reports/order-reports.module';
 import { StockNotificationsModule } from './stock-notifications/stock-notifications.module';
 import { FilesModule } from './files/files.module';
 import { CsrfMiddleware } from './common/middleware/csrf.middleware';
@@ -59,6 +60,7 @@ import { ReturnEntity } from './models/return.entity';
     OrdersModule,
     ReviewsModule,
     ReturnsModule,
+    OrderReportsModule,
     StockNotificationsModule,
     FilesModule,
   ],
