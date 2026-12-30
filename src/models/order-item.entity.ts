@@ -70,13 +70,8 @@ export class OrderItemEntity {
     })
     productColor: string | null;
 
-    @Column({
-        name: 'product_material',
-        type: 'varchar',
-        length: 150,
-        nullable: true,
-    })
-    productMaterial: string | null;
+    @Column({ name: 'product_materials', type: 'text', array: true, default: () => "'{}'" })
+    productMaterials: string[];
 
     @Column({ type: 'integer' })
     quantity: number;

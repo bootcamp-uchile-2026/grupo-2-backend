@@ -288,10 +288,7 @@ export class OrdersService {
                     productDetails: details ?? null,
                     productSize: variant.size,
                     productColor: variant.color,
-                    productMaterial:
-                        typeof details?.material === 'string'
-                            ? details.material
-                            : null,
+                    productMaterials: await this.productsService.findMaterials(product.id, manager),
                     quantity: item.quantity,
                     unitPrice: item.unitPrice,
                     originalUnitPrice: item.originalUnitPrice,

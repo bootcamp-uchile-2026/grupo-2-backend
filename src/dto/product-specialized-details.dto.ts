@@ -57,14 +57,6 @@ export class ProductSpecializedDetailsDto {
     @MaxLength(100)
     skinType?: string | null;
 
-    @ApiPropertyOptional({ maxLength: 150, type: String,
-        example: 'Algodón',
-        nullable: true,
-    })
-    @IsOptional()
-    @IsString()
-    @MaxLength(150)
-    material?: string | null;
 
     @ApiPropertyOptional({ minimum: 0.01, maximum: 99999999.99, type: Number,
         example: 15,

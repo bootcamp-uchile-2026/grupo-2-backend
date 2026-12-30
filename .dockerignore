@@ -8,3 +8,5 @@ coverage
 *.log
 ARCHIVOS
 logs/
+
+ARCHIVOS_FINAL/

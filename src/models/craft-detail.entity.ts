@@ -11,12 +11,6 @@ export class CraftDetailEntity {
     @PrimaryColumn({ name: 'product_id', type: 'integer' })
     productId: number;
 
-    @Column({
-        type: 'varchar',
-        length: 150,
-        nullable: true,
-    })
-    material: string | null;
 
     @Column({
         name: 'height_cm',

@@ -47,12 +47,8 @@ export class OrderItemResponseDto {
     })
     productColor: string | null;
 
-    @ApiProperty({
-        type: String,
-        nullable: true,
-        example: null,
-    })
-    productMaterial: string | null;
+    @ApiProperty({ type: [String], example: ['Algodón', 'Poliéster reciclado'] })
+    productMaterials: string[];
 
     @ApiProperty({ example: 2 })
     quantity: number;

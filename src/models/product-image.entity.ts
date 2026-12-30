@@ -20,7 +20,6 @@ export class ProductImageEntity {
     @Column({
         name: 'file_id',
         type: 'uuid',
-        unique: true,
     })
     fileId: string;
 
