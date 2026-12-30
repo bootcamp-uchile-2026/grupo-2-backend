@@ -1,3 +1,5 @@
+import { CustomerReviewQueryDto } from '../dto/customer-review-query.dto';
+import { CustomerReviewPageDto } from '../dto/customer-review-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
@@ -11,7 +13,6 @@ import { UserRole } from '../models/user.entity';
 import { CreateReviewDto } from '../dto/create-review.dto';
 import { UpdateReviewDto } from '../dto/update-review.dto';
 import { CustomerReviewDto } from '../dto/customer-review.dto';
-import { PaginationDto } from '../dto/pagination.dto';
 
 @ApiTags('Customer Reviews')
 @ApiBearerAuth()
@@ -33,7 +34,7 @@ export class ReviewsController {
         type: Number,
         example: 6,
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: CustomerReviewPageDto,
         description: 'Listado paginado de valoraciones.',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -48,7 +49,7 @@ export class ReviewsController {
     @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    findAll(@Param('customerId', ParseIdPipe) customerId: number, @Query() pagination: PaginationDto, @CurrentUser() user: { id: number; role: UserRole }) {
+    findAll(@Param('customerId', ParseIdPipe) customerId: number, @Query() pagination: CustomerReviewQueryDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerReviewPageDto> {
 
         return this.reviewsService.findAll(
             customerId,

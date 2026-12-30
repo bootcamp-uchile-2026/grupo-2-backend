@@ -24,6 +24,9 @@ export class ManagedArticleDto {
     @ApiProperty({ type: String, format: 'uuid', nullable: true })
     coverFileId: string | null;
 
+    @ApiProperty({ type: String, nullable: true })
+    coverUrl: string | null;
+
     @ApiProperty({ enum: ArticleStatus, example: ArticleStatus.DRAFT })
     status: ArticleStatus;
 

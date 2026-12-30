@@ -23,6 +23,9 @@ export class ProducerSummaryDto {
   })
   logoFileId: string | null;
 
+  @ApiProperty({ type: String, nullable: true })
+  logoUrl: string | null;
+
   @ApiProperty({
     type: String,
     nullable: true,
@@ -45,9 +48,15 @@ export class ProducerSummaryDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   profileFileId: string | null;
 
+  @ApiProperty({ type: String, nullable: true })
+  profileImageUrl: string | null;
+
   @ApiProperty({ type: String, nullable: true, maxLength: 300 })
   shortDescription: string | null;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   bannerFileId: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  bannerUrl: string | null;
 }

@@ -3,21 +3,21 @@ import { IsOptional, IsString, MaxLength, Matches, IsInt, Min, Max } from 'class
 
 export class CreateProductVariantDto {
 
-    @ApiPropertyOptional({ type: String, nullable: true, example: 'M' })
+    @ApiPropertyOptional({ maxLength: 50,  type: String, nullable: true, example: 'M' })
     @IsOptional()
     @IsString()
     @MaxLength(50)
     @Matches(/\S/)
     size?: string | null;
 
-    @ApiPropertyOptional({ type: String, nullable: true, example: 'Verde' })
+    @ApiPropertyOptional({ maxLength: 50,  type: String, nullable: true, example: 'Verde' })
     @IsOptional()
     @IsString()
     @MaxLength(50)
     @Matches(/\S/)
     color?: string | null;
 
-    @ApiProperty({ example: 10 })
+    @ApiProperty({ minimum: 0, maximum: 2147483647,  example: 10 })
     @IsInt()
     @Min(0)
     @Max(2147483647)

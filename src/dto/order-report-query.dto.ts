@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional } from 'class-validator';
+import { IsEnum, IsOptional, IsIn } from 'class-validator';
 import { PaginationDto } from './pagination.dto';
 import { OrderReportReason, OrderReportStatus } from '../models/order-report.entity';
 
@@ -14,4 +14,9 @@ export class OrderReportQueryDto extends PaginationDto {
     @IsOptional()
     @IsEnum(OrderReportReason)
     reason?: OrderReportReason;
+
+    @ApiPropertyOptional({ enum: ['id', 'createdAt', 'updatedAt', 'status', 'reason'], default: 'id' })
+    @IsOptional()
+    @IsIn(['id', 'createdAt', 'updatedAt', 'status', 'reason'])
+    sortBy: string = 'id';
 }

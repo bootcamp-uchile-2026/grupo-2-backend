@@ -1,3 +1,4 @@
+import { imageUrl } from '../common/utils/image-url';
 import { InternalServerErrorException } from '@nestjs/common';
 import { ProductEntity, ProductPublicationStatus, isCompleteProduct } from '../models/product.entity';
 import { ProductSummaryDto } from '../dto/product-summary.dto';
@@ -31,6 +32,7 @@ export class ProductMapper {
             rating,
             reviewCount,
             primaryImageFileId,
+            primaryImageUrl: imageUrl(primaryImageFileId, true),
             sustainabilityAttributes,
             publicationStatus: product.publicationStatus,
         };
@@ -48,6 +50,7 @@ export class ProductMapper {
 
         return {
             ...summary,
+            primaryImageUrl: imageUrl(primaryImageFileId),
             name: product.name,
             categoryId: product.categoryId,
             price: product.price,

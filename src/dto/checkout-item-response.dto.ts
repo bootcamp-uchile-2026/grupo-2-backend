@@ -21,6 +21,9 @@ export class CheckoutItemResponseDto {
     })
     primaryImageFileId: string | null;
 
+    @ApiProperty({ type: String, nullable: true })
+    primaryImageUrl: string | null;
+
     @ApiProperty({ example: 2 })
     quantity: number;
 

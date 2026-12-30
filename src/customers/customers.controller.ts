@@ -1,6 +1,12 @@
+import { ImageUpload } from '../common/decorators/image-upload.decorator';
+import { ImageFilePipe } from '../common/pipes/image-file.pipe';
+import { GreenPointMovementQueryDto } from '../dto/green-point-movement-query.dto';
+import { CustomerQueryDto } from '../dto/customer-query.dto';
+import { GreenPointMovementPageDto } from '../dto/green-point-movement-page.dto';
+import { CustomerPageDto } from '../dto/customer-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, HttpCode, HttpStatus } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards, UploadedFile, HttpCode, HttpStatus } from '@nestjs/common';
 import {
     ApiTags, ApiOperation, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiBadRequestResponse, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiParam, ApiBearerAuth, ApiCookieAuth,
     ApiUnauthorizedResponse, ApiConsumes, ApiResponse, ApiNoContentResponse
@@ -10,16 +16,13 @@ import { CreateCustomerDto } from '../dto/create-customer.dto';
 import { UpdateCustomerDto } from '../dto/update-customer.dto';
 import { ChangePasswordDto } from '../dto/change-password.dto';
 import { CustomerResponseDto } from '../dto/customer-response.dto';
-import { PaginationDto } from '../dto/pagination.dto';
 import { UserRole } from '../models/user.entity';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
-import { CustomerGreenFootprintDto } from 'src/dto/customer-green-footprint.dto';
+import { CustomerGreenFootprintDto } from '../dto/customer-green-footprint.dto';
 import { UpdateUserStatusDto } from '../dto/update-user-status.dto';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { memoryStorage } from 'multer';
 import { UploadImageDto } from '../dto/upload-image.dto';
 
 @ApiTags('Customers')
@@ -57,7 +60,7 @@ export class CustomersController {
     @ApiOperation({
         summary: 'Obtener listado paginado de clientes',
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: CustomerPageDto,
         description: 'Listado paginado de clientes.',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -69,7 +72,7 @@ export class CustomersController {
     @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Token inválido o inexistente.',
     })
-    findAll(@Query() pagination: PaginationDto) {
+    findAll(@Query() pagination: CustomerQueryDto): Promise<CustomerPageDto> {
         return this.customersService.findAll(pagination)
     }
 
@@ -116,7 +119,7 @@ export class CustomersController {
         name: 'customerId',
         example: 6,
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: GreenPointMovementPageDto,
         description: 'Listado paginado de movimientos de puntos verdes.',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -131,7 +134,7 @@ export class CustomersController {
     @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    findGreenPointMovements(@Param('customerId', ParseIdPipe) customerId: number, @Query() pagination: PaginationDto, @CurrentUser() user: { id: number; role: UserRole }) {
+    findGreenPointMovements(@Param('customerId', ParseIdPipe) customerId: number, @Query() pagination: GreenPointMovementQueryDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<GreenPointMovementPageDto> {
         return this.customersService.findGreenPointMovements(customerId, pagination, user.id);
     }
 
@@ -139,12 +142,12 @@ export class CustomersController {
     @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.CUSTOMER, UserRole.ADMIN)
-    @Get(':id')
+    @Get(':customerId')
     @ApiOperation({
         summary: 'Consultar cliente por ID',
     })
     @ApiParam({
-        name: 'id',
+        name: 'customerId',
         type: Number,
         example: 6,
     })
@@ -165,7 +168,7 @@ export class CustomersController {
         description: 'Token inválido o inexistente.',
     })
     async findOne(
-        @Param('id', ParseIdPipe) id: number,
+        @Param('customerId', ParseIdPipe) id: number,
         @CurrentUser() user: { id: number; role: UserRole },
     ): Promise<CustomerResponseDto> {
 
@@ -180,12 +183,12 @@ export class CustomersController {
     @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.CUSTOMER, UserRole.ADMIN)
-    @Patch(':id')
+    @Patch(':customerId')
     @ApiOperation({
         summary: 'Actualizar cliente por ID',
     })
     @ApiParam({
-        name: 'id',
+        name: 'customerId',
         type: Number,
         example: 6,
     })
@@ -210,7 +213,7 @@ export class CustomersController {
         description: 'Token inválido o inexistente.',
     })
     async update(
-        @Param('id', ParseIdPipe) id: number,
+        @Param('customerId', ParseIdPipe) id: number,
         @Body() dto: UpdateCustomerDto,
         @CurrentUser() user: { id: number; role: UserRole },
     ): Promise<CustomerResponseDto> {
@@ -275,21 +278,13 @@ export class CustomersController {
         status: 413, type: ErrorResponseDto,
         description: 'El archivo supera el tamaño permitido.'
     })
-    @UseInterceptors(FileInterceptor('file', {
-        storage: memoryStorage(),
-        limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-    }))
-    uploadProfileImage(@Param('customerId', ParseIdPipe) customerId: number, @UploadedFile(new ParseFilePipe({
-        validators: [
-            new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
-            new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
-        ],
-    })) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerResponseDto> {
+    @ImageUpload()
+    uploadProfileImage(@Param('customerId', ParseIdPipe) customerId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerResponseDto> {
 
         return this.customersService.uploadProfileImage(customerId, archivo, user.id);
     }
 
-    @Patch(':id/status')
+    @Patch(':customerId/status')
     @ApiBearerAuth()
     @ApiCookieAuth()
     @UseGuards(JwtAuthGuard, RolesGuard)
@@ -298,7 +293,7 @@ export class CustomersController {
         summary: 'Activar o desactivar la cuenta de un cliente'
     })
     @ApiParam({
-        name: 'id',
+        name: 'customerId',
         type: Number,
         example: 6
     })
@@ -317,7 +312,7 @@ export class CustomersController {
     @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.'
     })
-    updateStatus(@Param('id', ParseIdPipe) id: number, @Body() dto: UpdateUserStatusDto): Promise<CustomerResponseDto> {
+    updateStatus(@Param('customerId', ParseIdPipe) id: number, @Body() dto: UpdateUserStatusDto): Promise<CustomerResponseDto> {
         return this.customersService.updateStatus(id, dto);
     }
 }

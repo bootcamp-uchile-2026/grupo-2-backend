@@ -5,7 +5,7 @@ import { CreateReturnItemDto } from './create-return-item.dto';
 
 export class CreateReturnDto {
 
-    @ApiProperty({ example: 21 })
+    @ApiProperty({ minimum: 1, maximum: 2147483647,  example: 21 })
     @IsInt()
     @Min(1)
     @Max(2147483647)

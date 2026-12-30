@@ -1,10 +1,15 @@
+import { ImageUpload } from '../common/decorators/image-upload.decorator';
+import { ImageFilePipe } from '../common/pipes/image-file.pipe';
+import { ManagedArticleQueryDto } from '../dto/managed-article-query.dto';
+import { ArticleQueryDto } from '../dto/article-query.dto';
+import { ManagedArticlePageDto } from '../dto/managed-article-page.dto';
+import { ArticlePageDto } from '../dto/article-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards, UploadedFile, FileTypeValidator } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse, ApiParam, ApiBadRequestResponse, ApiNotFoundResponse, ApiBearerAuth, ApiCookieAuth, ApiCreatedResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiBody, ApiConsumes, ApiResponse } from '@nestjs/swagger';
 import { ArticlesService } from './articles.service';
 import { ArticleDetailDto } from '../dto/article-detail.dto';
-import { PaginationDto } from '../dto/pagination.dto';
 import { CreateArticleDto } from '../dto/create-article.dto';
 import { UpdateArticleDto } from '../dto/update-article.dto';
 import { UpdateArticleStatusDto } from '../dto/update-article-status.dto';
@@ -14,8 +19,6 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { memoryStorage } from 'multer';
 import { UploadImageDto } from '../dto/upload-image.dto';
 
 @ApiTags('Articles')
@@ -29,13 +32,13 @@ export class ArticlesController {
         summary: 'Obtener artículos del blog',
         description: 'Obtiene el listado paginado de artículos publicados del blog de BuenOrigen.',
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: ArticlePageDto,
         description: 'Listado paginado de artículos publicados.'
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de paginación u ordenamiento inválidos.'
     })
-    findAll(@Query() pagination: PaginationDto) {
+    findAll(@Query() pagination: ArticleQueryDto): Promise<ArticlePageDto> {
         return this.articlesService.findAll(pagination);
     }
 
@@ -100,16 +103,8 @@ export class ArticlesController {
         status: 413, type: ErrorResponseDto,
         description: 'El archivo supera el tamaño permitido.'
     })
-    @UseInterceptors(FileInterceptor('file', {
-        storage: memoryStorage(),
-        limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-    }))
-    uploadCover(@Param('articleId', ParseIdPipe) articleId: number, @UploadedFile(new ParseFilePipe({
-        validators: [
-            new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
-            new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
-        ],
-    })) archivo: Express.Multer.File): Promise<ManagedArticleDto> {
+    @ImageUpload()
+    uploadCover(@Param('articleId', ParseIdPipe) articleId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File): Promise<ManagedArticleDto> {
 
         return this.articlesService.uploadCover(articleId, archivo);
     }
@@ -122,7 +117,7 @@ export class ArticlesController {
     @ApiOperation({
         summary: 'Obtener listado administrativo de artículos'
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: ManagedArticlePageDto,
         description: 'Listado paginado de artículos de todos los estados.'
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -134,7 +129,7 @@ export class ArticlesController {
     @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
-    findManagedArticles(@Query() pagination: PaginationDto) {
+    findManagedArticles(@Query() pagination: ManagedArticleQueryDto): Promise<ManagedArticlePageDto> {
         return this.articlesService.findManagedArticles(pagination);
     }
 

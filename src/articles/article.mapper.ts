@@ -1,3 +1,4 @@
+import { imageUrl } from '../common/utils/image-url';
 import { ArticleEntity } from '../models/article.entity';
 import { ArticleSummaryDto } from '../dto/article-summary.dto';
 import { ArticleDetailDto } from '../dto/article-detail.dto';
@@ -11,6 +12,7 @@ export class ArticleMapper {
             title: article.title,
             summary: article.summary,
             coverFileId: article.coverFileId,
+            coverUrl: imageUrl(article.coverFileId),
             publishedAt: article.publishedAt!.toISOString(),
         };
     }
@@ -32,6 +34,7 @@ export class ArticleMapper {
             authorId: article.authorId,
             author: `${article.author.firstName} ${article.author.lastName ?? ''}`.trim(),
             coverFileId: article.coverFileId,
+            coverUrl: imageUrl(article.coverFileId, true),
             status: article.status,
             publishedAt: article.publishedAt?.toISOString() ?? null,
             createdAt: article.createdAt.toISOString(),

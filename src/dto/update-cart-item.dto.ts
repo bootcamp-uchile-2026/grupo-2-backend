@@ -15,7 +15,7 @@ export class UpdateCartItemDto {
     @Max(3)
     quantity?: number;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,
         example: 1,
         description: 'Identificador de la variante seleccionada.',
     })

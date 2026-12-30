@@ -7,7 +7,7 @@ export class UpdateProductVariantDto extends PartialType(CreateProductVariantDto
     skipNullProperties: false,
 }) {
 
-    @ApiPropertyOptional({ example: 1 })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  example: 1 })
     @ValidateIf((object, value) => value !== undefined)
     @IsInt()
     @Min(1)

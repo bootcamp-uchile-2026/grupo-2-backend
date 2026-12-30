@@ -1011,15 +1011,21 @@ La categoría solo puede cambiarse durante el estado DRAFT. Los atributos especi
 
 ### Imágenes
 
-| Endpoint | Acceso |
-|---|---|
-| GET /files/:fileId | Metadatos públicos de imágenes de productos publicados. |
-| GET /files/:fileId/content | Contenido público de imágenes de productos publicados. |
-| GET /files/:fileId/private | Contenido privado para el productor propietario. |
+La API entrega directamente las URL relativas de las imágenes junto con sus identificadores UUID.
 
-La visibilidad considera el estado del producto, su eliminación lógica y la habilitación del productor.
+| Endpoint | Descripción |
+| --- | --- |
+| GET /files/:fileId | Metadatos de una imagen pública. |
+| GET /files/:fileId/content | Contenido de una imagen pública autorizada. |
+| GET /files/:fileId/private | Contenido privado sujeto a autenticación y autorización. |
 
-Frontend y Mobile deben utilizar las URLs entregadas por la API. Las rutas estáticas directas /public/productos/ dejan de estar disponibles.
+Los productos, categorías, productores, artículos, favoritos, carrito y checkout incluyen las URL correspondientes en sus respuestas.
+
+Las imágenes privadas de perfiles, productos administrados, pedidos históricos y reportes conservan sus controles de acceso.
+
+Las rutas estáticas /public/ dejan de estar disponibles. El acceso se realiza mediante los endpoints de archivos.
+
+Las operaciones de carga utilizan el decorador ImageUpload y el pipe ImageFilePipe, con formatos JPEG, PNG y WebP y un límite de 5 MiB por archivo.
 
 ### Estadísticas
 
@@ -1535,3 +1541,44 @@ cambio de estado.
 El checkout utiliza bloqueos pesimistas sobre las cuentas de los productores
 involucrados para coordinar la confirmación de pedidos con las operaciones
 administrativas de eliminación y desactivación.
+
+
+## Contratos REST, paginación y documentación OpenAPI
+
+Las consultas paginadas reutilizan PageMetaDto y la utilidad toPage, con DTO específicos para el contenido y los campos de ordenamiento permitidos.
+
+Los parámetros de paginación son page, size, sortBy y sortDirection. Los campos de ordenamiento inválidos generan HTTP 400.
+
+### Consultas del catálogo
+
+| Operación | Endpoint |
+| --- | --- |
+| Catálogo | GET /products |
+| Ofertas vigentes | GET /products?onSale=true |
+| Productos nuevos | GET /products?sortBy=createdAt&sortDirection=DESC |
+| Más vendidos | GET /products/best-sellers?size=5 |
+| Productos relacionados | GET /products/:productId/related?size=5 |
+
+Las consultas de productos más vendidos y relacionados utilizan size, con valor predeterminado de 5 y máximo de 100.
+
+Las operaciones redundantes de ofertas y productos nuevos se sustituyen por filtros del catálogo general.
+
+### Integración de imágenes
+
+| Recurso | Campos de URL |
+| --- | --- |
+| Productos | primaryImageUrl, imageUrls |
+| Imágenes administradas de productos | imageUrl |
+| Categorías | imageUrl |
+| Clientes | profileImageUrl |
+| Productores | profileImageUrl, logoUrl, bannerUrl |
+| Artículos | coverUrl |
+| Favoritos, carrito y checkout | primaryImageUrl |
+| Pedidos | imageUrl |
+| Reportes | evidenceUrl |
+
+Las URL son relativas al servidor de la API. Web y Mobile deben resolverlas utilizando su URL base configurada.
+
+Los recursos privados requieren la cookie de autenticación o el Bearer Token correspondiente.
+
+Las restricciones de entrada, propiedades anulables y respuestas paginadas se documentan explícitamente mediante los decoradores de Swagger.

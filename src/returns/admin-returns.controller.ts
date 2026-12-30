@@ -1,3 +1,4 @@
+import { ReturnPageDto } from '../dto/return-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import {Body,Controller,Get,Param,Patch, Query,UseGuards} from '@nestjs/common';
@@ -28,7 +29,7 @@ export class AdminReturnsController {
     @ApiOperation({
         summary: 'Consultar todas las devoluciones',
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: ReturnPageDto,
         description: 'Listado paginado de devoluciones.',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -40,7 +41,7 @@ export class AdminReturnsController {
     @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso exclusivo para administradores.',
     })
-    findAll(@Query() query: ReturnQueryDto) {
+    findAll(@Query() query: ReturnQueryDto): Promise<ReturnPageDto> {
 
         return this.returnsService.findAllByAdmin(query);
     }

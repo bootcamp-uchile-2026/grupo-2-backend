@@ -1,26 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { AdminOrderReportResponseDto } from './admin-order-report-response.dto';
+import { PageMetaDto } from './page-meta.dto';
 
-export class OrderReportPageDto {
+export class OrderReportPageDto extends PageMetaDto {
 
     @ApiProperty({ type: [AdminOrderReportResponseDto] })
     content: AdminOrderReportResponseDto[];
-
-    @ApiProperty()
-    page: number;
-
-    @ApiProperty()
-    size: number;
-
-    @ApiProperty()
-    totalElements: number;
-
-    @ApiProperty()
-    totalPages: number;
-
-    @ApiProperty()
-    sortBy: string;
-
-    @ApiProperty({ enum: ['ASC', 'DESC'] })
-    sortDirection: string;
 }

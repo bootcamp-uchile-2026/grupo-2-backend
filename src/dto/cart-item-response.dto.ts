@@ -20,6 +20,9 @@ export class CartItemResponseDto {
         example: null})
     primaryImageFileId: string | null;
 
+    @ApiProperty({ type: String, nullable: true })
+    primaryImageUrl: string | null;
+
     @ApiProperty({ example: 5000 })
     price: number;
 

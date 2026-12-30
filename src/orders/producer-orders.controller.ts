@@ -1,3 +1,4 @@
+import { ProducerOrderPageDto } from '../dto/producer-order-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import {Controller, Get, Param,Query,UseGuards} from '@nestjs/common';
@@ -31,7 +32,7 @@ export class ProducerOrdersController {
         type: Number,
         example: 12,
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: ProducerOrderPageDto,
         description: 'Listado paginado de pedidos del productor.',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -46,7 +47,7 @@ export class ProducerOrdersController {
     @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Productor no encontrado.',
     })
-    findAll(@Param('producerId', ParseIdPipe) producerId: number,@Query() query: OrderQueryDto,@CurrentUser() user: { id: number; role: UserRole }) {
+    findAll(@Param('producerId', ParseIdPipe) producerId: number,@Query() query: OrderQueryDto,@CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerOrderPageDto> {
         return this.ordersService.findOrdersByProducer(producerId,query,user.id);
     }
 

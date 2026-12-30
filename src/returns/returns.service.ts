@@ -1,3 +1,4 @@
+import { toPage } from '../common/utils/to-page';
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { ProductVariantsService } from '../products/product-variants.service';
 import { BadRequestException, Injectable } from '@nestjs/common';
@@ -20,8 +21,8 @@ import { OrderItemNotFoundError } from '../common/errors/order-item-not-found.er
 import { ReturnNotFoundError } from '../common/errors/return-not-found.error';
 import { InvalidReturnError } from '../common/errors/invalid-return.error';
 import { ReturnMapper } from './return.mapper';
-import { UpdateReturnStatusDto } from 'src/dto/update-return-status.dto';
-import { InvalidReturnStatusError } from 'src/common/errors/invalid-return-status.error';
+import { UpdateReturnStatusDto } from '../dto/update-return-status.dto';
+import { InvalidReturnStatusError } from '../common/errors/invalid-return-status.error';
 
 @Injectable()
 export class ReturnsService {
@@ -758,18 +759,6 @@ export class ReturnsService {
             status,
         } = query;
 
-        const allowedSortFields = [
-            'id',
-            'status',
-            'createdAt',
-            'updatedAt',
-        ];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException(
-                'Campo de ordenamiento inválido.',
-            );
-        }
 
         if (status !== undefined) {
             queryBuilder.andWhere(
@@ -810,15 +799,7 @@ export class ReturnsService {
             ),
         );
 
-        return {
-            content,
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(content, totalElements, { page, size, sortBy, sortDirection });
     }
 
     private async findCompletedReturnItems(orderId: number, manager: EntityManager): Promise<ReturnItemEntity[]> {

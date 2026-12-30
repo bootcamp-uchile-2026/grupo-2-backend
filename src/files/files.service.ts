@@ -1,3 +1,4 @@
+import { MAX_IMAGE_SIZE } from '../common/decorators/image-upload.decorator';
 import { BadRequestException, Injectable, InternalServerErrorException, Logger, NotFoundException, StreamableFile } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository, LessThanOrEqual } from 'typeorm';
@@ -35,57 +36,66 @@ export class FilesService {
             throw new BadRequestException('Formato de imagen no permitido.');
         }
 
-        if (archivo.size <= 0 || archivo.size > 5 * 1024 * 1024 || archivo.originalname.length > 255) {
+        if (archivo.size <= 0 || archivo.size > MAX_IMAGE_SIZE || archivo.originalname.length > 255) {
             throw new BadRequestException('Tamaño o nombre de archivo inválido.');
         }
     }
 
     async findPublicFile(fileId: string): Promise<FileResponseDto> {
-
         const file = await this.findExistingFile(fileId);
+        await this.validatePublicImage(file);
+
+        return {
+            id: file.id,
+            url: `/files/${file.id}/content`,
+            mimeType: file.mimeType,
+        };
+    }
+
+    private async validatePublicImage(file: FileEntity): Promise<void> {
         const domain = file.storageKey.split('/')[0];
 
-        if (['logos', 'banners', 'categorias'].includes(domain)) {
-            return {
-                id: file.id,
-                url: `/public/${file.storageKey}`,
-                mimeType: file.mimeType,
-            };
-        }
+        switch (domain) {
+            case 'productos':
+                return this.validatePublishedProductImage(file.id);
+            case 'articulos':
+                return this.validatePublishedCover(file.id);
+            case 'perfiles':
+                return this.validatePublicProducerProfile(file.id);
+            case 'logos':
+            case 'banners':
+                return this.validateProducerImage(file.id, domain);
+            case 'categorias': {
+                const exists = await this.fileRepository.manager
+                    .createQueryBuilder()
+                    .select('1')
+                    .from('categories', 'category')
+                    .where('category.image_file_id = :fileId', { fileId: file.id })
+                    .getExists();
 
-        if (domain === 'perfiles') {
-            await this.validatePublicProducerProfile(file.id);
-
-            return {
-                id: file.id,
-                url: `/files/${file.id}/content`,
-                mimeType: file.mimeType,
-            };
-        }
-
-        if (domain === 'productos') {
-
-            await this.validatePublishedProductImage(file.id);
-
-            return {
-                id: file.id,
-                url: `/files/${file.id}/content`,
-                mimeType: file.mimeType,
-            };
-        }
-
-        if (domain === 'articulos') {
-
-            await this.validatePublishedCover(file.id);
-
-            return {
-                id: file.id,
-                url: `/files/${file.id}/content`,
-                mimeType: file.mimeType,
-            };
+                if (exists) return;
+                break;
+            }
         }
 
         throw new NotFoundException('Imagen no encontrada.');
+    }
+
+    private async validateProducerImage(fileId: string, domain: 'logos' | 'banners'): Promise<void> {
+        const column = domain === 'logos' ? 'logo_file_id' : 'banner_file_id';
+
+        const exists = await this.userRepository
+            .createQueryBuilder('user')
+            .innerJoin('producers', 'producer', 'producer.user_id = user.id')
+            .where(`producer.${column} = :fileId`, { fileId })
+            .andWhere('user.isActive = true')
+            .andWhere('user.role = :role', { role: UserRole.PRODUCER })
+            .andWhere('producer.deleted_at IS NULL')
+            .getExists();
+
+        if (!exists) {
+            throw new NotFoundException('Imagen no encontrada.');
+        }
     }
 
     private async validatePublicProducerProfile(fileId: string): Promise<void> {
@@ -217,15 +227,7 @@ export class FilesService {
 
         const file = await this.findExistingFile(fileId);
 
-        if (file.storageKey.startsWith('productos/')) {
-            await this.validatePublishedProductImage(file.id);
-        } else if (file.storageKey.startsWith('articulos/')) {
-            await this.validatePublishedCover(file.id);
-        } else if (file.storageKey.startsWith('perfiles/')) {
-            await this.validatePublicProducerProfile(file.id);
-        } else {
-            throw new NotFoundException('Imagen no encontrada.');
-        }
+        await this.validatePublicImage(file);
 
         return {
             content: await this.imagesStorage.readImage(file.storageKey),
@@ -240,11 +242,37 @@ export class FilesService {
 
         if (domain === 'perfiles') {
 
-            const user = await this.userRepository.findOne({
-                where: { id: userId, profileFileId: file.id, isActive: true },
-            });
+            const query = this.userRepository
+                .createQueryBuilder('user')
+                .where('user.profileFileId = :fileId', { fileId });
+
+            if (role !== UserRole.ADMIN) {
+                query.andWhere('user.id = :userId', { userId })
+                    .andWhere('user.isActive = true');
+            }
+
+            const user = await query.getOne();
 
             if (!user) {
+                throw new NotFoundException('Imagen no encontrada.');
+            }
+
+        } else if (domain === 'logos' || domain === 'banners') {
+            const column = domain === 'logos' ? 'logo_file_id' : 'banner_file_id';
+
+            const query = this.userRepository
+                .createQueryBuilder('user')
+                .innerJoin('producers', 'producer', 'producer.user_id = user.id')
+                .where(`producer.${column} = :fileId`, { fileId })
+                .andWhere('producer.deleted_at IS NULL');
+
+            if (role !== UserRole.ADMIN) {
+                query.andWhere('user.id = :userId', { userId })
+                    .andWhere('user.isActive = true')
+                    .andWhere('user.role = :role', { role: UserRole.PRODUCER });
+            }
+
+            if (!await query.getExists()) {
                 throw new NotFoundException('Imagen no encontrada.');
             }
 

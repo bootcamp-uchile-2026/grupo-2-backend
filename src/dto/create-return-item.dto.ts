@@ -3,7 +3,7 @@ import { IsInt, Min, Max } from 'class-validator';
 
 export class CreateReturnItemDto {
 
-    @ApiProperty({ example: 41 })
+    @ApiProperty({ minimum: 1, maximum: 2147483647,  example: 41 })
     @IsInt()
     @Min(1)
     @Max(2147483647)

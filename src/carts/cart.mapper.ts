@@ -1,3 +1,4 @@
+import { imageUrl } from '../common/utils/image-url';
 import { InternalServerErrorException } from '@nestjs/common';
 import { isCompleteProduct } from '../models/product.entity';
 import { CartEntity } from '../models/cart.entity';
@@ -32,6 +33,7 @@ export class CartMapper {
             producerId: product.producerId,
             producerName: product.producer.businessName,
             primaryImageFileId,
+            primaryImageUrl: imageUrl(primaryImageFileId),
             price: product.price,
             offerPrice: activeOfferPrice,
             finalPrice,

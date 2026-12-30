@@ -1,3 +1,5 @@
+import { imageUrl } from '../common/utils/image-url';
+import { toPage } from '../common/utils/to-page';
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { OrderStatusHistoryEntity } from '../models/order-status-history.entity';
 import { ProductVariantEntity } from '../models/product-variant.entity';
@@ -21,24 +23,24 @@ import { AddressNotFoundError } from '../common/errors/address-not-found.error';
 import { EmptyCartError } from '../common/errors/empty-cart.error';
 import { InsufficientStockError } from '../common/errors/insufficient-stock.error';
 import { InsufficientGreenPointsError } from '../common/errors/insufficient-green-points.error';
-import { CreateOrderDto } from 'src/dto/create-order.dto';
-import { OrderResponseDto } from 'src/dto/order-response.dto';
-import { AdminOrderResponseDto } from 'src/dto/admin-order-response.dto';
-import { CustomerEntity } from 'src/models/customer.entity';
-import { CustomerNotFoundError } from 'src/common/errors/customer-not-found.error';
-import { CheckoutTotalChangedError } from 'src/common/errors/checkout-total-changed.error';
-import { OrderEntity, OrderStatus, PaymentStatus, DeliveryMethod } from 'src/models/order.entity';
-import { OrderItemEntity } from 'src/models/order-item.entity';
-import { GreenPointMovementEntity, GreenPointMovementType } from 'src/models/green-point-movement.entity';
+import { CreateOrderDto } from '../dto/create-order.dto';
+import { OrderResponseDto } from '../dto/order-response.dto';
+import { AdminOrderResponseDto } from '../dto/admin-order-response.dto';
+import { CustomerEntity } from '../models/customer.entity';
+import { CustomerNotFoundError } from '../common/errors/customer-not-found.error';
+import { CheckoutTotalChangedError } from '../common/errors/checkout-total-changed.error';
+import { OrderEntity, OrderStatus, PaymentStatus, DeliveryMethod } from '../models/order.entity';
+import { OrderItemEntity } from '../models/order-item.entity';
+import { GreenPointMovementEntity, GreenPointMovementType } from '../models/green-point-movement.entity';
 import { OrderMapper } from './order.mapper';
-import { OrderQueryDto } from 'src/dto/order-query.dto';
-import { OrderNotFoundError } from 'src/common/errors/order-not-found.error';
-import { ProducersService } from 'src/producers/producers.service';
-import { ProducerOrderDetailDto } from 'src/dto/producer-order-detail.dto';
-import { InvalidOrderStatusError } from 'src/common/errors/invalid-order-status.error';
-import { UpdateOrderStatusDto } from 'src/dto/update-order-status.dto';
-import { StatisticsQueryDto } from 'src/dto/statistics-query.dto';
-import { OrderStatisticsDto } from 'src/dto/order-statistics.dto';
+import { OrderQueryDto } from '../dto/order-query.dto';
+import { OrderNotFoundError } from '../common/errors/order-not-found.error';
+import { ProducersService } from '../producers/producers.service';
+import { ProducerOrderDetailDto } from '../dto/producer-order-detail.dto';
+import { InvalidOrderStatusError } from '../common/errors/invalid-order-status.error';
+import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
+import { StatisticsQueryDto } from '../dto/statistics-query.dto';
+import { OrderStatisticsDto } from '../dto/order-statistics.dto';
 
 
 @Injectable()
@@ -424,18 +426,6 @@ export class OrdersService {
 
         const { page, size, sortBy, sortDirection, status } = query;
 
-        const allowedSortFields = [
-            'id',
-            'status',
-            'createdAt',
-            'updatedAt',
-        ];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException(
-                'Campo de ordenamiento inválido.',
-            );
-        }
 
         const queryBuilder = this.dataSource.manager
             .createQueryBuilder(OrderEntity, 'order')
@@ -485,15 +475,7 @@ export class OrdersService {
             ),
         );
 
-        return {
-            content,
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(content, totalElements, { page, size, sortBy, sortDirection });
     }
 
     async cancelOrderByCustomer(customerId: number, orderId: number, userId: number): Promise<OrderResponseDto> {
@@ -1057,6 +1039,7 @@ export class OrdersService {
                     producerName: product.producer.businessName,
                     primaryImageFileId:
                         imageMap.get(product.id) ?? null,
+                    primaryImageUrl: imageUrl(imageMap.get(product.id) ?? null),
                     quantity: item.quantity,
                     unitPrice,
                     originalUnitPrice: product.price,
@@ -1203,18 +1186,6 @@ export class OrdersService {
 
         const { page, size, sortBy, sortDirection, status } = query;
 
-        const allowedSortFields = [
-            'id',
-            'status',
-            'createdAt',
-            'updatedAt',
-        ];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException(
-                'Campo de ordenamiento inválido.',
-            );
-        }
 
         if (status !== undefined) {
             queryBuilder.andWhere('order.status = :status', {
@@ -1246,15 +1217,7 @@ export class OrdersService {
             ),
         );
 
-        return {
-            content,
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(content, totalElements, { page, size, sortBy, sortDirection });
     }
 
     private async cancelOrder(order: OrderEntity, orderItems: OrderItemEntity[], manager: EntityManager): Promise<OrderResponseDto> {

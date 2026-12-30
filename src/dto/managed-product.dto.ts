@@ -20,6 +20,9 @@ export class ManagedProductDto extends ManagedProductSummaryDto {
     @ApiProperty({ type: [String] })
     imageFileIds: string[];
 
+    @ApiProperty({ type: [String] })
+    imageUrls: string[];
+
     @ApiProperty({ type: Object, nullable: true })
     details: Record<string, string | number | null> | null;
 

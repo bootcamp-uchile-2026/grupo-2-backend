@@ -5,7 +5,7 @@ import { IsInt, IsOptional, ValidateIf, Min, IsEnum, Max } from 'class-validator
 
 export class CheckoutPreviewDto {
 
-    @ApiProperty({
+    @ApiProperty({ maximum: 2147483647,
         description: 'Identificador de la dirección de despacho.',
         example: 11,
         minimum: 1})
@@ -23,7 +23,7 @@ export class CheckoutPreviewDto {
     @IsEnum(DeliveryMethod)
     deliveryMethod: DeliveryMethod = DeliveryMethod.HOME_DELIVERY;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maximum: 2147483647,
         description: 'Cantidad de puntos verdes que se desea utilizar.',
         example: 500,
         minimum: 0,

@@ -3,7 +3,7 @@ import { IsEmail, IsString, IsNotEmpty, IsOptional, MaxLength, ValidateIf } from
 
 export class UpdateCustomerDto {
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 255, format: 'email',
         example: 'cliente@correo.com',
     })
     @ValidateIf((object, value) => value !== undefined)
@@ -11,7 +11,7 @@ export class UpdateCustomerDto {
     @MaxLength(255)
     email?: string;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 100,
         example: 'Javiera',
     })
     @ValidateIf((object, value) => value !== undefined)
@@ -20,7 +20,7 @@ export class UpdateCustomerDto {
     @MaxLength(100)
     firstName?: string;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 100,
         example: 'Soto',
         type: String,
         nullable: true,
@@ -30,7 +30,7 @@ export class UpdateCustomerDto {
     @MaxLength(100)
     lastName?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 20,
         example: '+56912345678',
         type: String,
         nullable: true,

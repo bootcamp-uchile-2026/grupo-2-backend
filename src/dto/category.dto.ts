@@ -21,4 +21,7 @@ export class CategoryDto {
         nullable: true,
     })
     imageFileId: string | null;
+
+    @ApiProperty({ type: String, nullable: true })
+    imageUrl: string | null;
 }

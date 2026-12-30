@@ -8,7 +8,7 @@ import { ProductSpecializedDetailsDto }from './product-specialized-details.dto';
 
 export class UpdateProductDto {
 
-    @ApiPropertyOptional({ example: 9 })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  example: 9 })
     @ValidateIf((object, value) => value !== undefined)
     @IsInt()
     @Min(1)
@@ -16,7 +16,7 @@ export class UpdateProductDto {
     categoryId?: number;
 
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 200,
         example: 'Miel artesanal 500 g',
     })
     @ValidateIf((object, value) => value !== undefined)
@@ -33,21 +33,21 @@ export class UpdateProductDto {
     @IsNotEmpty()
     description?: string;
 
-    @ApiPropertyOptional({ example: 7490 })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  example: 7490 })
     @ValidateIf((object, value) => value !== undefined)
     @IsInt()
     @Min(1)
     @Max(2147483647)
     price?: number;
 
-    @ApiPropertyOptional({ example: 15 })
+    @ApiPropertyOptional({ minimum: 0, maximum: 2147483647,  example: 15 })
     @ValidateIf((object, value) => value !== undefined)
     @IsInt()
     @Min(0)
     @Max(2147483647)
     stock?: number;
 
-    @ApiPropertyOptional({ example: 3.2500 })
+    @ApiPropertyOptional({ minimum: 0, maximum: 999999.9999,  example: 3.2500 })
     @ValidateIf((object, value) => value !== undefined)
     @IsNumber({ maxDecimalPlaces: 4 })
     @Min(0)
@@ -59,7 +59,7 @@ export class UpdateProductDto {
     @IsEnum(ProductPublicationStatus)
     publicationStatus?: ProductPublicationStatus;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647, type: Number,
         example: 5990,
         nullable: true,
     })
@@ -69,7 +69,7 @@ export class UpdateProductDto {
     @Max(2147483647)
     offerPrice?: number | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ format: 'date-time', type: String,
         example: '2026-11-20T00:00:00-03:00',
         nullable: true,
     })
@@ -77,7 +77,7 @@ export class UpdateProductDto {
     @IsDateString({ strict: true })
     offerStartAt?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ format: 'date-time', type: String,
         example: '2026-11-30T23:59:00-03:00',
         nullable: true,
     })
@@ -85,7 +85,7 @@ export class UpdateProductDto {
     @IsDateString({ strict: true })
     offerEndAt?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ uniqueItems: true,
         type: [Number],
         example: [11, 12],
     })
@@ -97,7 +97,7 @@ export class UpdateProductDto {
     @Max(2147483647, { each: true })
     sustainabilityAttributeIds?: number[];
 
-    @ApiPropertyOptional({ type: [String], example: ['Yute', 'Madera reciclada'], maxItems: 30 })
+    @ApiPropertyOptional({ uniqueItems: true,  type: [String], example: ['Yute', 'Madera reciclada'], maxItems: 30 })
     @ValidateIf((object, value) => value !== undefined)
     @IsArray()
     @ArrayMaxSize(30)

@@ -1,3 +1,4 @@
+import { OrderPageDto } from '../dto/order-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
@@ -31,7 +32,7 @@ export class CustomerOrdersController {
         type: Number,
         example: 6,
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: OrderPageDto,
         description: 'Historial paginado de pedidos.',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -46,7 +47,7 @@ export class CustomerOrdersController {
     @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    findAll(@Param('customerId', ParseIdPipe) customerId: number, @Query() query: OrderQueryDto, @CurrentUser() user: { id: number; role: UserRole }) {
+    findAll(@Param('customerId', ParseIdPipe) customerId: number, @Query() query: OrderQueryDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<OrderPageDto> {
         return this.ordersService.findOrdersByCustomer(
             customerId,
             query,

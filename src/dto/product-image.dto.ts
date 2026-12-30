@@ -11,6 +11,9 @@ export class ProductImageDto {
     @ApiProperty({ format: 'uuid' })
     fileId: string;
 
+    @ApiProperty({ type: String })
+    imageUrl: string;
+
     @ApiProperty({ example: 1 })
     displayOrder: number;
 

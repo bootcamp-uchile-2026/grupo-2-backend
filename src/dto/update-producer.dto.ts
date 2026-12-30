@@ -3,32 +3,32 @@ import { IsEmail, IsString, IsNotEmpty, IsOptional, MaxLength, ValidateIf, IsUrl
 
 export class UpdateProducerDto {
 
-    @ApiPropertyOptional({ example: 'emprendedor@buenorigen.test' })
+    @ApiPropertyOptional({ maxLength: 255, format: 'email',  example: 'emprendedor@buenorigen.test' })
     @ValidateIf((object, value) => value !== undefined)
     @IsEmail()
     @MaxLength(255)
     email?: string;
 
-    @ApiPropertyOptional({ example: 'Felipe' })
+    @ApiPropertyOptional({ maxLength: 100,  example: 'Felipe' })
     @ValidateIf((object, value) => value !== undefined)
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
     firstName?: string;
 
-    @ApiPropertyOptional({ example: 'González', type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 100,  example: 'González', type: String, nullable: true })
     @IsOptional()
     @IsString()
     @MaxLength(100)
     lastName?: string | null;
 
-    @ApiPropertyOptional({ example: '+56912345678', type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 20,  example: '+56912345678', type: String, nullable: true })
     @IsOptional()
     @IsString()
     @MaxLength(20)
     phone?: string | null;
 
-    @ApiPropertyOptional({ example: 'EcoNatural' })
+    @ApiPropertyOptional({ maxLength: 150,  example: 'EcoNatural' })
     @ValidateIf((object, value) => value !== undefined)
     @IsString()
     @IsNotEmpty()
@@ -40,38 +40,38 @@ export class UpdateProducerDto {
     @IsString()
     description?: string | null;
 
-    @ApiPropertyOptional({ example: 'Valparaíso, Chile', type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 150,  example: 'Valparaíso, Chile', type: String, nullable: true })
     @IsOptional()
     @IsString()
     @MaxLength(150)
     location?: string | null;
 
-    @ApiPropertyOptional({ example: 'https://ejemplo.cl', type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 500,  example: 'https://ejemplo.cl', type: String, nullable: true })
     @IsOptional()
     @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
     @MaxLength(500)
     websiteUrl?: string | null;
 
-    @ApiPropertyOptional({ example: 3, type: Number, nullable: true })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  example: 3, type: Number, nullable: true })
     @IsOptional()
     @IsInt()
     @Min(1)
     @Max(2147483647)
     categoryId?: number | null;
 
-    @ApiPropertyOptional({ example: 'https://www.instagram.com/huertaviva/', type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 500,  example: 'https://www.instagram.com/huertaviva/', type: String, nullable: true })
     @IsOptional()
     @IsUrl({ protocols: ['https'], require_protocol: true })
     @MaxLength(500)
     instagramUrl?: string | null;
 
-    @ApiPropertyOptional({ example: 'https://www.facebook.com/huertaviva/', type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 500,  example: 'https://www.facebook.com/huertaviva/', type: String, nullable: true })
     @IsOptional()
     @IsUrl({ protocols: ['https'], require_protocol: true })
     @MaxLength(500)
     facebookUrl?: string | null;
 
-    @ApiPropertyOptional({ type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 500,  type: String, nullable: true })
     @IsOptional()
     @IsUrl({ protocols: ['https'], require_protocol: true })
     @MaxLength(500)
@@ -83,7 +83,7 @@ export class UpdateProducerDto {
     @MaxLength(5000)
     videoDescription?: string | null;
 
-    @ApiPropertyOptional({ type: [Number], example: [6, 11], maxItems: 30 })
+    @ApiPropertyOptional({ uniqueItems: true,  type: [Number], example: [6, 11], maxItems: 30 })
     @ValidateIf((object, value) => value !== undefined)
     @IsArray()
     @ArrayUnique()
