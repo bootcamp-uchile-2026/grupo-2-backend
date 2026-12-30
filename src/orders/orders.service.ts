@@ -25,7 +25,7 @@ import { OrderResponseDto } from 'src/dto/order-response.dto';
 import { CustomerEntity } from 'src/models/customer.entity';
 import { CustomerNotFoundError } from 'src/common/errors/customer-not-found.error';
 import { CheckoutTotalChangedError } from 'src/common/errors/checkout-total-changed.error';
-import { OrderEntity, OrderStatus, PaymentStatus } from 'src/models/order.entity';
+import { OrderEntity, OrderStatus, PaymentStatus, DeliveryMethod } from 'src/models/order.entity';
 import { OrderItemEntity } from 'src/models/order-item.entity';
 import { GreenPointMovementEntity, GreenPointMovementType } from 'src/models/green-point-movement.entity';
 import { OrderMapper } from './order.mapper';
@@ -112,6 +112,7 @@ export class OrdersService {
             items,
             dto.greenPointsToRedeem ?? 0,
             manager,
+            dto.deliveryMethod ?? DeliveryMethod.HOME_DELIVERY,
         );
     }
 
@@ -137,7 +138,7 @@ export class OrdersService {
             );
             const updatedCartItems = await this.findCartItems(cart.id, manager);
 
-            const checkout = await this.calculateCheckout(customerId, address.id, updatedCartItems, dto.greenPointsToRedeem ?? 0, manager);
+            const checkout = await this.calculateCheckout(customerId, address.id, updatedCartItems, dto.greenPointsToRedeem ?? 0, manager, dto.deliveryMethod ?? DeliveryMethod.HOME_DELIVERY);
 
             if (checkout.total !== dto.expectedTotal) {
                 throw new CheckoutTotalChangedError();
@@ -150,6 +151,7 @@ export class OrdersService {
                 addressId: address.id,
                 status: OrderStatus.CONFIRMED,
                 paymentMethod: dto.paymentMethod,
+                deliveryMethod: checkout.deliveryMethod,
                 paymentStatus: PaymentStatus.PAID,
                 shippingCost: checkout.shippingCost,
                 shippingRecipientName: address.recipientName,
@@ -205,6 +207,7 @@ export class OrdersService {
                             : null,
                     quantity: item.quantity,
                     unitPrice: item.unitPrice,
+                    originalUnitPrice: item.originalUnitPrice,
                     unitCo2Avoided: product.co2Avoided,
                     unitGreenPoints: item.unitGreenPoints,
                     greenPointDiscount: item.greenPointDiscount,
@@ -982,7 +985,7 @@ export class OrdersService {
         return items;
     }
 
-    private async calculateCheckout(customerId: number, addressId: number, items: CartItemEntity[], greenPointsToRedeem: number, manager: EntityManager): Promise<CheckoutPreviewResponseDto> {
+    private async calculateCheckout(customerId: number, addressId: number, items: CartItemEntity[], greenPointsToRedeem: number, manager: EntityManager, deliveryMethod: DeliveryMethod): Promise<CheckoutPreviewResponseDto> {
 
         const now = new Date();
 
@@ -1031,6 +1034,7 @@ export class OrdersService {
                         imageMap.get(product.id) ?? null,
                     quantity: item.quantity,
                     unitPrice,
+                    originalUnitPrice: product.price,
                     subtotal,
                     greenPointDiscount: 0,
                     total: subtotal,
@@ -1045,6 +1049,10 @@ export class OrdersService {
             });
 
         const subtotal = responseItems.reduce((total, item) => total + item.subtotal, 0);
+
+        const originalSubtotal = responseItems.reduce((total, item) => total + item.originalUnitPrice * item.quantity, 0);
+
+        const productDiscount = originalSubtotal - subtotal;
 
         const availableGreenPoints = await this.customersService.getGreenPointsBalance(customerId, manager);
 
@@ -1084,10 +1092,13 @@ export class OrdersService {
         return {
             customerId,
             addressId,
+            deliveryMethod,
             items: responseItems,
             totalProducts: new Set(responseItems.map(item => item.productId)).size,
             totalItems,
             subtotal,
+            originalSubtotal,
+            productDiscount,
             shippingCost: this.shippingCost,
             availableGreenPoints,
             maxGreenPointsToRedeem,

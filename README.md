@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 20 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 22 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -274,6 +274,17 @@ erDiagram
         int quantity
     }
 
+    orders {
+        int id PK
+        int customer_id FK
+        int address_id FK
+        enum status
+        enum payment_method
+        enum payment_status
+        enum delivery_method
+        int shipping_cost
+    }
+
     order_items {
         int id PK
         int order_id FK
@@ -282,6 +293,11 @@ erDiagram
         varchar product_size
         varchar product_color
         int quantity
+        int original_unit_price
+        int unit_price
+        int green_point_discount
+        boolean is_prepared
+        timestamptz prepared_at
     }
 
     product_materials {
@@ -1156,3 +1172,59 @@ La migración AddStockNotifications1798605115470 incorpora claves foráneas, una
 - Envío de correos mediante Mailpit.
 - Recuperación automática ante interrupciones del servidor SMTP.
 - Compilación, arranque de NestJS y documentación Swagger/OpenAPI.
+
+## Métodos de pago y confirmación del checkout
+
+El checkout admite exclusivamente los métodos de pago simulados
+`WEBPAY` y `PAYPAL`, sin integración con pasarelas externas.
+
+### Reglas de negocio
+
+- La modalidad de entrega es `HOME_DELIVERY`.
+- La dirección de despacho es obligatoria.
+- El costo de despacho es de $2.990.
+- Los Puntos Verdes permiten descontar hasta el 20% del subtotal
+  después de ofertas, sujeto al saldo disponible.
+- Los Puntos Verdes no constituyen un método de pago independiente.
+- El pedido puede contener productos de diferentes productores.
+- La confirmación registra un identificador único del pedido.
+
+### Desglose de precios
+
+| Atributo | Descripción |
+|---|---|
+| `originalUnitPrice` | Precio unitario anterior a las ofertas. |
+| `unitPrice` | Precio unitario efectivo de compra. |
+| `originalSubtotal` | Subtotal anterior a las ofertas. |
+| `productDiscount` | Descuento comercial por ofertas. |
+| `subtotal` | Subtotal después de ofertas. |
+| `greenPointsRedeemed` | Descuento por canje de Puntos Verdes. |
+| `shippingCost` | Costo de despacho. |
+| `total` | Importe definitivo de la compra. |
+
+Los precios se almacenan al confirmar el pedido, conservando
+su información histórica ante modificaciones del catálogo.
+
+### Operaciones
+
+- `GET /customers/:customerId/checkout/preview`
+- `POST /customers/:customerId/checkout`
+
+La confirmación valida nuevamente los importes y registra la
+compra mediante una transacción.
+
+### Migraciones
+
+- `UpdatePaymentMethods`: establece los métodos de pago definitivos.
+- `AddCheckoutDetails`: incorpora modalidad de entrega y precio original.
+
+La transformación de los métodos antiguos corresponde a datos
+ficticios de desarrollo. Su reversión está restringida mientras
+existan pedidos. Las migraciones y datos iniciales serán consolidados
+conforme al modelo definitivo.
+
+### Validaciones
+
+Se verificaron ambos métodos de pago, el desglose de descuentos,
+el canje parcial de Puntos Verdes, las solicitudes inválidas,
+la persistencia de pedidos y los contratos Swagger.

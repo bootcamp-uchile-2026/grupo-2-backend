@@ -1,6 +1,7 @@
+import { DeliveryMethod } from '../models/order.entity';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Min } from 'class-validator';
+import { IsInt, IsOptional, ValidateIf, Min, IsEnum } from 'class-validator';
 
 export class CheckoutPreviewDto {
 
@@ -12,6 +13,14 @@ export class CheckoutPreviewDto {
     @IsInt()
     @Min(1)
     addressId: number;
+
+    @ApiPropertyOptional({
+        enum: DeliveryMethod,
+        default: DeliveryMethod.HOME_DELIVERY,
+    })
+    @ValidateIf((_, value) => value !== undefined)
+    @IsEnum(DeliveryMethod)
+    deliveryMethod: DeliveryMethod = DeliveryMethod.HOME_DELIVERY;
 
     @ApiPropertyOptional({
         description: 'Cantidad de puntos verdes que se desea utilizar.',

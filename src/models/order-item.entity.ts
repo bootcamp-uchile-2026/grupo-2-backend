@@ -10,6 +10,7 @@ import { ProductEntity } from './product.entity';
     '"quantity" >= 1 AND "quantity" <= 3',
 )
 @Check('order_items_unit_price_check', '"unit_price" > 0')
+@Check('chk_order_items_original_price', '"original_unit_price" >= "unit_price"')
 @Check('order_items_unit_co2_avoided_check', '"unit_co2_avoided" >= 0')
 @Check('order_items_unit_green_points_check', '"unit_green_points" >= 0')
 @Check(
@@ -72,6 +73,12 @@ export class OrderItemEntity {
         type: 'integer',
     })
     unitPrice: number;
+
+    @Column({
+        name: 'original_unit_price',
+        type: 'integer',
+    })
+    originalUnitPrice: number;
 
     @Column({
         name: 'unit_co2_avoided',
