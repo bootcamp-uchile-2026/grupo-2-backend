@@ -22,6 +22,12 @@ services:
     image: sebackend/ecotienda-backend:v3.0.1
     container_name: ecotienda-api
     restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
     env_file:
       - .env
     environment:
@@ -35,7 +41,7 @@ services:
       - /home/bootcamp/storage/ecotienda:/app/ARCHIVOS
       - /home/bootcamp/storage/ecotienda-logs:/app/logs
     ports:
-      - "3004:3000"
+      - "127.0.0.1:3004:3000"
     depends_on:
       db-postgres:
         condition: service_healthy
