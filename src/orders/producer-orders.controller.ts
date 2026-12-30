@@ -1,5 +1,5 @@
-import {Controller, Get,Patch, Param,ParseIntPipe, Query,UseGuards} from '@nestjs/common';
-import { ApiTags,ApiBearerAuth, ApiCookieAuth,ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse,ApiConflictResponse,ApiParam, ApiNotFoundResponse} from '@nestjs/swagger';
+import {Controller, Get, Param,ParseIntPipe, Query,UseGuards} from '@nestjs/common';
+import { ApiTags,ApiBearerAuth, ApiCookieAuth,ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse,ApiParam, ApiNotFoundResponse} from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
@@ -79,58 +79,5 @@ export class ProducerOrdersController {
     })
     findOne(@Param('producerId', ParseIntPipe) producerId: number, @Param('orderId', ParseIntPipe) orderId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerOrderDetailDto> {
         return this.ordersService.findOrderByProducer( producerId,orderId,user.id);
-    }
-
-    @Patch(':orderId/items/:itemId/prepare')
-    @ApiOperation({
-        summary: 'Marcar un ítem del pedido como preparado.',
-        description:
-            'El productor solo puede preparar sus propios productos.',
-    })
-    @ApiParam({
-        name: 'producerId',
-        type: Number,
-        example: 12,
-    })
-    @ApiParam({
-        name: 'orderId',
-        type: Number,
-        example: 21,
-    })
-    @ApiParam({
-        name: 'itemId',
-        type: Number,
-        example: 41,
-    })
-    @ApiOkResponse({
-        type: ProducerOrderDetailDto,
-    })
-    @ApiBadRequestResponse({
-        description: 'Identificador inválido.',
-    })
-    @ApiUnauthorizedResponse({
-        description: 'Autenticación requerida.',
-    })
-    @ApiForbiddenResponse({
-        description: 'Usuario no autorizado.',
-    })
-    @ApiNotFoundResponse({
-        description: 'Productor, pedido o ítem no encontrado.',
-    })
-    @ApiConflictResponse({
-        description: 'El estado del pedido no permite preparar sus productos.',
-    })
-    prepareItem(
-        @Param('producerId', ParseIntPipe) producerId: number,
-        @Param('orderId', ParseIntPipe) orderId: number,
-        @Param('itemId', ParseIntPipe) itemId: number,
-        @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerOrderDetailDto> {
-
-        return this.ordersService.prepareOrderItem(
-            producerId,
-            orderId,
-            itemId,
-            user.id,
-        );
     }
 }

@@ -1,4 +1,5 @@
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
+import { OrderStatusHistoryEntity } from '../models/order-status-history.entity';
 import { ProductVariantEntity } from '../models/product-variant.entity';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
@@ -22,6 +23,7 @@ import { InsufficientStockError } from '../common/errors/insufficient-stock.erro
 import { InsufficientGreenPointsError } from '../common/errors/insufficient-green-points.error';
 import { CreateOrderDto } from 'src/dto/create-order.dto';
 import { OrderResponseDto } from 'src/dto/order-response.dto';
+import { AdminOrderResponseDto } from 'src/dto/admin-order-response.dto';
 import { CustomerEntity } from 'src/models/customer.entity';
 import { CustomerNotFoundError } from 'src/common/errors/customer-not-found.error';
 import { CheckoutTotalChangedError } from 'src/common/errors/checkout-total-changed.error';
@@ -33,7 +35,6 @@ import { OrderQueryDto } from 'src/dto/order-query.dto';
 import { OrderNotFoundError } from 'src/common/errors/order-not-found.error';
 import { ProducersService } from 'src/producers/producers.service';
 import { ProducerOrderDetailDto } from 'src/dto/producer-order-detail.dto';
-import { OrderItemNotFoundError } from 'src/common/errors/order-item-not-found.error';
 import { InvalidOrderStatusError } from 'src/common/errors/invalid-order-status.error';
 import { UpdateOrderStatusDto } from 'src/dto/update-order-status.dto';
 import { StatisticsQueryDto } from 'src/dto/statistics-query.dto';
@@ -54,6 +55,55 @@ export class OrdersService {
         private readonly cartsService: CartsService,
         private readonly dataSource: DataSource,
         private readonly producersService: ProducersService,) { }
+
+    private async buildAdminResponse(order: OrderEntity, orderItems: OrderItemEntity[], manager: EntityManager = this.dataSource.manager): Promise<AdminOrderResponseDto> {
+
+        const customer = await manager.findOne(CustomerEntity, {
+            where: { id: order.customerId },
+            relations: { user: true },
+        });
+
+        if (!customer) {
+            throw new CustomerNotFoundError();
+        }
+
+        const history = await manager.find(OrderStatusHistoryEntity, {
+            where: { orderId: order.id },
+            relations: { changedByUser: true },
+            order: { id: 'ASC' },
+        });
+
+        return {
+            ...OrderMapper.toResponseDto(order, orderItems, history),
+            customerName: [customer.user.firstName, customer.user.lastName].filter(Boolean).join(' '),
+            statusHistory: history.map(entry => ({
+                previousStatus: entry.previousStatus,
+                status: entry.newStatus,
+                createdAt: entry.createdAt,
+                changedByUserId: entry.changedByUserId,
+                changedByName: [entry.changedByUser.firstName, entry.changedByUser.lastName].filter(Boolean).join(' '),
+            })),
+        };
+    }
+
+    private async findStatusHistory(orderId: number, manager: EntityManager = this.dataSource.manager): Promise<OrderStatusHistoryEntity[]> {
+
+        return manager.find(OrderStatusHistoryEntity, {
+            where: { orderId },
+            order: { id: 'ASC' },
+        });
+    }
+
+    private async registerStatusHistory(order: OrderEntity, previousStatus: OrderStatus | null, userId: number, manager: EntityManager): Promise<void> {
+
+        await manager.save(OrderStatusHistoryEntity, {
+            orderId: order.id,
+            previousStatus,
+            newStatus: order.status,
+            changedByUserId: userId,
+            createdAt: order.updatedAt,
+        });
+    }
 
     private async lockCustomer(customerId: number, manager: EntityManager): Promise<void> {
 
@@ -146,6 +196,15 @@ export class OrdersService {
 
             const now = new Date();
 
+            const customer = await manager.findOne(CustomerEntity, {
+                where: { id: customerId },
+                relations: { user: true },
+            });
+
+            if (!customer) {
+                throw new CustomerNotFoundError();
+            }
+
             const order = await manager.save(OrderEntity, {
                 customerId,
                 addressId: address.id,
@@ -155,6 +214,7 @@ export class OrdersService {
                 paymentStatus: PaymentStatus.PAID,
                 shippingCost: checkout.shippingCost,
                 shippingRecipientName: address.recipientName,
+                customerEmail: customer.user.email,
                 shippingRecipientPhone: address.recipientPhone,
                 shippingStreet: address.street,
                 shippingStreetNumber: address.streetNumber,
@@ -169,6 +229,8 @@ export class OrdersService {
                 deliveredAt: null,
                 cancelledAt: null,
             });
+
+            await this.registerStatusHistory(order, null, userId, manager);
 
             const orderItems: OrderItemEntity[] = [];
 
@@ -199,6 +261,9 @@ export class OrdersService {
                     productVariantId: variant.id,
                     productName: product.name,
                     productDescription: product.description,
+                    primaryImageFileId: item.primaryImageFileId,
+                    productCategoryName: product.category?.name ?? null,
+                    productDetails: details ?? null,
                     productSize: variant.size,
                     productColor: variant.color,
                     productMaterial:
@@ -211,8 +276,6 @@ export class OrdersService {
                     unitCo2Avoided: product.co2Avoided,
                     unitGreenPoints: item.unitGreenPoints,
                     greenPointDiscount: item.greenPointDiscount,
-                    isPrepared: false,
-                    preparedAt: null,
                 });
 
                 orderItems.push(orderItem);
@@ -252,7 +315,9 @@ export class OrdersService {
             await manager.update(CartEntity, cart.id, {
                 updatedAt: now,
             });
-            return OrderMapper.toResponseDto(order, orderItems);
+            const history = await this.findStatusHistory(order.id, manager);
+
+            return OrderMapper.toResponseDto(order, orderItems, history);
         });
     }
 
@@ -296,7 +361,9 @@ export class OrdersService {
             order.id,
         ]);
 
-        return OrderMapper.toResponseDto(order, orderItems);
+        const history = await this.findStatusHistory(order.id);
+
+        return OrderMapper.toResponseDto(order, orderItems, history);
     }
 
     async findAllOrders(query: OrderQueryDto) {
@@ -307,7 +374,7 @@ export class OrdersService {
         return this.paginateOrders(queryBuilder, query);
     }
 
-    async findOrderByAdmin(orderId: number): Promise<OrderResponseDto> {
+    async findOrderByAdmin(orderId: number): Promise<AdminOrderResponseDto> {
 
         if (!Number.isInteger(orderId) || orderId <= 0) {
             throw new BadRequestException(
@@ -332,10 +399,7 @@ export class OrdersService {
             order.id,
         ]);
 
-        return OrderMapper.toResponseDto(
-            order,
-            orderItems,
-        );
+        return this.buildAdminResponse(order, orderItems);
     }
     async findOrdersByProducer(producerId: number, query: OrderQueryDto, userId: number) {
         await this.producersService.validateOwnership(producerId, userId);
@@ -461,11 +525,21 @@ export class OrdersService {
                 manager,
             );
 
-            return this.cancelOrder(
-                order,
-                orderItems,
-                manager,
-            );
+            const previousStatus = order.status;
+
+            const response = await this.cancelOrder(order, orderItems, manager);
+
+            await this.registerStatusHistory(order, previousStatus, userId, manager);
+
+            const history = await this.findStatusHistory(order.id, manager);
+
+            response.statusHistory = history.map(entry => ({
+                previousStatus: entry.previousStatus,
+                status: entry.newStatus,
+                createdAt: entry.createdAt,
+            }));
+
+            return response;
         });
 
         void this.stockNotificationDeliveryService.processPending(
@@ -475,7 +549,7 @@ export class OrdersService {
         return result;
     }
 
-    async updateOrderStatus(orderId: number, dto: UpdateOrderStatusDto): Promise<OrderResponseDto> {
+    async updateOrderStatus(orderId: number, dto: UpdateOrderStatusDto, userId: number): Promise<AdminOrderResponseDto> {
 
         if (!Number.isInteger(orderId) || orderId <= 0) {
             throw new BadRequestException(
@@ -518,38 +592,39 @@ export class OrdersService {
                 manager,
             );
 
+            const previousStatus = order.status;
+
+            if (dto.status !== OrderStatus.SHIPPED &&
+                (dto.shippingCarrier !== undefined || dto.trackingNumber !== undefined)) {
+                throw new BadRequestException('Los datos de despacho solo pueden registrarse al despachar el pedido.');
+            }
+
             switch (dto.status) {
 
-                case OrderStatus.SHIPPED:
+                case OrderStatus.PREPARING:
+                case OrderStatus.READY_TO_SHIP:
+                    await this.prepareOrder(order, orderItems, dto.status, manager);
+                    break;
 
-                    return this.shipOrder(
-                        order,
-                        orderItems,
-                        manager,
-                    );
+                case OrderStatus.SHIPPED:
+                    await this.shipOrder(order, orderItems, dto, manager);
+                    break;
 
                 case OrderStatus.DELIVERED:
-
-                    return this.deliverOrder(
-                        order,
-                        orderItems,
-                        manager,
-                    );
+                    await this.deliverOrder(order, orderItems, manager);
+                    break;
 
                 case OrderStatus.CANCELLED:
-
-                    return this.cancelOrder(
-                        order,
-                        orderItems,
-                        manager,
-                    );
+                    await this.cancelOrder(order, orderItems, manager);
+                    break;
 
                 default:
-
-                    throw new InvalidOrderStatusError(
-                        'La transición solicitada no está permitida.',
-                    );
+                    throw new InvalidOrderStatusError('La transición solicitada no está permitida.');
             }
+
+            await this.registerStatusHistory(order, previousStatus, userId, manager);
+
+            return this.buildAdminResponse(order, orderItems, manager);
         });
 
         if (dto.status === OrderStatus.CANCELLED) {
@@ -569,16 +644,16 @@ export class OrdersService {
             COUNT(*) AS "totalOrders",
 
             COUNT(*) FILTER (
-                WHERE status = 'PENDING'
-            ) AS "pendingOrders",
-
-            COUNT(*) FILTER (
                 WHERE status = 'CONFIRMED'
             ) AS "confirmedOrders",
 
             COUNT(*) FILTER (
                 WHERE status = 'PREPARING'
             ) AS "preparingOrders",
+
+            COUNT(*) FILTER (
+                WHERE status = 'READY_TO_SHIP'
+            ) AS "readyToShipOrders",
 
             COUNT(*) FILTER (
                 WHERE status = 'SHIPPED'
@@ -653,14 +728,14 @@ export class OrdersService {
             totalOrders:
                 Number(orders[0].totalOrders),
 
-            pendingOrders:
-                Number(orders[0].pendingOrders),
-
             confirmedOrders:
                 Number(orders[0].confirmedOrders),
 
             preparingOrders:
                 Number(orders[0].preparingOrders),
+
+            readyToShipOrders:
+                Number(orders[0].readyToShipOrders),
 
             shippedOrders:
                 Number(orders[0].shippedOrders),
@@ -682,44 +757,61 @@ export class OrdersService {
         };
     }
 
-    private async shipOrder(order: OrderEntity, orderItems: OrderItemEntity[], manager: EntityManager): Promise<OrderResponseDto> {
+    private async prepareOrder(order: OrderEntity, orderItems: OrderItemEntity[], targetStatus: OrderStatus, manager: EntityManager): Promise<OrderResponseDto> {
 
-        if (order.status !== OrderStatus.PREPARING) {
-            throw new InvalidOrderStatusError(
-                'Solo se pueden despachar pedidos en preparación.',
-            );
+        const requiredStatus = targetStatus === OrderStatus.PREPARING
+            ? OrderStatus.CONFIRMED
+            : OrderStatus.PREPARING;
+
+        if (order.status !== requiredStatus) {
+            throw new InvalidOrderStatusError('La transicion de preparacion solicitada no esta permitida.');
         }
 
         if (order.paymentStatus !== PaymentStatus.PAID) {
-            throw new InvalidOrderStatusError(
-                'El pedido debe estar pagado para ser despachado.',
-            );
+            throw new InvalidOrderStatusError('El pedido debe estar pagado.');
         }
 
         if (orderItems.length === 0) {
-            throw new InvalidOrderStatusError(
-                'El pedido no contiene productos.',
-            );
+            throw new InvalidOrderStatusError('El pedido no contiene productos.');
         }
 
-        if (orderItems.some(item => !item.isPrepared)) {
-            throw new InvalidOrderStatusError(
-                'Todos los productos deben estar preparados antes del despacho.',
-            );
+        order.status = targetStatus;
+        order.updatedAt = new Date();
+
+        await manager.save(OrderEntity, order);
+
+        return OrderMapper.toResponseDto(order, orderItems);
+    }
+
+    private async shipOrder(order: OrderEntity, orderItems: OrderItemEntity[], dto: UpdateOrderStatusDto, manager: EntityManager): Promise<OrderResponseDto> {
+
+        if (order.status !== OrderStatus.READY_TO_SHIP) {
+            throw new InvalidOrderStatusError('Solo se pueden despachar pedidos listos para despacho.');
+        }
+
+        if (order.paymentStatus !== PaymentStatus.PAID) {
+            throw new InvalidOrderStatusError('El pedido debe estar pagado para ser despachado.');
+        }
+
+        if (orderItems.length === 0) {
+            throw new InvalidOrderStatusError('El pedido no contiene productos.');
+        }
+
+        if (!dto.shippingCarrier?.trim() || !dto.trackingNumber?.trim()) {
+            throw new BadRequestException('El transportista y el numero de seguimiento son obligatorios.');
         }
 
         const now = new Date();
 
         order.status = OrderStatus.SHIPPED;
+        order.shippingCarrier = dto.shippingCarrier.trim();
+        order.trackingNumber = dto.trackingNumber.trim();
         order.shippedAt = now;
         order.updatedAt = now;
 
         await manager.save(OrderEntity, order);
 
-        return OrderMapper.toResponseDto(
-            order,
-            orderItems,
-        );
+        return OrderMapper.toResponseDto(order, orderItems);
     }
 
     private async deliverOrder(order: OrderEntity, orderItems: OrderItemEntity[], manager: EntityManager): Promise<OrderResponseDto> {
@@ -766,91 +858,6 @@ export class OrdersService {
         }
         return response;
     }
-    async prepareOrderItem(producerId: number, orderId: number, itemId: number, userId: number): Promise<ProducerOrderDetailDto> {
-
-        if (!Number.isInteger(orderId) || orderId <= 0 ||
-            !Number.isInteger(itemId) || itemId <= 0) {
-
-            throw new BadRequestException(
-                'Los identificadores deben ser números enteros positivos.',
-            );
-        }
-
-        return this.dataSource.transaction(async manager => {
-
-            await this.producersService.validateOwnership(producerId, userId, manager);
-
-            const order = await manager.findOne(OrderEntity, {
-                where: {
-                    id: orderId,
-                },
-                lock: {
-                    mode: 'pessimistic_write',
-                },
-            });
-
-            if (!order) {
-                throw new OrderNotFoundError();
-            }
-
-            const orderItems = await this.findItemsByProducer(
-                producerId,
-                [orderId],
-                manager,
-            );
-
-            if (orderItems.length === 0) {
-                throw new OrderNotFoundError();
-            }
-
-            const item = orderItems.find(
-                item => item.id === itemId,
-            );
-
-            if (!item) {
-                throw new OrderItemNotFoundError();
-            }
-
-            const allowedStatuses = [
-                OrderStatus.CONFIRMED,
-                OrderStatus.PREPARING,
-            ];
-
-            if (!allowedStatuses.includes(order.status)) {
-                throw new InvalidOrderStatusError(
-                    'El estado actual del pedido no permite preparar sus productos.',
-                );
-            }
-
-            if (item.isPrepared) {
-                return OrderMapper.toProducerDetailDto(
-                    order,
-                    orderItems,
-                );
-            }
-
-            const now = new Date();
-
-            item.isPrepared = true;
-            item.preparedAt = now;
-
-            await manager.save(OrderItemEntity, item);
-
-            if (order.status === OrderStatus.CONFIRMED) {
-                order.status = OrderStatus.PREPARING;
-            }
-
-            order.updatedAt = now;
-
-            await manager.save(OrderEntity, order);
-
-            return OrderMapper.toProducerDetailDto(
-                order,
-                orderItems,
-            );
-        });
-    }
-
     async findOrderByProducer(producerId: number, orderId: number, userId: number): Promise<ProducerOrderDetailDto> {
 
         await this.producersService.validateOwnership(producerId, userId);
@@ -1234,9 +1241,9 @@ export class OrdersService {
     private async cancelOrder(order: OrderEntity, orderItems: OrderItemEntity[], manager: EntityManager): Promise<OrderResponseDto> {
 
         const allowedStatuses = [
-            OrderStatus.PENDING,
             OrderStatus.CONFIRMED,
             OrderStatus.PREPARING,
+            OrderStatus.READY_TO_SHIP,
         ];
 
         if (!allowedStatuses.includes(order.status)) {
@@ -1248,7 +1255,8 @@ export class OrdersService {
         const now = new Date();
 
         if (order.status === OrderStatus.CONFIRMED ||
-            order.status === OrderStatus.PREPARING) {
+            order.status === OrderStatus.PREPARING ||
+            order.status === OrderStatus.READY_TO_SHIP) {
 
             await this.lockProducts(
                 orderItems.map(item => item.productId),

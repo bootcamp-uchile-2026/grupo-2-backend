@@ -3,9 +3,9 @@ import { CustomerEntity } from './customer.entity';
 import { AddressEntity } from './address.entity';
 
 export enum OrderStatus {
-    PENDING = 'PENDING',
     CONFIRMED = 'CONFIRMED',
     PREPARING = 'PREPARING',
+    READY_TO_SHIP = 'READY_TO_SHIP',
     SHIPPED = 'SHIPPED',
     DELIVERED = 'DELIVERED',
     CANCELLED = 'CANCELLED',
@@ -29,6 +29,15 @@ export enum PaymentStatus {
 }
 
 @Entity({ name: 'orders' })
+@Check('chk_orders_shipping_details', `(
+    (shipping_carrier IS NULL AND tracking_number IS NULL)
+    OR (
+        shipping_carrier IS NOT NULL
+        AND tracking_number IS NOT NULL
+        AND length(btrim(shipping_carrier)) > 0
+        AND length(btrim(tracking_number)) > 0
+    )
+)`)
 @Check('orders_shipping_cost_check', '"shipping_cost" >= 0')
 export class OrderEntity {
 
@@ -45,7 +54,6 @@ export class OrderEntity {
         type: 'enum',
         enum: OrderStatus,
         enumName: 'order_status',
-        default: OrderStatus.PENDING,
     })
     status: OrderStatus;
 
@@ -82,11 +90,20 @@ export class OrderEntity {
     })
     shippingCost: number;
 
+    @Column({ name: 'shipping_carrier', type: 'varchar', length: 100, nullable: true })
+    shippingCarrier: string | null;
+
+    @Column({ name: 'tracking_number', type: 'varchar', length: 100, nullable: true })
+    trackingNumber: string | null;
+
     @Column({
         name: 'shipping_recipient_name',
         length: 150,
     })
     shippingRecipientName: string;
+
+    @Column({ name: 'customer_email', type: 'varchar', length: 255, nullable: true })
+    customerEmail: string | null;
 
     @Column({
         name: 'shipping_recipient_phone',

@@ -4,9 +4,10 @@ import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UserRole } from '../models/user.entity';
 import { OrderQueryDto } from '../dto/order-query.dto';
-import { OrderResponseDto } from '../dto/order-response.dto';
+import { AdminOrderResponseDto } from '../dto/admin-order-response.dto';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
 import { StatisticsQueryDto } from 'src/dto/statistics-query.dto';
 import { OrderStatisticsDto } from 'src/dto/order-statistics.dto';
@@ -72,7 +73,7 @@ export class AdminOrdersController {
         example: 21,
     })
     @ApiOkResponse({
-        type: OrderResponseDto,
+        type: AdminOrderResponseDto,
     })
     @ApiBadRequestResponse({
         description: 'Identificador inválido.',
@@ -86,7 +87,7 @@ export class AdminOrdersController {
     @ApiNotFoundResponse({
         description: 'Pedido no encontrado.',
     })
-    findOne(@Param('orderId', ParseIntPipe) orderId: number): Promise<OrderResponseDto> {
+    findOne(@Param('orderId', ParseIntPipe) orderId: number): Promise<AdminOrderResponseDto> {
         return this.ordersService.findOrderByAdmin(orderId);
     }
 
@@ -102,7 +103,7 @@ export class AdminOrdersController {
         example: 21,
     })
     @ApiOkResponse({
-        type: OrderResponseDto,
+        type: AdminOrderResponseDto,
     })
     @ApiBadRequestResponse({
         description: 'Identificador o estado inválido.',
@@ -119,7 +120,7 @@ export class AdminOrdersController {
     @ApiConflictResponse({
         description: 'Transición de estado no permitida.',
     })
-    updateStatus(@Param('orderId', ParseIntPipe) orderId: number, @Body() dto: UpdateOrderStatusDto): Promise<OrderResponseDto> {
-        return this.ordersService.updateOrderStatus(orderId, dto);
+    updateStatus(@Param('orderId', ParseIntPipe) orderId: number, @Body() dto: UpdateOrderStatusDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<AdminOrderResponseDto> {
+        return this.ordersService.updateOrderStatus(orderId, dto, user.id);
     }
 }

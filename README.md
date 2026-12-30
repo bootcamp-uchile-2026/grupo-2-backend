@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 22 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 23 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -196,7 +196,7 @@ La ejecución sobre una base de datos existente debe considerar la conservación
 
 El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
 
-Las migraciones estructurales actuales contemplan **33 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
+Las migraciones estructurales actuales contemplan **34 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
 
 El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
 
@@ -283,6 +283,9 @@ erDiagram
         enum payment_status
         enum delivery_method
         int shipping_cost
+        varchar customer_email
+        varchar shipping_carrier
+        varchar tracking_number
     }
 
     order_items {
@@ -296,8 +299,18 @@ erDiagram
         int original_unit_price
         int unit_price
         int green_point_discount
-        boolean is_prepared
-        timestamptz prepared_at
+        varchar product_category_name
+        jsonb product_details
+        uuid primary_image_file_id FK
+    }
+
+    order_status_history {
+        int id PK
+        int order_id FK
+        enum previous_status
+        enum new_status
+        int changed_by_user_id FK
+        timestamptz created_at
     }
 
     product_materials {
@@ -338,6 +351,9 @@ erDiagram
 
     addresses ||--o{ orders : utilizada
     orders ||--o{ order_items : contiene
+    orders ||--o{ order_status_history : registra
+    users ||--o{ order_status_history : modifica
+    files o|--o{ order_items : imagen_historica
     products ||--o{ order_items : vendido
     product_variants ||--o{ order_items : adquirida
 
@@ -1228,3 +1244,59 @@ conforme al modelo definitivo.
 Se verificaron ambos métodos de pago, el desglose de descuentos,
 el canje parcial de Puntos Verdes, las solicitudes inválidas,
 la persistencia de pedidos y los contratos Swagger.
+
+## Gestión de pedidos, preparación y despacho
+
+Los pedidos pueden contener productos de diferentes productores.
+El administrador gestiona su preparación, despacho y entrega de forma centralizada.
+
+### Estados del pedido
+
+| Estado | Descripción |
+|---|---|
+| CONFIRMED | Recibido. |
+| PREPARING | En preparación. |
+| READY_TO_SHIP | Listo para despacho. |
+| SHIPPED | Despachado. |
+| DELIVERED | Entregado. |
+| CANCELLED | Cancelado. |
+
+Las transiciones son validadas por Backend y registradas
+transaccionalmente en order_status_history.
+
+### Registro de despacho
+
+El administrador utiliza PATCH /orders/:orderId/status.
+Para solicitar SHIPPED debe proporcionar shippingCarrier
+y trackingNumber.
+
+La fecha de despacho es generada por Backend.
+
+### Historial de compras
+
+El detalle conserva los precios, descuentos, categoría,
+atributos especializados e imagen principal correspondientes
+al momento de la compra.
+
+El cliente puede consultar el seguimiento de sus pedidos.
+La respuesta administrativa incluye además los responsables
+de los cambios de estado.
+
+### Imágenes históricas
+
+Las imágenes asociadas a compras se conservan aunque sean
+retiradas del catálogo. Su acceso privado requiere autenticación
+y autorización sobre la compra o venta correspondiente.
+
+### Reglas de negocio
+
+- Los productores solo consultan sus propias ventas.
+- La preparación y el despacho corresponden al administrador.
+- No se permiten transiciones arbitrarias de estado.
+- Los Puntos Verdes se acreditan al confirmar la entrega.
+- La cancelación restituye el inventario y los puntos canjeados.
+- Los pagos, reembolsos y despachos son simulados.
+
+La migración UpdateOrderManagement elimina el estado obsoleto
+PENDING y la preparación individual de productos, incorporando
+el historial de estados y los atributos históricos de compra.

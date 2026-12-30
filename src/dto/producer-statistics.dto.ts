@@ -29,9 +29,6 @@ export class ProducerStatisticsDto {
     @ApiProperty({ example: 125000 })
     netSales: number;
 
-    @ApiProperty({ example: 3 })
-    pendingPreparationItems: number;
-
     @ApiProperty({ example: 45.3281 })
     co2Avoided: number;
 }

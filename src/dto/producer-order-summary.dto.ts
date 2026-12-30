@@ -6,6 +6,9 @@ export class ProducerOrderSummaryDto {
     @ApiProperty({ example: 21 })
     id: number;
 
+    @ApiProperty({ example: 'BO-003482' })
+    orderNumber: string;
+
     @ApiProperty({ enum: OrderStatus })
     status: OrderStatus;
 
@@ -20,15 +23,6 @@ export class ProducerOrderSummaryDto {
         description: 'Subtotal de los productos del productor',
     })
     subtotal: number;
-
-    @ApiProperty({
-        example: 0,
-        description: 'Cantidad de líneas de productos preparadas',
-    })
-    preparedProducts: number;
-
-    @ApiProperty({ example: false })
-    isPrepared: boolean;
 
     @ApiProperty({ type: Date })
     createdAt: Date;
