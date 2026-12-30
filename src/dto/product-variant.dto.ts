@@ -5,6 +5,9 @@ export class ProductVariantDto {
     @ApiProperty({ example: 1 })
     id: number;
 
+    @ApiProperty({ example: 'BO-000001-000055', readOnly: true })
+    sku: string;
+
     @ApiProperty({ example: 65 })
     productId: number;
 

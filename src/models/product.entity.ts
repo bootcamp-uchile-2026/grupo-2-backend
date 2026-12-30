@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check, Index } from 'typeorm';
 import { ProducerEntity } from './producer.entity';
 import { CategoryEntity } from './category.entity';
 
@@ -10,6 +10,8 @@ export enum ProductPublicationStatus {
 }
 
 @Entity({ name: 'products' })
+@Index('idx_products_producer', ['producerId'])
+@Index('idx_products_category', ['categoryId'])
 @Check('products_price_check', '"price" > 0')
 @Check('products_co2_avoided_check', '"co2_avoided" >= 0')
 @Check(

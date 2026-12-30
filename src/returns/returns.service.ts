@@ -199,7 +199,6 @@ export class ReturnsService {
 
         await this.customersService.validateOwnership(customerId, userId, true);
 
-        this.validateReturnId(returnId);
 
         const returnRequest = await this.dataSource.manager
             .createQueryBuilder(ReturnEntity, 'returnRequest')
@@ -243,7 +242,6 @@ export class ReturnsService {
 
     async findOneByAdmin(returnId: number): Promise<ReturnResponseDto> {
 
-        this.validateReturnId(returnId);
 
         const returnRequest = await this.dataSource.manager.findOne(
             ReturnEntity,
@@ -273,7 +271,6 @@ export class ReturnsService {
 
     async updateStatus(returnId: number, dto: UpdateReturnStatusDto, userId: number): Promise<ReturnResponseDto> {
 
-        this.validateReturnId(returnId);
 
         const result = await this.dataSource.transaction(async manager => {
 
@@ -875,14 +872,6 @@ export class ReturnsService {
         );
     }
 
-    private validateReturnId(returnId: number): void {
-
-        if (!Number.isInteger(returnId) || returnId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
-    }
 
     private async lockCustomer(customerId: number, manager: EntityManager): Promise<void> {
 

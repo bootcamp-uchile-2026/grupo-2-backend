@@ -10,7 +10,6 @@ import { ProductPageDto } from '../dto/product-page.dto';
 import { ProducerQueryDto } from '../dto/producer-query.dto';
 import { ProducerProductsQueryDto } from '../dto/producer-products-query.dto';
 import { CategoryEntity } from '../models/category.entity';
-import { CategoryNotFoundError } from '../common/errors/category-not-found.error';
 import { ProducerSustainabilityAttributeEntity } from '../models/producer-sustainability-attribute.entity';
 import { SustainabilityAttributeEntity, SustainabilityScope } from '../models/sustainability-attribute.entity';
 import { SustainabilityAttributeDto } from '../dto/product-green-footprint.dto';
@@ -888,7 +887,7 @@ export class ProducersService {
         const exists = await manager.exists(CategoryEntity, { where: { id: categoryId } });
 
         if (!exists) {
-            throw new CategoryNotFoundError();
+            throw new BadRequestException('La categoría indicada no existe.');
         }
     }
 

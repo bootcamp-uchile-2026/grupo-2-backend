@@ -1,8 +1,9 @@
-import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { CustomerEntity } from './customer.entity';
 import { ProductEntity } from './product.entity';
 
 @Entity({ name: 'favorites' })
+@Index('idx_favorites_product', ['productId'])
 export class FavoriteEntity {
 
     @PrimaryColumn({

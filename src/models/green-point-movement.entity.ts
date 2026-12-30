@@ -15,6 +15,7 @@ export enum GreenPointMovementType {
 }
 
 @Entity({ name: 'green_point_movements' })
+@Index('idx_green_point_movements_customer', ['customerId'])
 @Check(
     'green_point_movements_points_check',
     '"points" <> 0',

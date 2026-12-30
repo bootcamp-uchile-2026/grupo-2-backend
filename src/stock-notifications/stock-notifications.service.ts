@@ -1,5 +1,5 @@
 import { toPage } from '../common/utils/to-page';
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull, QueryFailedError } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { ProductEntity, ProductPublicationStatus } from '../models/product.entity';
@@ -21,7 +21,6 @@ export class StockNotificationsService {
 
     async create(customerId: number, dto: CreateStockNotificationDto, userId: number): Promise<StockNotificationResponseDto> {
 
-        this.validateId(customerId);
 
         await this.customersService.validateOwnership(customerId, userId, true);
 
@@ -92,7 +91,6 @@ export class StockNotificationsService {
 
     async findAll(customerId: number, query: StockNotificationQueryDto, userId: number): Promise<StockNotificationPageDto> {
 
-        this.validateId(customerId);
 
         await this.customersService.validateOwnership(customerId, userId, true);
 
@@ -130,8 +128,6 @@ export class StockNotificationsService {
 
     async cancel(customerId: number, notificationId: number, userId: number): Promise<void> {
 
-        this.validateId(customerId);
-        this.validateId(notificationId);
 
         await this.customersService.validateOwnership(customerId, userId, true);
 
@@ -183,12 +179,6 @@ export class StockNotificationsService {
         return publicProduct;
     }
 
-    private validateId(id: number): void {
-
-        if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
-            throw new BadRequestException('El identificador debe ser un número entero positivo válido.');
-        }
-    }
 
     private toResponse(notification: StockNotificationEntity, product: ProductEntity, variant: ProductVariantEntity | null): StockNotificationResponseDto {
 

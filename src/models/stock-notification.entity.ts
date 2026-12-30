@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index, Check } from 'typeorm';
 import { CustomerEntity } from './customer.entity';
 import { ProductEntity } from './product.entity';
 import { ProductVariantEntity } from './product-variant.entity';
@@ -10,6 +10,16 @@ export enum StockNotificationStatus {
 }
 
 @Entity({ name: 'stock_notifications' })
+@Check('chk_stock_notifications_status', `
+    (status = 'PENDING' AND notified_at IS NULL AND cancelled_at IS NULL)
+    OR (status = 'NOTIFIED' AND notified_at IS NOT NULL AND cancelled_at IS NULL)
+    OR (status = 'CANCELLED' AND notified_at IS NULL AND cancelled_at IS NOT NULL)
+`)
+@Index('idx_stock_notifications_customer', ['customerId'])
+@Index('idx_stock_notifications_variant', ['productVariantId'])
+@Index('idx_stock_notifications_pending_product', { synchronize: false })
+@Index('uq_stock_notifications_pending', { synchronize: false })
+@Index('idx_stock_notifications_product', ['productId'])
 export class StockNotificationEntity {
 
     @PrimaryGeneratedColumn('identity')

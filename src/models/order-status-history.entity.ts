@@ -3,6 +3,7 @@ import { OrderEntity, OrderStatus } from './order.entity';
 import { UserEntity } from './user.entity';
 
 @Entity({ name: 'order_status_history' })
+@Index('idx_order_status_history_user', ['changedByUserId'])
 @Index('idx_order_status_history_order', ['orderId', 'id'])
 export class OrderStatusHistoryEntity {
 

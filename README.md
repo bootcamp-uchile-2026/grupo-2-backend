@@ -1582,3 +1582,31 @@ Las URL son relativas al servidor de la API. Web y Mobile deben resolverlas util
 Los recursos privados requieren la cookie de autenticación o el Bearer Token correspondiente.
 
 Las restricciones de entrada, propiedades anulables y respuestas paginadas se documentan explícitamente mediante los decoradores de Swagger.
+
+### Identificación comercial de productos y variantes
+
+Cada producto dispone de un código comercial (`productCode`) derivado de su identificador, con formato `PRD-000001`. Cada variante posee un SKU único, generado automáticamente por PostgreSQL mediante una columna almacenada, con formato `BO-000001-000055`.
+
+Los identificadores numéricos de productos y variantes se mantienen como referencias para las operaciones de la API.
+
+El endpoint `GET /producers/:producerId/products/manage` permite buscar por nombre, código comercial o SKU mediante el parámetro `search`, conservando los filtros de publicación y paginación.
+
+### Consultas administrativas de pedidos
+
+El endpoint `GET /orders` permite buscar por número de pedido, nombre del cliente o nombre comercial del productor mediante `search`. También admite filtros por estado y rango de fechas mediante `startDate` y `endDate`, considerando la zona horaria America/Santiago.
+
+Las respuestas administrativas incluyen `customerName` y `producers`, permitiendo identificar todos los productores asociados a cada pedido.
+
+### Integridad y optimización de consultas
+
+Se incorporan índices para claves foráneas y campos utilizados en consultas administrativas, manteniendo su correspondencia con las entidades TypeORM.
+
+Las restricciones especializadas de PostgreSQL, incluyendo UNIQUE NULLS NOT DISTINCT y los índices especializados de variantes y notificaciones, se administran mediante migraciones.
+
+La sincronización automática del esquema permanece deshabilitada. La restricción uq_product_variants_combination debe conservarse durante la consolidación de migraciones, aunque TypeORM proponga eliminarla mediante schema:log.
+
+### Validación y semántica HTTP
+
+La validación estructural se realiza mediante DTO y pipes, mientras que las reglas de negocio y las comprobaciones de integridad se mantienen en los servicios.
+
+Las solicitudes con datos inválidos retornan HTTP 400, los recursos inexistentes HTTP 404 y los conflictos de estado o duplicidad HTTP 409.

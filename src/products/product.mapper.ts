@@ -1,3 +1,4 @@
+import { productCode } from '../common/utils/product-code';
 import { imageUrl } from '../common/utils/image-url';
 import { InternalServerErrorException } from '@nestjs/common';
 import { ProductEntity, ProductPublicationStatus, isCompleteProduct } from '../models/product.entity';
@@ -15,6 +16,7 @@ export class ProductMapper {
 
         return {
             id: product.id,
+            productCode: productCode(product.id),
             isFeatured: product.isFeatured,
             name: product.name,
             producerId: product.producerId,

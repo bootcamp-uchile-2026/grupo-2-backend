@@ -17,6 +17,7 @@ export enum OrderReportStatus {
 }
 
 @Entity({ name: 'order_reports' })
+@Index('idx_order_reports_resolved_by', ['resolvedBy'])
 @Index('idx_order_reports_order', ['orderId'])
 @Index('idx_order_reports_status', ['status'])
 @Unique('uq_order_reports_evidence', ['evidenceFileId'])

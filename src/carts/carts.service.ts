@@ -100,7 +100,6 @@ export class CartsService {
             throw new BadRequestException('Debe proporcionar una cantidad o variante.');
         }
 
-        this.validateProductId(itemId);
 
         await this.customersService.validateOwnership(customerId, userId, true);
 
@@ -157,7 +156,6 @@ export class CartsService {
 
     async remove(customerId: number, itemId: number, userId: number): Promise<void> {
 
-        this.validateProductId(itemId);
 
         await this.customersService.validateOwnership(customerId, userId, true);
 
@@ -327,12 +325,4 @@ export class CartsService {
         }
     }
 
-    private validateProductId(productId: number): void {
-
-        if (!Number.isInteger(productId) || productId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
-    }
 }

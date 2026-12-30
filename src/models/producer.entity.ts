@@ -1,9 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToOne, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { UserEntity } from './user.entity';
 import { FileEntity } from './file.entity';
 import { CategoryEntity } from './category.entity';
 
 @Entity({ name: 'producers' })
+@Index('idx_producers_logo_file', ['logoFileId'])
+@Index('idx_producers_category', ['categoryId'])
+@Index('idx_producers_banner_file', ['bannerFileId'])
 export class ProducerEntity {
 
     @PrimaryGeneratedColumn('identity')

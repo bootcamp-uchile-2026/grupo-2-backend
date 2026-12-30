@@ -2,6 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index } 
 import { CustomerEntity } from './customer.entity';
 
 @Entity({ name: 'addresses' })
+@Index('idx_addresses_customer', ['customerId'])
 @Index('uq_addresses_default', ['customerId'], {
     unique: true,
     where: '"is_default" = TRUE AND "is_active" = TRUE',

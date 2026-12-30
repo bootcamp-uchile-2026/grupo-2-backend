@@ -1,8 +1,9 @@
-import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn, Check } from 'typeorm';
+import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn, Check, Index } from 'typeorm';
 import { ReturnEntity } from './return.entity';
 import { OrderItemEntity } from './order-item.entity';
 
 @Entity({ name: 'return_items' })
+@Index('idx_return_items_order_item', ['orderItemId'])
 @Check(
     'return_items_quantity_check',
     '"quantity" >= 1 AND "quantity" <= 3',

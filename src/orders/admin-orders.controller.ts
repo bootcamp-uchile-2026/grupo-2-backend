@@ -1,4 +1,4 @@
-import { OrderPageDto } from '../dto/order-page.dto';
+import { AdminOrderPageDto } from '../dto/admin-order-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Body, Controller, Get, Patch, Param, Query, UseGuards } from '@nestjs/common';
@@ -9,7 +9,7 @@ import { RolesGuard } from '../common/guards/roles/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UserRole } from '../models/user.entity';
-import { OrderQueryDto } from '../dto/order-query.dto';
+import { AdminOrderQueryDto } from '../dto/admin-order-query.dto';
 import { AdminOrderResponseDto } from '../dto/admin-order-response.dto';
 import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
 import { StatisticsQueryDto } from '../dto/statistics-query.dto';
@@ -30,7 +30,7 @@ export class AdminOrdersController {
     @ApiOperation({
         summary: 'Obtener listado general de pedidos.',
     })
-    @ApiOkResponse({ type: OrderPageDto,
+    @ApiOkResponse({ type: AdminOrderPageDto,
         description: 'Listado paginado de pedidos.',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -42,7 +42,7 @@ export class AdminOrdersController {
     @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    findAll(@Query() query: OrderQueryDto): Promise<OrderPageDto> {
+    findAll(@Query() query: AdminOrderQueryDto): Promise<AdminOrderPageDto> {
         return this.ordersService.findAllOrders(query);
     }
 

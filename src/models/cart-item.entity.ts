@@ -1,9 +1,11 @@
 import { ProductVariantEntity } from './product-variant.entity';
-import { Entity, PrimaryGeneratedColumn, Column, Unique, ManyToOne, JoinColumn, Check } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, Unique, ManyToOne, JoinColumn, Check, Index } from 'typeorm';
 import { CartEntity } from './cart.entity';
 import { ProductEntity } from './product.entity';
 
 @Entity({ name: 'cart_items' })
+@Index('idx_cart_items_product_id', ['productId'])
+@Index('idx_cart_items_variant_id', ['productVariantId'])
 @Unique('uq_cart_items_variant', ['cartId', 'productVariantId'])
 @Check(
     'cart_items_quantity_check',

@@ -1,8 +1,9 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check, Unique } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check, Unique, Index } from 'typeorm';
 import { CustomerEntity } from './customer.entity';
 import { ProductEntity } from './product.entity';
 
 @Entity({ name: 'reviews' })
+@Index('idx_reviews_product', ['productId'])
 @Check(
     'reviews_rating_check',
     '"rating" >= 1 AND "rating" <= 5',
