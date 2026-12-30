@@ -9,10 +9,16 @@ export class ProducerStatisticsDto {
     totalProducts: number;
 
     @ApiProperty({ example: 7 })
-    activeProducts: number;
+    publishedProducts: number;
 
     @ApiProperty({ example: 1 })
-    inactiveProducts: number;
+    unpublishedProducts: number;
+
+    @ApiProperty({ example: 0 })
+    draftProducts: number;
+
+    @ApiProperty({ example: 0 })
+    archivedProducts: number;
 
     @ApiProperty({ example: 2 })
     outOfStockProducts: number;

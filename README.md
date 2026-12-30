@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 17 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 18 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -215,7 +215,7 @@ erDiagram
     files ||--o| product_images : archivo
 
     producers ||--o{ products : publica
-    categories ||--o{ products : clasifica
+    categories o|--o{ products : clasifica
     products ||--o{ product_images : imagenes
 
     products ||--o| food_details : alimentos
@@ -232,7 +232,16 @@ erDiagram
 
     products {
         int id PK
+        int producer_id FK
+        int category_id FK
+        varchar name
+        text description
+        int price
+        int stock
+        numeric co2_avoided
         text production_process
+        enum publication_status
+        timestamptz deleted_at
     }
 
     product_materials {
@@ -860,3 +869,87 @@ Los archivos de logging se excluyen del repositorio Git y del contexto de constr
 - Persistencia de registros después de recrear el contenedor Backend.
 
 La rotación diaria se encuentra configurada, aunque no se realizó una prueba de transcurso efectivo de 24 horas.
+
+
+## Ciclo de vida y publicación de productos
+
+Los productores pueden administrar el ciclo de vida de sus propios productos.
+
+### Estados y transiciones
+
+| Estado | Descripción | Transiciones permitidas |
+|---|---|---|
+| DRAFT | Borrador incompleto. | PUBLISHED |
+| PUBLISHED | Visible en el catálogo público si el productor está habilitado. | UNPUBLISHED, ARCHIVED |
+| UNPUBLISHED | Retirado temporalmente del catálogo. | PUBLISHED, ARCHIVED |
+| ARCHIVED | Producto archivado. | UNPUBLISHED, PUBLISHED |
+
+Se permite conservar el mismo estado durante una actualización.
+
+La eliminación lógica se representa mediante deleted_at y conserva las relaciones históricas. Los productos eliminados no pueden editarse ni republicarse.
+
+### Servicios de administración
+
+| Método | Endpoint | Funcionalidad |
+|---|---|---|
+| POST | /producers/:producerId/products | Crear borrador o publicar. |
+| GET | /producers/:producerId/products/manage | Listar y filtrar productos propios por estado. |
+| GET | /producers/:producerId/products/:productId | Detalle administrativo y vista previa. |
+| PATCH | /producers/:producerId/products/:productId | Editar y modificar estado. |
+| DELETE | /producers/:producerId/products/:productId | Eliminación lógica. |
+
+Los servicios requieren autenticación, rol PRODUCER y propiedad del recurso.
+
+### Borradores
+
+Un borrador puede crearse enviando únicamente el cuerpo `{"publicationStatus":"DRAFT"}`.
+
+Los campos omitidos se representan mediante valores nulos, sin introducir datos ficticios. Si no se especifica el estado inicial, se utiliza PUBLISHED.
+
+Para publicar se requiere categoría, nombre, descripción, precio positivo, stock no negativo y CO2 evitado no negativo.
+
+La categoría solo puede cambiarse durante el estado DRAFT. Los atributos especializados anteriores se eliminan dentro de la misma transacción cuando cambia la categoría.
+
+### Imágenes
+
+| Endpoint | Acceso |
+|---|---|
+| GET /files/:fileId | Metadatos públicos de imágenes de productos publicados. |
+| GET /files/:fileId/content | Contenido público de imágenes de productos publicados. |
+| GET /files/:fileId/private | Contenido privado para el productor propietario. |
+
+La visibilidad considera el estado del producto, su eliminación lógica y la habilitación del productor.
+
+Frontend y Mobile deben utilizar las URLs entregadas por la API. Las rutas estáticas directas /public/productos/ dejan de estar disponibles.
+
+### Estadísticas
+
+El servicio de estadísticas del productor incorpora los indicadores totalProducts, publishedProducts, unpublishedProducts, draftProducts, archivedProducts y outOfStockProducts.
+
+Los productos eliminados lógicamente no se incluyen en los indicadores del catálogo.
+
+### Persistencia e integridad
+
+La migración UpdateProductPublicationStatus1798598069474 reemplaza is_active por publication_status en products, incorpora deleted_at y permite campos comerciales nulos en borradores.
+
+Las restricciones CHECK de PostgreSQL exigen información comercial completa para estados distintos de DRAFT y mantienen la consistencia de precios, stock, CO2 evitado y ofertas.
+
+Los productos no publicados o eliminados quedan excluidos del catálogo público y no pueden adquirirse mediante checkout.
+
+El modelo conserva 31 tablas de negocio y alcanza 18 migraciones.
+
+### Validaciones realizadas
+
+- Creación y edición progresiva de borradores.
+- Validaciones de publicación y transiciones.
+- Despublicación, archivo, restauración y republicación.
+- Eliminación lógica y autorización por propiedad.
+- Filtros administrativos y estadísticas por estado.
+- Acceso público y privado a imágenes.
+- Bloqueo de acceso estático directo en NestJS.
+- Disponibilidad del carrito y bloqueo de previsualización del checkout.
+- Regresión de listados públicos y consultas del historial comercial.
+- Validaciones de DTO y restricciones PostgreSQL.
+- Conservación de los registros existentes tras la migración.
+
+Durante el despliegue final deberá verificarse que Nginx no exponga directamente el almacenamiento de productos.

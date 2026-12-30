@@ -6,7 +6,7 @@ import { CartsService } from '../carts/carts.service';
 import { CartEntity } from '../models/cart.entity';
 import { CartItemEntity } from '../models/cart-item.entity';
 import { AddressEntity } from '../models/address.entity';
-import { ProductEntity } from '../models/product.entity';
+import { ProductEntity, ProductPublicationStatus, CompleteProduct, isCompleteProduct } from '../models/product.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
 import { UserRole } from '../models/user.entity';
 import { CheckoutPreviewDto } from '../dto/checkout-preview.dto';
@@ -170,6 +170,8 @@ export class OrdersService {
                 const product = updatedCartItems.find(
                     cartItem => cartItem.productId === item.productId,
                 )!.product;
+
+                this.validateProductAvailability(product, item.quantity);
 
                 const details =
                     await this.productsService.findSpecializedDetails(
@@ -1068,7 +1070,7 @@ export class OrdersService {
         };
     }
 
-    private validateProductAvailability(product: ProductEntity, quantity: number): void {
+    private validateProductAvailability(product: ProductEntity, quantity: number): asserts product is CompleteProduct {
 
         if (!Number.isInteger(quantity) ||
             quantity < 1 ||
@@ -1082,7 +1084,9 @@ export class OrdersService {
         const producerUser = product.producer.user;
 
         if (
-            !product.isActive ||
+            !isCompleteProduct(product) ||
+            product.publicationStatus !== ProductPublicationStatus.PUBLISHED ||
+            product.deletedAt !== null ||
             !producerUser.isActive ||
             producerUser.role !== UserRole.PRODUCER
         ) {

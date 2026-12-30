@@ -1,3 +1,5 @@
+import { InternalServerErrorException } from '@nestjs/common';
+import { isCompleteProduct } from '../models/product.entity';
 import { CartEntity } from '../models/cart.entity';
 import { CartItemEntity } from '../models/cart-item.entity';
 import { CartItemResponseDto } from '../dto/cart-item-response.dto';
@@ -10,6 +12,10 @@ export class CartMapper {
         primaryImageFileId: string | null,available: boolean): CartItemResponseDto {
 
         const product = item.product;
+
+        if (!isCompleteProduct(product)) {
+            throw new InternalServerErrorException('El carrito contiene un producto incompleto.');
+        }
         const finalPrice = activeOfferPrice ?? product.price;
 
         const discountPercentage =activeOfferPrice === null  ? 0: Math.round(((product.price - activeOfferPrice)/ product.price) * 100);
