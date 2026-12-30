@@ -1,3 +1,5 @@
+import { MailModule } from '../common/mail/mail.module';
+import { PasswordResetTokenEntity } from '../models/password-reset-token.entity';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
@@ -15,7 +17,9 @@ import { ProducerEntity } from '../models/producer.entity';
 
 @Module({
   imports: [
+    MailModule,
     TypeOrmModule.forFeature([
+      PasswordResetTokenEntity,
       UserEntity,
       UserSessionEntity,
       CustomerEntity,
