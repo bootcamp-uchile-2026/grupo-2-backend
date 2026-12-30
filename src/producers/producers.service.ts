@@ -1,3 +1,8 @@
+import { ManagedProducerDto } from '../dto/managed-producer.dto';
+import { ManagedProducerQueryDto } from '../dto/managed-producer-query.dto';
+import { UpdateManagedProducerDto } from '../dto/update-managed-producer.dto';
+import { AdminProducerStatisticsDto } from '../dto/admin-producer-statistics.dto';
+import { IsNull } from 'typeorm';
 import { ProducerPageDto } from '../dto/producer-page.dto';
 import { ManagedProducerPageDto } from '../dto/managed-producer-page.dto';
 import { ProductPageDto } from '../dto/product-page.dto';
@@ -13,7 +18,7 @@ import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
 import { SessionsService } from '../auth/sessions.service';
 import { AuthService } from '../auth/auth.service';
 import { ChangePasswordDto } from '../dto/change-password.dto';
-import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager, DataSource } from 'typeorm';
 import { ProducerEntity } from '../models/producer.entity';
@@ -56,8 +61,8 @@ export class ProducersService {
         const firstName = dto.firstName.trim();
         const businessName = dto.businessName.trim();
 
-        if (!firstName || !businessName) {
-            throw new BadRequestException('El nombre y el nombre comercial son obligatorios.');
+        if (!firstName || !dto.lastName.trim() || !businessName) {
+            throw new BadRequestException('El nombre, apellido y nombre comercial son obligatorios.');
         }
 
         if (dto.privacyAccepted !== true) {
@@ -126,6 +131,7 @@ export class ProducersService {
             .innerJoinAndSelect('producer.user', 'user')
             .leftJoinAndSelect('producer.category', 'category')
             .where('user.isActive = true')
+            .andWhere('producer.deletedAt IS NULL')
             .andWhere('user.role = :role', { role: UserRole.PRODUCER });
 
         if (categoryId !== undefined) {
@@ -154,23 +160,42 @@ export class ProducersService {
         };
     }
 
-    async findManagedProducers(pagination: PaginationDto): Promise<ManagedProducerPageDto> {
-        const { page, size, sortBy, sortDirection } = pagination;
-        const allowedSortFields = ['id', 'businessName', 'location', 'createdAt', 'firstName', 'lastName', 'email', 'isActive'];
+    async findManagedProducers(pagination: ManagedProducerQueryDto): Promise<ManagedProducerPageDto> {
+        const { page, size, sortBy, sortDirection, search, categoryId, isActive } = pagination;
+        const allowedSortFields = ['id', 'businessName', 'location', 'createdAt', 'firstName', 'lastName', 'email', 'isActive', 'lastLoginAt'];
 
         if (!allowedSortFields.includes(sortBy)) {
             throw new BadRequestException('Campo de ordenamiento inválido.');
         }
 
-        const userFields = ['firstName', 'lastName', 'email', 'isActive'];
+        const userFields = ['firstName', 'lastName', 'email', 'isActive', 'lastLoginAt'];
         const sortField = userFields.includes(sortBy) ? `user.${sortBy}` : `producer.${sortBy}`;
 
         const query = this.producersRepository.createQueryBuilder('producer')
             .innerJoinAndSelect('producer.user', 'user')
             .leftJoinAndSelect('producer.category', 'category')
-            .where('user.role = :role', { role: UserRole.PRODUCER });
+            .where('user.role = :role', { role: UserRole.PRODUCER })
+            .andWhere('producer.deletedAt IS NULL');
 
-        const totalElements = await query.getCount();
+        if (categoryId !== undefined) {
+            query.andWhere('producer.categoryId = :categoryId', { categoryId });
+        }
+
+        if (isActive !== undefined) {
+            query.andWhere('user.isActive = :isActive', { isActive });
+        }
+
+        if (search?.trim()) {
+            query.andWhere(
+                `(producer.businessName ILIKE :search OR
+                  user.firstName ILIKE :search OR
+                  user.lastName ILIKE :search OR
+                  user.email ILIKE :search OR
+                  CONCAT_WS(' ', user.firstName, user.lastName) ILIKE :search OR
+                  ('PRO-' || LPAD(producer.id::text, GREATEST(3, LENGTH(producer.id::text)), '0')) ILIKE :search)`,
+                { search: `%${search.trim()}%` },
+            );
+        }
 
         query.orderBy(sortField, sortDirection);
 
@@ -178,12 +203,10 @@ export class ProducersService {
             query.addOrderBy('producer.id', 'ASC');
         }
 
-        const producers = await query.skip(page * size).take(size).getMany();
+        const [producers, totalElements] = await query.skip(page * size).take(size).getManyAndCount();
 
         return {
-            content: await Promise.all(producers.map(async producer =>
-                ProducerMapper.toProfileDto(producer, await this.findSustainabilityAttributes(producer.id)),
-            )),
+            content: await Promise.all(producers.map(producer => this.toManagedProducerDto(producer))),
             page,
             size,
             totalElements,
@@ -604,10 +627,166 @@ export class ProducersService {
         return ProducerMapper.toProfileDto(producer, await this.findSustainabilityAttributes(producer.id));
     }
 
-    async updateStatus(producerId: number, dto: UpdateUserStatusDto): Promise<ProducerProfileDto> {
+    private async toManagedProducerDto(producer: ProducerEntity): Promise<ManagedProducerDto> {
+
+        const [indicators] = await this.dataSource.query(`
+            SELECT
+                (
+                    SELECT COUNT(*)
+                    FROM user_sessions
+                    WHERE user_id = $2
+                    AND revoked_at IS NULL
+                    AND expires_at > NOW()
+                ) AS "activeSessions",
+                (
+                    SELECT COUNT(*)
+                    FROM products
+                    WHERE producer_id = $1
+                    AND publication_status = 'PUBLISHED'
+                    AND deleted_at IS NULL
+                ) AS "publishedProducts",
+                (
+                    SELECT COUNT(DISTINCT o.id)
+                    FROM orders o
+                    JOIN order_items oi ON oi.order_id = o.id
+                    JOIN products p ON p.id = oi.product_id
+                    WHERE p.producer_id = $1
+                    AND o.status IN ('CONFIRMED', 'PREPARING', 'READY_TO_SHIP', 'SHIPPED')
+                ) AS "pendingOrders"
+        `, [producer.id, producer.userId]);
+
+        return {
+            ...ProducerMapper.toProfileDto(producer, await this.findSustainabilityAttributes(producer.id)),
+            producerCode: `PRO-${String(producer.id).padStart(3, '0')}`,
+            lastLoginAt: producer.user.lastLoginAt?.toISOString() ?? null,
+            activeSessions: producer.user.isActive ? Number(indicators.activeSessions) : 0,
+            publishedProducts: Number(indicators.publishedProducts),
+            pendingOrders: Number(indicators.pendingOrders),
+        };
+    }
+
+    async findAdministrativeDetail(producerId: number): Promise<ManagedProducerDto> {
         const producer = await this.findProducer(producerId, undefined, false);
+        return this.toManagedProducerDto(producer);
+    }
+
+    async getAdminStatistics(): Promise<AdminProducerStatisticsDto> {
+        const [statistics] = await this.dataSource.query(`
+            SELECT
+                COUNT(*) AS "totalProducers",
+                COUNT(*) FILTER (WHERE u.is_active = true) AS "activeProducers",
+                COUNT(*) FILTER (WHERE u.is_active = false) AS "inactiveProducers"
+            FROM producers p
+            JOIN users u ON u.id = p.user_id
+            WHERE p.deleted_at IS NULL
+            AND u.role = 'PRODUCER'
+        `);
+
+        return {
+            totalProducers: Number(statistics.totalProducers),
+            activeProducers: Number(statistics.activeProducers),
+            inactiveProducers: Number(statistics.inactiveProducers),
+        };
+    }
+
+    async updateManagedProducer(producerId: number, dto: UpdateManagedProducerDto): Promise<ManagedProducerDto> {
+        if (!Object.values(dto).some(value => value !== undefined)) {
+            throw new BadRequestException('Debe proporcionar al menos un atributo para actualizar.');
+        }
 
         await this.dataSource.transaction(async manager => {
+            const producer = await manager.findOne(ProducerEntity, {
+                where: { id: producerId, deletedAt: IsNull() },
+                lock: { mode: 'pessimistic_write' },
+            });
+
+            if (!producer) {
+                throw new ProducerNotFoundError();
+            }
+
+            const user = await manager.findOne(UserEntity, {
+                where: { id: producer.userId, role: UserRole.PRODUCER },
+                lock: { mode: 'pessimistic_write' },
+            });
+
+            if (!user) {
+                throw new ProducerNotFoundError();
+            }
+
+            const previousEmail = user.email;
+
+            if (dto.email !== undefined) {
+                const email = dto.email.trim().toLowerCase();
+                await this.validateEmail(email, user.id);
+                user.email = email;
+            }
+
+            if (dto.firstName !== undefined) {
+                if (!dto.firstName.trim()) {
+                    throw new BadRequestException('El nombre es obligatorio.');
+                }
+
+                user.firstName = dto.firstName.trim();
+            }
+
+            if (dto.lastName !== undefined) {
+                if (!dto.lastName?.trim()) {
+                    throw new BadRequestException('El apellido es obligatorio.');
+                }
+
+                user.lastName = dto.lastName.trim();
+            }
+
+            if (dto.phone !== undefined) {
+                user.phone = dto.phone?.trim() || null;
+            }
+
+            if (dto.businessName !== undefined) {
+                if (!dto.businessName.trim()) {
+                    throw new BadRequestException('El nombre comercial es obligatorio.');
+                }
+
+                producer.businessName = dto.businessName.trim();
+            }
+
+            if (dto.categoryId !== undefined) {
+                await this.validateCategory(dto.categoryId, manager);
+                producer.categoryId = dto.categoryId;
+            }
+
+            await manager.update(UserEntity, user.id, {
+                email: user.email,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                phone: user.phone,
+                updatedAt: new Date(),
+            });
+
+            await manager.update(ProducerEntity, producer.id, {
+                businessName: producer.businessName,
+                categoryId: producer.categoryId,
+                updatedAt: new Date(),
+            });
+
+            if (previousEmail !== user.email) {
+                await this.sessionsService.revokeAllSessions(user.id, manager);
+            }
+        });
+
+        return this.findAdministrativeDetail(producerId);
+    }
+
+    async updateStatus(producerId: number, dto: UpdateUserStatusDto): Promise<ProducerProfileDto> {
+
+        await this.dataSource.transaction(async manager => {
+            const producer = await manager.findOne(ProducerEntity, {
+                where: { id: producerId, deletedAt: IsNull() },
+                lock: { mode: 'pessimistic_write' },
+            });
+
+            if (!producer) {
+                throw new ProducerNotFoundError();
+            }
 
             await manager.update(UserEntity, producer.userId, {
                 isActive: dto.isActive,
@@ -620,6 +799,58 @@ export class ProducersService {
         });
 
         return this.findManagedProducer(producerId);
+    }
+
+    async removeProducer(producerId: number): Promise<void> {
+
+        await this.dataSource.transaction(async manager => {
+            const producer = await manager.findOne(ProducerEntity, {
+                where: { id: producerId, deletedAt: IsNull() },
+                lock: { mode: 'pessimistic_write' },
+            });
+
+            if (!producer) {
+                throw new ProducerNotFoundError();
+            }
+
+            const user = await manager.findOne(UserEntity, {
+                where: { id: producer.userId, role: UserRole.PRODUCER },
+                lock: { mode: 'pessimistic_write' },
+            });
+
+            if (!user) {
+                throw new ProducerNotFoundError();
+            }
+
+            const [result] = await manager.query(`
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM orders o
+                    JOIN order_items oi ON oi.order_id = o.id
+                    JOIN products p ON p.id = oi.product_id
+                    WHERE p.producer_id = $1
+                    AND o.status IN ('CONFIRMED', 'PREPARING', 'READY_TO_SHIP', 'SHIPPED')
+                ) AS "hasPendingOrders"
+            `, [producerId]);
+
+            if (result.hasPendingOrders) {
+                throw new ConflictException('No se puede eliminar un productor con pedidos pendientes.');
+            }
+
+            const now = new Date();
+
+            await manager.update(UserEntity, user.id, {
+                isActive: false,
+                updatedAt: now,
+            });
+
+            await manager.update(ProducerEntity, producer.id, {
+                deletedAt: now,
+                updatedAt: now,
+            });
+
+            await this.sessionsService.revokeAllSessions(user.id, manager);
+        });
     }
 
     private async validateEmail(email: string, userId?: number): Promise<void> {
@@ -643,6 +874,7 @@ export class ProducersService {
         const producer = await repository.findOne({
             where: {
                 id: producerId,
+                deletedAt: IsNull(),
                 user: {
                     role: UserRole.PRODUCER,
                     ...(requireActive ? { isActive: true } : {}),

@@ -12,7 +12,7 @@ import { CartItemEntity } from '../models/cart-item.entity';
 import { AddressEntity } from '../models/address.entity';
 import { ProductEntity, ProductPublicationStatus, CompleteProduct, isCompleteProduct } from '../models/product.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
-import { UserRole } from '../models/user.entity';
+import { UserEntity, UserRole } from '../models/user.entity';
 import { CheckoutPreviewDto } from '../dto/checkout-preview.dto';
 import { CheckoutPreviewResponseDto } from '../dto/checkout-preview-response.dto';
 import { CheckoutItemResponseDto } from '../dto/checkout-item-response.dto';
@@ -145,6 +145,22 @@ export class OrdersService {
         }
     }
 
+    private async lockProducerUsers(items: CartItemEntity[], manager: EntityManager): Promise<void> {
+        const userIds = [...new Set(items.map(item => item.product.producer.userId))]
+            .sort((a, b) => a - b);
+
+        for (const userId of userIds) {
+            const user = await manager.findOne(UserEntity, {
+                where: { id: userId, role: UserRole.PRODUCER, isActive: true },
+                lock: { mode: 'pessimistic_write' },
+            });
+
+            if (!user) {
+                throw new ConflictException('Uno de los productores ya no está disponible.');
+            }
+        }
+    }
+
     async preview(customerId: number, dto: CheckoutPreviewDto, userId: number): Promise<CheckoutPreviewResponseDto> {
         const manager = this.dataSource.manager;
 
@@ -186,6 +202,8 @@ export class OrdersService {
                 cartItems.map(item => item.productId),
                 manager,
             );
+            await this.lockProducerUsers(cartItems, manager);
+
             const updatedCartItems = await this.findCartItems(cart.id, manager);
 
             const checkout = await this.calculateCheckout(customerId, address.id, updatedCartItems, dto.greenPointsToRedeem ?? 0, manager, dto.deliveryMethod ?? DeliveryMethod.HOME_DELIVERY);
@@ -1138,6 +1156,7 @@ export class OrdersService {
             !isCompleteProduct(product) ||
             product.publicationStatus !== ProductPublicationStatus.PUBLISHED ||
             product.deletedAt !== null ||
+            product.producer.deletedAt !== null ||
             !producerUser.isActive ||
             producerUser.role !== UserRole.PRODUCER
         ) {

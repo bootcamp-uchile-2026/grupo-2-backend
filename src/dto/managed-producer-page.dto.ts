@@ -1,10 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ProducerProfileDto } from './producer-profile.dto';
+import { ManagedProducerDto } from './managed-producer.dto';
 
 export class ManagedProducerPageDto {
 
-    @ApiProperty({ type: [ProducerProfileDto] })
-    content: ProducerProfileDto[];
+    @ApiProperty({ type: [ManagedProducerDto] })
+    content: ManagedProducerDto[];
 
     @ApiProperty({ example: 0 })
     page: number;

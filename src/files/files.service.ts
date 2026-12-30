@@ -95,6 +95,7 @@ export class FilesService {
             .where('user.profileFileId = :fileId', { fileId })
             .andWhere('user.role = :role', { role: UserRole.PRODUCER })
             .andWhere('user.isActive = true')
+            .andWhere('producer.deleted_at IS NULL')
             .getExists();
 
         if (!exists) {
@@ -126,6 +127,7 @@ export class FilesService {
             .andWhere('product.publicationStatus = :status', { status: ProductPublicationStatus.PUBLISHED })
             .andWhere('product.deletedAt IS NULL')
             .andWhere('user.isActive = true')
+            .andWhere('producer.deleted_at IS NULL')
             .andWhere('user.role = :role', { role: UserRole.PRODUCER })
             .getOne();
 
@@ -144,6 +146,7 @@ export class FilesService {
             .where('image.file_id = :fileId', { fileId })
             .andWhere('user.id = :userId', { userId })
             .andWhere('user.isActive = true')
+            .andWhere('producer.deleted_at IS NULL')
             .andWhere('user.role = :role', { role: UserRole.PRODUCER })
             .andWhere('product.deletedAt IS NULL')
             .getOne();

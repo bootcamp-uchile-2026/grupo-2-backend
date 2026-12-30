@@ -21,11 +21,11 @@ export class CreateProducerDto {
     @MaxLength(100)
     firstName: string;
 
-    @ApiPropertyOptional({ example: 'González' })
-    @IsOptional()
+    @ApiProperty({ example: 'González' })
     @IsString()
+    @IsNotEmpty()
     @MaxLength(100)
-    lastName?: string;
+    lastName: string;
 
     @ApiPropertyOptional({ example: '+56912345678' })
     @IsOptional()

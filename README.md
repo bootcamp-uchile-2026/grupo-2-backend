@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 25 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 26 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -1480,3 +1480,58 @@ privado y requieren autenticación y autorización.
 
 La migración UpdateProducerProfiles incorpora los nuevos campos, el ámbito de
 los atributos y la tabla intermedia de sustentabilidad de productores.
+
+
+## Gestión administrativa de productores
+
+Los administradores pueden registrar, consultar, editar, habilitar,
+deshabilitar y eliminar lógicamente las cuentas de productores.
+
+### Endpoints administrativos
+
+| Método | Endpoint | Descripción |
+| --- | --- | --- |
+| POST | `/producers` | Registrar productor. |
+| GET | `/producers/manage` | Listado administrativo paginado. |
+| GET | `/producers/manage/statistics` | Estadísticas generales. |
+| GET | `/producers/:producerId/manage` | Detalle administrativo. |
+| PATCH | `/producers/:producerId/manage` | Editar información personal y comercial. |
+| PATCH | `/producers/:producerId/status` | Habilitar o deshabilitar. |
+| DELETE | `/producers/:producerId` | Eliminar lógicamente. |
+
+Todos estos endpoints requieren autenticación y rol ADMIN.
+
+### Listado y detalle administrativo
+
+El listado admite búsqueda por nombre, apellido, emprendimiento, correo
+electrónico y código del productor, además de filtros por categoría y estado.
+
+El código producerCode se genera a partir del identificador del productor,
+utilizando el formato PRO-001.
+
+El detalle incorpora lastLoginAt, activeSessions, publishedProducts y
+pendingOrders. Los indicadores se calculan utilizando la información
+persistida en PostgreSQL.
+
+### Edición administrativa
+
+El administrador puede modificar firstName, lastName, email, phone,
+businessName y categoryId. El cambio de correo electrónico revoca las
+sesiones existentes.
+
+### Eliminación lógica
+
+La eliminación registra deletedAt, desactiva la cuenta y revoca sus sesiones
+dentro de una transacción. Se conservan los productos, pedidos y demás
+relaciones históricas.
+
+No se permite eliminar productores con pedidos en estado CONFIRMED,
+PREPARING, READY_TO_SHIP o SHIPPED.
+
+Los productores eliminados quedan excluidos de los directorios, estadísticas
+y catálogos públicos. No pueden ser rehabilitados mediante el endpoint de
+cambio de estado.
+
+El checkout utiliza bloqueos pesimistas sobre las cuentas de los productores
+involucrados para coordinar la confirmación de pedidos con las operaciones
+administrativas de eliminación y desactivación.

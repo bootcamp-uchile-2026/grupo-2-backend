@@ -1,3 +1,7 @@
+import { ManagedProducerDto } from '../dto/managed-producer.dto';
+import { ManagedProducerQueryDto } from '../dto/managed-producer-query.dto';
+import { UpdateManagedProducerDto } from '../dto/update-managed-producer.dto';
+import { AdminProducerStatisticsDto } from '../dto/admin-producer-statistics.dto';
 import { ProducerPageDto } from '../dto/producer-page.dto';
 import { ManagedProducerPageDto } from '../dto/managed-producer-page.dto';
 import { ProductPageDto } from '../dto/product-page.dto';
@@ -12,7 +16,6 @@ import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, UseInterce
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiCookieAuth, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiCreatedResponse, ApiConflictResponse, ApiConsumes, ApiBody, ApiResponse, ApiNoContentResponse } from '@nestjs/swagger';
 import { ProducersService } from './producers.service';
 import { ProducerDetailDto } from '../dto/producer-detail.dto';
-import { PaginationDto } from '../dto/pagination.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -402,7 +405,7 @@ export class ProducersController {
   @ApiForbiddenResponse({ type: ErrorResponseDto,
     description: 'Acceso no autorizado.'
   })
-  findManagedProducers(@Query() pagination: PaginationDto): Promise<ManagedProducerPageDto> {
+  findManagedProducers(@Query() pagination: ManagedProducerQueryDto): Promise<ManagedProducerPageDto> {
     return this.producersService.findManagedProducers(pagination);
   }
 
@@ -412,6 +415,20 @@ export class ProducersController {
   findAvailableSustainabilityAttributes(): Promise<SustainabilityAttributeDto[]> {
     return this.producersService.findAvailableSustainabilityAttributes();
   }
+
+  @Get('manage/statistics')
+  @ApiBearerAuth()
+  @ApiCookieAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Consultar estadísticas administrativas de productores' })
+  @ApiOkResponse({ type: AdminProducerStatisticsDto })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  @ApiForbiddenResponse({ type: ErrorResponseDto })
+  getAdminStatistics(): Promise<AdminProducerStatisticsDto> {
+    return this.producersService.getAdminStatistics();
+  }
+
 
   @Get(':producerId')
   @ApiOperation({
@@ -449,7 +466,7 @@ export class ProducersController {
     example: 12
   })
   @ApiOkResponse({
-    type: ProducerProfileDto
+    type: ManagedProducerDto
   })
   @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Identificador inválido.'
@@ -463,8 +480,8 @@ export class ProducersController {
   @ApiNotFoundResponse({ type: ErrorResponseDto,
     description: 'Emprendedor no encontrado.'
   })
-  findManagedProducer(@Param('producerId', ParseIdPipe) producerId: number): Promise<ProducerProfileDto> {
-    return this.producersService.findManagedProducer(producerId);
+  findManagedProducer(@Param('producerId', ParseIdPipe) producerId: number): Promise<ManagedProducerDto> {
+    return this.producersService.findAdministrativeDetail(producerId);
   }
 
   @Get(':producerId/products')
@@ -672,6 +689,23 @@ export class ProducersController {
     return this.producersService.changePassword(producerId, dto, user.id);
   }
 
+  @Patch(':producerId/manage')
+  @ApiBearerAuth()
+  @ApiCookieAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Actualizar información administrativa del productor' })
+  @ApiParam({ name: 'producerId', type: Number, example: 5 })
+  @ApiOkResponse({ type: ManagedProducerDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  @ApiForbiddenResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({ type: ErrorResponseDto })
+  updateManagedProducer(@Param('producerId', ParseIdPipe) producerId: number, @Body() dto: UpdateManagedProducerDto): Promise<ManagedProducerDto> {
+    return this.producersService.updateManagedProducer(producerId, dto);
+  }
+
   @Patch(':producerId/status')
   @ApiBearerAuth()
   @ApiCookieAuth()
@@ -702,6 +736,24 @@ export class ProducersController {
   })
   updateStatus(@Param('producerId', ParseIdPipe) producerId: number, @Body() dto: UpdateUserStatusDto): Promise<ProducerProfileDto> {
     return this.producersService.updateStatus(producerId, dto);
+  }
+
+  @Delete(':producerId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiCookieAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Eliminar lógicamente un productor' })
+  @ApiParam({ name: 'producerId', type: Number, example: 5 })
+  @ApiNoContentResponse({ description: 'Productor eliminado correctamente.' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto })
+  @ApiForbiddenResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'El productor tiene pedidos pendientes.' })
+  removeProducer(@Param('producerId', ParseIdPipe) producerId: number): Promise<void> {
+    return this.producersService.removeProducer(producerId);
   }
 
   @Delete(':producerId/products/:productId')
