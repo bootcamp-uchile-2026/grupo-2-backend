@@ -24,7 +24,9 @@
     "migration:show:prod": "typeorm migration:show -d dist/typeorm.config.js",
     "migration:run": "npm run typeorm -- migration:run",
     "migration:run:prod": "typeorm migration:run -d dist/typeorm.config.js",
-    "migration:revert": "npm run typeorm -- migration:revert"
+    "migration:revert": "npm run typeorm -- migration:revert",
+    "seed:demo": "ts-node src/database/seeds/seed-demo.ts",
+    "seed:demo:prod": "node dist/database/seeds/seed-demo.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
