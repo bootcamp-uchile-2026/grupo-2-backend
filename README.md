@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 15 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 16 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -229,6 +229,20 @@ erDiagram
 
     products ||--o{ product_sustainability_attributes : tiene
     sustainability_attributes ||--o{ product_sustainability_attributes : define
+
+    sustainability_attributes {
+        int id PK
+        varchar name UK
+        text description
+        enum classification
+        boolean is_active
+    }
+
+    product_sustainability_attributes {
+        int product_id PK,FK
+        int sustainability_attribute_id PK,FK
+    }
+
 
     customers ||--o| carts : posee
     customers ||--o{ addresses : registra
@@ -636,6 +650,34 @@ Se verificó la recepción de correos, persistencia del hash, expiración, reenv
 La contraseña original de prueba fue restaurada.
 
 La configuración SMTP de producción y la URL definitiva de recuperación quedan pendientes de integración. La respuesta genérica evita revelar directamente la existencia de cuentas, aunque permanece una diferencia temporal asociada al envío SMTP.
+
+### Etiquetas de sustentabilidad
+
+La API incorpora un catálogo de etiquetas agrupadas en tres clasificaciones: ambientales, composición y éticos.
+
+| Clasificación | Etiquetas |
+| --- | --- |
+| Ambientales | Reciclado, Reutilizable, Orgánico, Compostable y Biodegradable. |
+| Composición | Libre de plástico, Ingredientes Naturales y Envase Reciclable. |
+| Éticos | Vegano, Cruelty-Free y Comercio Justo. |
+
+El endpoint público `GET /products/sustainability-attributes` permite consultar las etiquetas activas agrupadas por clasificación.
+
+Los listados y detalles de productos incluyen `sustainabilityAttributes`. También se mantiene el endpoint de huella verde y el filtro por `sustainabilityAttributeIds`, que exige la coincidencia de todos los atributos seleccionados.
+
+La creación y actualización de productos permite asignar identificadores de etiquetas activas mediante los DTO existentes.
+
+La consulta de etiquetas se realiza por conjuntos de productos, evitando consultas individuales por cada elemento del catálogo.
+
+#### Persistencia
+
+La migración `UpdateSustainabilityAttribute1798590738927` incorpora las columnas `classification` e `is_active` a `sustainability_attributes`.
+
+Se mantienen las relaciones existentes y se amplía el catálogo de siete a once etiquetas, sin crear nuevas tablas.
+
+La migración conserva los 64 productos y las 42 asociaciones existentes en los datos locales de prueba.
+
+El modelo alcanza 30 tablas de negocio y 16 migraciones.
 
 ## Fortalecimiento de seguridad
 

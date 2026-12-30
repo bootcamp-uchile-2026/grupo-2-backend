@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { SustainabilityAttributeDto } from './product-green-footprint.dto';
 
 export class ProductSummaryDto {
 
@@ -75,4 +76,7 @@ export class ProductSummaryDto {
     example: null,
   })
   primaryImageFileId: string | null;
+
+  @ApiProperty({ type: SustainabilityAttributeDto, isArray: true })
+  sustainabilityAttributes: SustainabilityAttributeDto[];
 }

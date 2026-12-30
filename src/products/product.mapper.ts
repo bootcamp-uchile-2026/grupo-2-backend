@@ -1,9 +1,10 @@
 import { ProductEntity } from '../models/product.entity';
 import { ProductSummaryDto } from '../dto/product-summary.dto';
+import { SustainabilityAttributeDto } from '../dto/product-green-footprint.dto';
 
 export class ProductMapper {
 
-    static toSummaryDto(product: ProductEntity, activeOfferPrice: number | null, greenPoints: number, rating: number | null, reviewCount: number, primaryImageFileId: string | null): ProductSummaryDto {
+    static toSummaryDto(product: ProductEntity, activeOfferPrice: number | null, greenPoints: number, rating: number | null, reviewCount: number, primaryImageFileId: string | null, sustainabilityAttributes: SustainabilityAttributeDto[]): ProductSummaryDto {
 
         const finalPrice = activeOfferPrice ?? product.price;
 
@@ -31,6 +32,7 @@ export class ProductMapper {
             rating,
             reviewCount,
             primaryImageFileId,
+            sustainabilityAttributes,
         };
     }
 }

@@ -26,7 +26,8 @@ import { ProductNotFoundError } from '../common/errors/product-not-found.error';
 import { ProductMapper } from './product.mapper';
 import { FavoriteEntity } from '../models/favorite.entity';
 import { CategoryEntity } from '../models/category.entity';
-import { SustainabilityAttributeEntity } from '../models/sustainability-attribute.entity';
+import { SustainabilityAttributeEntity, SustainabilityClassification } from '../models/sustainability-attribute.entity';
+import { SustainabilityAttributeDto, SustainabilityAttributeGroupDto } from '../dto/product-green-footprint.dto';
 import { CreateProductDto } from '../dto/create-product.dto';
 import { ManagedProductDto } from '../dto/managed-product.dto';
 import { ProductSpecializedDetailsDto } from '../dto/product-specialized-details.dto';
@@ -52,6 +53,8 @@ export class ProductsService {
 
     @InjectRepository(ProductSustainabilityAttributeEntity)
     private readonly sustainabilityRepository: Repository<ProductSustainabilityAttributeEntity>,
+    @InjectRepository(SustainabilityAttributeEntity)
+    private readonly sustainabilityAttributesRepository: Repository<SustainabilityAttributeEntity>,
 
     @InjectRepository(FoodDetailEntity)
     private readonly foodDetailsRepository: Repository<FoodDetailEntity>,
@@ -126,7 +129,9 @@ export class ProductsService {
       product.id IN (
         SELECT psa.product_id
         FROM product_sustainability_attributes psa
-        WHERE psa.sustainability_attribute_id IN (:...attributeIds)
+        INNER JOIN sustainability_attributes sa ON sa.id = psa.sustainability_attribute_id
+        WHERE sa.is_active = true
+        AND psa.sustainability_attribute_id IN (:...attributeIds)
         GROUP BY psa.product_id
         HAVING COUNT(DISTINCT psa.sustainability_attribute_id) = :attributeCount
       )
@@ -332,18 +337,13 @@ export class ProductsService {
 
     const detail = await this.toDetailDto(product, images);
 
-    const attributes = await this.sustainabilityRepository.find({
-      where: { productId: product.id },
-      order: { sustainabilityAttributeId: 'ASC' },
-    });
-
     return {
       ...detail,
       isActive: product.isActive,
       configuredOfferPrice: product.offerPrice,
       offerStartAt: product.offerStartAt,
       offerEndAt: product.offerEndAt,
-      sustainabilityAttributeIds: attributes.map(item => item.sustainabilityAttributeId),
+      sustainabilityAttributeIds: detail.sustainabilityAttributes.map(item => item.id),
       images: images.map(image => ({
         id: image.id,
         productId: image.productId,
@@ -744,11 +744,11 @@ export class ProductsService {
     }
 
     const attributes = await manager.find(SustainabilityAttributeEntity, {
-      where: { id: In(attributeIds) },
+      where: { id: In(attributeIds), isActive: true },
     });
 
     if (attributes.length !== attributeIds.length) {
-      throw new InvalidProductError('Uno o más atributos de sustentabilidad no existen.');
+      throw new InvalidProductError('Uno o más atributos de sustentabilidad no existen o están inactivos.');
     }
   }
 
@@ -835,6 +835,34 @@ export class ProductsService {
     return this.toManagedProductDto(product);
   }
 
+  async findSustainabilityAttributes(): Promise<SustainabilityAttributeGroupDto[]> {
+    const attributes = await this.sustainabilityAttributesRepository.find({
+      where: { isActive: true },
+      order: { id: 'ASC' },
+    });
+
+    const groups = [
+      { classification: SustainabilityClassification.ENVIRONMENTAL, name: 'Ambientales' },
+      { classification: SustainabilityClassification.COMPOSITION, name: 'Composición' },
+      { classification: SustainabilityClassification.ETHICAL, name: 'Éticos' },
+    ];
+
+    return groups.map(group => ({
+      ...group,
+      attributes: attributes.filter(item => item.classification === group.classification)
+        .map(item => this.toSustainabilityAttributeDto(item)),
+    }));
+  }
+
+  private toSustainabilityAttributeDto(attribute: SustainabilityAttributeEntity): SustainabilityAttributeDto {
+    return {
+      id: attribute.id,
+      name: attribute.name,
+      description: attribute.description,
+      classification: attribute.classification,
+    };
+  }
+
   async findGreenFootprint(productId: number): Promise<ProductGreenFootprintDto> {
     const product = await this.findPublicProduct(productId);
 
@@ -848,11 +876,9 @@ export class ProductsService {
       productId: product.id,
       co2Avoided: Number(product.co2Avoided),
       greenPoints: this.calculateGreenPoints(product.co2Avoided),
-      sustainabilityAttributes: attributes.map(item => ({
-        id: item.sustainabilityAttribute.id,
-        name: item.sustainabilityAttribute.name,
-        description: item.sustainabilityAttribute.description,
-      }))
+      sustainabilityAttributes: attributes
+        .filter(item => item.sustainabilityAttribute.isActive)
+        .map(item => this.toSustainabilityAttributeDto(item.sustainabilityAttribute))
     };
   }
 
@@ -1101,6 +1127,24 @@ export class ProductsService {
       },
     });
 
+    const attributes = await this.sustainabilityRepository.find({
+      where: { productId: In(productIds) },
+      relations: { sustainabilityAttribute: true },
+      order: { sustainabilityAttributeId: 'ASC' },
+    });
+
+    const attributesMap = new Map<number, SustainabilityAttributeDto[]>();
+
+    for (const item of attributes) {
+      if (!item.sustainabilityAttribute.isActive) {
+        continue;
+      }
+
+      const values = attributesMap.get(item.productId) ?? [];
+      values.push(this.toSustainabilityAttributeDto(item.sustainabilityAttribute));
+      attributesMap.set(item.productId, values);
+    }
+
     const reviewMap = new Map(
       reviews.map(review => [Number(review.productId), review]),
     );
@@ -1126,6 +1170,7 @@ export class ProductsService {
         rating,
         reviewCount,
         imageMap.get(product.id) ?? null,
+        attributesMap.get(product.id) ?? [],
       );
     });
   }

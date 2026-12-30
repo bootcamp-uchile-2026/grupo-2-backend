@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { SustainabilityClassification } from '../models/sustainability-attribute.entity';
 
 export class SustainabilityAttributeDto {
 
@@ -13,6 +14,21 @@ export class SustainabilityAttributeDto {
     nullable: true,
   })
   description: string | null;
+
+  @ApiProperty({ enum: SustainabilityClassification, example: SustainabilityClassification.ENVIRONMENTAL })
+  classification: SustainabilityClassification;
+}
+
+export class SustainabilityAttributeGroupDto {
+
+  @ApiProperty({ enum: SustainabilityClassification })
+  classification: SustainabilityClassification;
+
+  @ApiProperty({ example: 'Ambientales' })
+  name: string;
+
+  @ApiProperty({ type: SustainabilityAttributeDto, isArray: true })
+  attributes: SustainabilityAttributeDto[];
 }
 
 export class ProductGreenFootprintDto {

@@ -17,6 +17,7 @@ import { ClothingDetailEntity } from '../models/clothing-detail.entity';
 import { PetDetailEntity } from '../models/pet-detail.entity';
 import { CraftDetailEntity } from '../models/craft-detail.entity';
 import { FilesModule } from '../files/files.module';
+import { SustainabilityAttributeEntity } from '../models/sustainability-attribute.entity';
 
 @Module({
     imports: [
@@ -27,6 +28,7 @@ import { FilesModule } from '../files/files.module';
             OrderItemEntity,
             ReturnItemEntity,
             ProductSustainabilityAttributeEntity,
+            SustainabilityAttributeEntity,
             FoodDetailEntity,
             PersonalCareDetailEntity,
             GardenDetailEntity,
