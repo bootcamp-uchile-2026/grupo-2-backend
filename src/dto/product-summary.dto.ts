@@ -6,6 +6,9 @@ export class ProductSummaryDto {
   @ApiProperty({ example: 65 })
   id: number;
 
+  @ApiProperty({ example: 'PRD-000001', readOnly: true })
+  productCode: string;
+
   @ApiProperty({ example: 'Miel de Ulmo Artesanal 500 g' })
   name: string;
 

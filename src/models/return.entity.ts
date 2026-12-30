@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { OrderEntity } from './order.entity';
 import { UserEntity } from './user.entity';
 
@@ -10,6 +10,8 @@ export enum ReturnStatus {
 }
 
 @Entity({ name: 'returns' })
+@Index('idx_returns_processed_by', ['processedBy'])
+@Index('idx_returns_order', ['orderId'])
 export class ReturnEntity {
 
     @PrimaryGeneratedColumn('identity')

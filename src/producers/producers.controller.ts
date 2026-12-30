@@ -28,7 +28,6 @@ import { StatisticsQueryDto } from '../dto/statistics-query.dto';
 import { CreateProductDto } from '../dto/create-product.dto';
 import { UpdateProductDto } from '../dto/update-product.dto';
 import { ManagedProductDto } from '../dto/managed-product.dto';
-import { CategoryExistsPipe } from '../common/pipes/category-exists.pipe';
 import { CreateProducerDto } from '../dto/create-producer.dto';
 import { UpdateProducerDto } from '../dto/update-producer.dto';
 import { ChangePasswordDto } from '../dto/change-password.dto';
@@ -95,12 +94,12 @@ export class ProducersController {
     description: 'Acceso no autorizado.'
   })
   @ApiNotFoundResponse({ type: ErrorResponseDto,
-    description: 'Productor o categoría no encontrada.'
+    description: 'Productor no encontrado.'
   })
   @ApiConflictResponse({ type: ErrorResponseDto,
-    description: 'Atributos especializados o de sustentabilidad inválidos.'
+    description: 'Conflicto con los requisitos de publicación del producto.'
   })
-  createProduct(@Param('producerId', ParseIdPipe) producerId: number, @Body(CategoryExistsPipe) dto: CreateProductDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ManagedProductDto> {
+  createProduct(@Param('producerId', ParseIdPipe) producerId: number, @Body() dto: CreateProductDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ManagedProductDto> {
     return this.producersService.createProduct(producerId, dto, user.id);
   }
 

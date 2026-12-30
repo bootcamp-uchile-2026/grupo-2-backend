@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { UserEntity } from './user.entity';
 import { FileEntity } from './file.entity';
 
@@ -9,6 +9,8 @@ export enum ArticleStatus {
 }
 
 @Entity({ name: 'articles' })
+@Index('idx_articles_cover_file', ['coverFileId'])
+@Index('idx_articles_author', ['authorId'])
 export class ArticleEntity {
 
     @PrimaryGeneratedColumn('identity')

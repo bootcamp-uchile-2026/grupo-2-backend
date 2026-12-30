@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check, Index } from 'typeorm';
 import { CustomerEntity } from './customer.entity';
 import { AddressEntity } from './address.entity';
 
@@ -29,6 +29,10 @@ export enum PaymentStatus {
 }
 
 @Entity({ name: 'orders' })
+@Index('idx_orders_status', ['status'])
+@Index('idx_orders_created_at', ['createdAt'])
+@Index('idx_orders_customer', ['customerId'])
+@Index('idx_orders_address', ['addressId'])
 @Check('chk_orders_shipping_details', `(
     (shipping_carrier IS NULL AND tracking_number IS NULL)
     OR (

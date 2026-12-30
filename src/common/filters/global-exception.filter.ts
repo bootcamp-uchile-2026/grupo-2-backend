@@ -46,12 +46,19 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         ReturnNotFoundError,
     ];
 
+    private readonly badRequestErrors = [
+        InvalidCurrentPasswordError,
+        ReviewNotAllowedError,
+        InvalidReturnError,
+        InvalidProductError,
+    ];
+
     private readonly conflictErrors = [
         DuplicateEmailError, FavoriteAlreadyExistsError, EmptyCartError,
         InsufficientStockError, InsufficientGreenPointsError,
         CheckoutTotalChangedError, InvalidOrderStatusError,
-        ReviewAlreadyExistsError, ReviewNotAllowedError, InvalidReturnError,
-        InvalidReturnStatusError, InvalidProductError,
+        ReviewAlreadyExistsError,
+        InvalidReturnStatusError,
     ];
 
     catch(exception: unknown, host: ArgumentsHost): void {
@@ -91,10 +98,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
                 message = 'Servicio temporalmente no disponible.';
             }
 
-        } else if (exception instanceof InvalidCurrentPasswordError) {
+        } else if (this.badRequestErrors.some(type => exception instanceof type)) {
 
             statusCode = 400;
-            message = exception.message;
+            message = (exception as Error).message;
 
         } else if (this.notFoundErrors.some(type => exception instanceof type)) {
 

@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check, Index } from 'typeorm';
 import { FileEntity } from './file.entity';
 
 export enum UserRole {
@@ -8,6 +8,7 @@ export enum UserRole {
 }
 
 @Entity({ name: 'users' })
+@Index('idx_users_profile_file', ['profileFileId'])
 @Check('chk_users_auth_credentials', '"password_hash" IS NOT NULL OR "google_sub" IS NOT NULL')
 @Check('chk_users_google_role', '"google_sub" IS NULL OR "role" = \'CUSTOMER\'')
 export class UserEntity {

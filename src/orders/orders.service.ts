@@ -1,3 +1,5 @@
+import { AdminOrderQueryDto } from '../dto/admin-order-query.dto';
+import { AdminOrderPageDto } from '../dto/admin-order-page.dto';
 import { imageUrl } from '../common/utils/image-url';
 import { toPage } from '../common/utils/to-page';
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
@@ -357,11 +359,6 @@ export class OrdersService {
     async findOrderByCustomer(customerId: number, orderId: number, userId: number): Promise<OrderResponseDto> {
         await this.customersService.validateOwnership(customerId, userId, true);
 
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
 
         const order = await this.dataSource.manager.findOne(
             OrderEntity,
@@ -386,21 +383,95 @@ export class OrdersService {
         return OrderMapper.toResponseDto(order, orderItems, history);
     }
 
-    async findAllOrders(query: OrderQueryDto) {
+    async findAllOrders(query: AdminOrderQueryDto): Promise<AdminOrderPageDto> {
+
+        const { search, startDate, endDate } = query;
+
+        if (startDate && endDate && startDate > endDate) {
+            throw new BadRequestException('La fecha inicial no puede ser posterior a la fecha final.');
+        }
 
         const queryBuilder = this.dataSource.manager
-            .createQueryBuilder(OrderEntity, 'order');
+            .createQueryBuilder(OrderEntity, 'order')
+            .innerJoin('customers', 'customer', 'customer.id = order.customerId')
+            .innerJoin('users', 'customerUser', 'customerUser.id = customer.user_id');
 
-        return this.paginateOrders(queryBuilder, query);
+        if (search?.trim()) {
+            queryBuilder.andWhere(`(
+                ('BO-' || LPAD("order".id::text, GREATEST(6, LENGTH("order".id::text)), '0')) ILIKE :search
+                OR CONCAT_WS(' ', "customerUser".first_name, "customerUser".last_name) ILIKE :search
+                OR EXISTS (
+                    SELECT 1
+                    FROM order_items oi
+                    JOIN products p ON p.id = oi.product_id
+                    JOIN producers pr ON pr.id = p.producer_id
+                    WHERE oi.order_id = "order".id
+                    AND pr.business_name ILIKE :search
+                )
+            )`, { search: `%${search.trim().replace(/^#/, '')}%` });
+        }
+
+        if (startDate) {
+            queryBuilder.andWhere(
+                `order.createdAt >= (CAST(:startDate AS date)::timestamp AT TIME ZONE 'America/Santiago')`,
+                { startDate },
+            );
+        }
+
+        if (endDate) {
+            queryBuilder.andWhere(
+                `order.createdAt < ((CAST(:endDate AS date) + 1)::timestamp AT TIME ZONE 'America/Santiago')`,
+                { endDate },
+            );
+        }
+
+        const result = await this.paginateOrders(queryBuilder, query);
+
+        if (result.content.length === 0) {
+            return { ...result, content: [] };
+        }
+
+        const orderIds = result.content.map(order => order.id);
+        const customerIds = [...new Set(result.content.map(order => order.customerId))];
+
+        const customers = await this.dataSource.manager.find(CustomerEntity, {
+            where: { id: In(customerIds) },
+            relations: { user: true },
+        });
+
+        const producers = await this.dataSource.manager
+            .createQueryBuilder(OrderItemEntity, 'item')
+            .innerJoin(ProductEntity, 'product', 'product.id = item.productId')
+            .innerJoin('producers', 'producer', 'producer.id = product.producerId')
+            .select('item.orderId', 'orderId')
+            .addSelect('producer.id', 'id')
+            .addSelect('producer.business_name', 'businessName')
+            .where('item.orderId IN (:...orderIds)', { orderIds })
+            .distinct(true)
+            .orderBy('producer.id', 'ASC')
+            .getRawMany<{ orderId: number; id: number; businessName: string }>();
+
+        const customerMap = new Map(customers.map(customer => [
+            customer.id,
+            [customer.user.firstName, customer.user.lastName].filter(Boolean).join(' '),
+        ]));
+
+        const content = result.content.map(order => ({
+            ...order,
+            customerName: customerMap.get(order.customerId) ?? '',
+            producers: producers
+                .filter(producer => Number(producer.orderId) === order.id)
+                .map(producer => ({
+                    id: Number(producer.id),
+                    businessName: producer.businessName,
+                })),
+        }));
+
+        return { ...result, content };
     }
 
     async findOrderByAdmin(orderId: number): Promise<AdminOrderResponseDto> {
 
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
 
         const order = await this.dataSource.manager.findOne(
             OrderEntity,
@@ -480,11 +551,6 @@ export class OrdersService {
 
     async cancelOrderByCustomer(customerId: number, orderId: number, userId: number): Promise<OrderResponseDto> {
 
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
 
         const result = await this.dataSource.transaction(async manager => {
 
@@ -551,11 +617,6 @@ export class OrdersService {
 
     async updateOrderStatus(orderId: number, dto: UpdateOrderStatusDto, userId: number): Promise<AdminOrderResponseDto> {
 
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
 
         const result = await this.dataSource.transaction(async manager => {
 
@@ -862,11 +923,6 @@ export class OrdersService {
 
         await this.producersService.validateOwnership(producerId, userId);
 
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
 
         const order = await this.dataSource.manager.findOne(
             OrderEntity,

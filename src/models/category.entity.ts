@@ -1,7 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { FileEntity } from './file.entity';
 
 @Entity({ name: 'categories' })
+@Index('idx_categories_image_file', ['imageFileId'])
 export class CategoryEntity {
 
     @PrimaryGeneratedColumn('identity')

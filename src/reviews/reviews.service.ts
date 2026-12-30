@@ -151,11 +151,6 @@ export class ReviewsService {
 
     async update(customerId: number, reviewId: number, dto: UpdateReviewDto, userId: number): Promise<CustomerReviewDto> {
 
-        if (!Number.isInteger(reviewId) || reviewId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
 
         if (
             dto.rating === undefined &&

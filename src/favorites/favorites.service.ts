@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { FavoriteEntity } from '../models/favorite.entity';
@@ -55,11 +55,6 @@ export class FavoritesService {
 
     async remove(customerId: number, productId: number, userId: number): Promise<void> {
 
-        if (!Number.isInteger(productId) || productId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
 
         await this.customersService.validateOwnership(
             customerId, userId, true,

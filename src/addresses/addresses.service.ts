@@ -41,7 +41,6 @@ export class AddressesService {
     }
 
     async findOne(customerId: number, addressId: number, userId: number): Promise<AddressResponseDto> {
-        this.validateAddressId(addressId);
         await this.customersService.validateOwnership(customerId, userId, true);
 
         const address = await this.addressRepository.findOne({
@@ -103,7 +102,6 @@ export class AddressesService {
     }
 
     async update(customerId: number, addressId: number, dto: UpdateAddressDto, userId: number): Promise<AddressResponseDto> {
-        this.validateAddressId(addressId);
         await this.customersService.validateOwnership(customerId, userId, true);
 
         return this.dataSource.transaction(async manager => {
@@ -166,7 +164,6 @@ export class AddressesService {
     }
 
     async setDefault(customerId: number, addressId: number, userId: number): Promise<AddressResponseDto> {
-        this.validateAddressId(addressId);
         await this.customersService.validateOwnership(customerId, userId, true);
 
         return this.dataSource.transaction(async manager => {
@@ -195,7 +192,6 @@ export class AddressesService {
     }
 
     async remove(customerId: number, addressId: number, userId: number): Promise<void> {
-        this.validateAddressId(addressId);
         await this.customersService.validateOwnership(customerId, userId, true);
 
         await this.dataSource.transaction(async manager => {
@@ -283,14 +279,6 @@ export class AddressesService {
 
         if (!customer) {
             throw new CustomerNotFoundError();
-        }
-    }
-    private validateAddressId(addressId: number): void {
-
-        if (!Number.isInteger(addressId) || addressId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
         }
     }
     private validateText(value: string): string {

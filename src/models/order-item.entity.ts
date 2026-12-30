@@ -5,6 +5,8 @@ import { OrderEntity } from './order.entity';
 import { ProductEntity } from './product.entity';
 
 @Entity({ name: 'order_items' })
+@Index('idx_order_items_product_id', ['productId'])
+@Index('idx_order_items_variant_id', ['productVariantId'])
 @Index('idx_order_items_primary_image', ['primaryImageFileId'])
 @Unique('uq_order_items_variant', ['orderId', 'productVariantId'])
 @Check(

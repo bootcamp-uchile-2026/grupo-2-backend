@@ -8,7 +8,7 @@ import { StockNotificationDeliveryService } from '../stock-notifications/stock-n
 import { ProductVariantsService } from './product-variants.service';
 import { ManagedProductSummaryDto } from '../dto/managed-product-summary.dto';
 import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, SelectQueryBuilder, In, IsNull, EntityManager, DataSource } from 'typeorm';
 import { ProductEntity, ProductPublicationStatus, isCompleteProduct } from '../models/product.entity';
@@ -42,7 +42,6 @@ import { SustainabilityAttributeDto, SustainabilityAttributeGroupDto } from '../
 import { CreateProductDto } from '../dto/create-product.dto';
 import { ManagedProductDto } from '../dto/managed-product.dto';
 import { ProductSpecializedDetailsDto } from '../dto/product-specialized-details.dto';
-import { CategoryNotFoundError } from '../common/errors/category-not-found.error';
 import { InvalidProductError } from '../common/errors/invalid-product.error';
 import { UpdateProductDto } from '../dto/update-product.dto';
 import { FilesService } from '../files/files.service';
@@ -332,7 +331,7 @@ export class ProductsService {
   private async toDetailDto(product: ProductEntity, productImages?: ProductImageEntity[]): Promise<ProductDetailDto> {
 
     if (!isCompleteProduct(product) || !product.category) {
-      throw new InvalidProductError('El producto contiene información comercial incompleta.');
+      throw new ConflictException('El producto contiene información comercial incompleta.');
     }
 
     const [summary] = await this.toSummaryDtos([product], new Date());
@@ -408,6 +407,19 @@ export class ProductsService {
       queryBuilder.andWhere('product.publicationStatus = :publicationStatus', {
         publicationStatus: pagination.publicationStatus,
       });
+    }
+
+    if (pagination.search?.trim()) {
+      queryBuilder.andWhere(`(
+        product.name ILIKE :search
+        OR ('PRD-' || LPAD(product.id::text, GREATEST(6, LENGTH(product.id::text)), '0')) ILIKE :search
+        OR EXISTS (
+          SELECT 1
+          FROM product_variants variant
+          WHERE variant.product_id = product.id
+          AND variant.sku ILIKE :search
+        )
+      )`, { search: `%${pagination.search.trim()}%` });
     }
 
     return this.paginateProducts(queryBuilder, pagination, new Date(), true);
@@ -625,7 +637,7 @@ export class ProductsService {
       if (dto.categoryId !== undefined && dto.categoryId !== product.categoryId) {
 
         if (product.publicationStatus !== ProductPublicationStatus.DRAFT) {
-          throw new InvalidProductError('Solo se puede cambiar la categoría de un borrador.');
+          throw new ConflictException('Solo se puede cambiar la categoría de un borrador.');
         }
 
         const category = await manager.findOne(CategoryEntity, {
@@ -633,7 +645,7 @@ export class ProductsService {
         });
 
         if (!category) {
-          throw new CategoryNotFoundError();
+          throw new BadRequestException('La categoría indicada no existe.');
         }
 
         await manager.delete(FoodDetailEntity, { productId });
@@ -705,7 +717,7 @@ export class ProductsService {
         });
 
         if (!category) {
-          throw new CategoryNotFoundError();
+          throw new BadRequestException('La categoría indicada no existe.');
         }
 
         await this.saveSpecializedDetails(product.id, category.name, dto.details, manager);
@@ -748,7 +760,7 @@ export class ProductsService {
   private requireCompleteProduct(product: ProductEntity) {
 
     if (!isCompleteProduct(product)) {
-      throw new InvalidProductError('Debe completar los campos obligatorios del producto.');
+      throw new ConflictException('Debe completar los campos obligatorios del producto.');
     }
 
     return product;
@@ -775,7 +787,7 @@ export class ProductsService {
     };
 
     if (!transitions[current].includes(next)) {
-      throw new InvalidProductError('La transición de estado de publicación no está permitida.');
+      throw new ConflictException('La transición de estado de publicación no está permitida.');
     }
   }
 
@@ -965,7 +977,7 @@ export class ProductsService {
       });
 
       if (dto.categoryId !== undefined && !category) {
-        throw new CategoryNotFoundError();
+        throw new BadRequestException('La categoría indicada no existe.');
       }
 
       if (!category && dto.details !== undefined) {

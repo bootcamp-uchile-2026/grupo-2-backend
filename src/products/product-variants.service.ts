@@ -83,6 +83,7 @@ export class ProductVariantsService {
 
         return variants.map(variant => ({
             id: variant.id,
+            sku: variant.sku,
             productId: variant.productId,
             size: variant.size,
             color: variant.color,
