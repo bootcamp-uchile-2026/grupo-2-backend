@@ -1,7 +1,7 @@
 import { CreateProductVariantDto } from './create-product-variant.dto';
 import { ProductPublicationStatus } from '../models/product.entity';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString,IsNotEmpty,MaxLength,IsInt,IsNumber,Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,ValidateNested } from 'class-validator';
+import { IsString,IsNotEmpty,MaxLength,IsInt,IsNumber,Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,ValidateNested, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, Matches } from 'class-validator';
 import { ProductSpecializedDetailsDto }
@@ -117,4 +117,12 @@ export class CreateProductDto {
     @ValidateNested({ each: true })
     @Type(() => CreateProductVariantDto)
     variants?: CreateProductVariantDto[];
+
+    @ApiPropertyOptional({
+        example: false,
+        description: 'Mostrar el producto como destacado en el perfil público del productor.',
+    })
+    @ValidateIf((object, value) => value !== undefined)
+    @IsBoolean()
+    isFeatured?: boolean;
 }

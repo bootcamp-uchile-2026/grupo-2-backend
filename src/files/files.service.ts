@@ -53,6 +53,16 @@ export class FilesService {
             };
         }
 
+        if (domain === 'perfiles') {
+            await this.validatePublicProducerProfile(file.id);
+
+            return {
+                id: file.id,
+                url: `/files/${file.id}/content`,
+                mimeType: file.mimeType,
+            };
+        }
+
         if (domain === 'productos') {
 
             await this.validatePublishedProductImage(file.id);
@@ -76,6 +86,20 @@ export class FilesService {
         }
 
         throw new NotFoundException('Imagen no encontrada.');
+    }
+
+    private async validatePublicProducerProfile(fileId: string): Promise<void> {
+        const exists = await this.userRepository
+            .createQueryBuilder('user')
+            .innerJoin('producers', 'producer', 'producer.user_id = user.id')
+            .where('user.profileFileId = :fileId', { fileId })
+            .andWhere('user.role = :role', { role: UserRole.PRODUCER })
+            .andWhere('user.isActive = true')
+            .getExists();
+
+        if (!exists) {
+            throw new NotFoundException('Imagen no encontrada.');
+        }
     }
 
     private async findExistingFile(fileId: string): Promise<FileEntity> {
@@ -194,6 +218,8 @@ export class FilesService {
             await this.validatePublishedProductImage(file.id);
         } else if (file.storageKey.startsWith('articulos/')) {
             await this.validatePublishedCover(file.id);
+        } else if (file.storageKey.startsWith('perfiles/')) {
+            await this.validatePublicProducerProfile(file.id);
         } else {
             throw new NotFoundException('Imagen no encontrada.');
         }

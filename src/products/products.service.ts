@@ -1,3 +1,6 @@
+import { ManagedProductPageDto } from '../dto/managed-product-page.dto';
+import { ProductPageDto } from '../dto/product-page.dto';
+import { ProducerProductsQueryDto } from '../dto/producer-products-query.dto';
 import { OrderItemEntity } from '../models/order-item.entity';
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { ProductVariantsService } from './product-variants.service';
@@ -32,7 +35,7 @@ import { ProductNotFoundError } from '../common/errors/product-not-found.error';
 import { ProductMapper } from './product.mapper';
 import { FavoriteEntity } from '../models/favorite.entity';
 import { CategoryEntity } from '../models/category.entity';
-import { SustainabilityAttributeEntity, SustainabilityClassification } from '../models/sustainability-attribute.entity';
+import { SustainabilityAttributeEntity, SustainabilityClassification, SustainabilityScope } from '../models/sustainability-attribute.entity';
 import { SustainabilityAttributeDto, SustainabilityAttributeGroupDto } from '../dto/product-green-footprint.dto';
 import { CreateProductDto } from '../dto/create-product.dto';
 import { ManagedProductDto } from '../dto/managed-product.dto';
@@ -140,6 +143,7 @@ export class ProductsService {
         FROM product_sustainability_attributes psa
         INNER JOIN sustainability_attributes sa ON sa.id = psa.sustainability_attribute_id
         WHERE sa.is_active = true
+        AND sa.scope IN ('PRODUCT', 'BOTH')
         AND psa.sustainability_attribute_id IN (:...attributeIds)
         GROUP BY psa.product_id
         HAVING COUNT(DISTINCT psa.sustainability_attribute_id) = :attributeCount
@@ -656,6 +660,10 @@ export class ProductsService {
         product.categoryId = category.id;
       }
 
+      if (dto.isFeatured !== undefined) {
+        product.isFeatured = dto.isFeatured;
+      }
+
       if (dto.publicationStatus !== undefined) {
         this.validatePublicationTransition(product.publicationStatus, dto.publicationStatus);
         product.publicationStatus = dto.publicationStatus;
@@ -918,7 +926,11 @@ export class ProductsService {
     }
 
     const attributes = await manager.find(SustainabilityAttributeEntity, {
-      where: { id: In(attributeIds), isActive: true },
+      where: {
+        id: In(attributeIds),
+        isActive: true,
+        scope: In([SustainabilityScope.PRODUCT, SustainabilityScope.BOTH]),
+      },
     });
 
     if (attributes.length !== attributeIds.length) {
@@ -987,6 +999,7 @@ export class ProductsService {
         price: dto.price ?? null,
         co2Avoided: dto.co2Avoided?.toFixed(4) ?? null,
         productionProcess: dto.productionProcess?.trim() ?? null,
+        isFeatured: dto.isFeatured ?? false,
         publicationStatus,
         deletedAt: null,
         offerPrice: null,
@@ -1045,7 +1058,10 @@ export class ProductsService {
 
   async findSustainabilityAttributes(): Promise<SustainabilityAttributeGroupDto[]> {
     const attributes = await this.sustainabilityAttributesRepository.find({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        scope: In([SustainabilityScope.PRODUCT, SustainabilityScope.BOTH]),
+      },
       order: { id: 'ASC' },
     });
 
@@ -1119,7 +1135,11 @@ export class ProductsService {
       materials: await this.findMaterials(product.id),
       productionProcess: product.productionProcess,
       sustainabilityAttributes: attributes
-        .filter(item => item.sustainabilityAttribute.isActive)
+        .filter(item =>
+          item.sustainabilityAttribute.isActive &&
+          [SustainabilityScope.PRODUCT, SustainabilityScope.BOTH]
+            .includes(item.sustainabilityAttribute.scope),
+        )
         .map(item => this.toSustainabilityAttributeDto(item.sustainabilityAttribute))
     };
   }
@@ -1188,10 +1208,14 @@ export class ProductsService {
     return this.toSummaryDtos(relatedProducts, new Date());
   }
 
-  async findProductsByProducer(producerId: number, pagination: PaginationDto) {
+  async findProductsByProducer(producerId: number, pagination: ProducerProductsQueryDto) {
 
     const queryBuilder = this.createPublicProductsQuery()
       .andWhere('product.producerId = :producerId', { producerId });
+
+    if (pagination.featured !== undefined) {
+      queryBuilder.andWhere('product.isFeatured = :featured', { featured: pagination.featured });
+    }
 
     return this.paginateProducts(queryBuilder, pagination, new Date());
   }
@@ -1227,7 +1251,9 @@ export class ProductsService {
       .andWhere('user.role = :role', { role: UserRole.PRODUCER });
   }
 
-  private async paginateProducts(queryBuilder: SelectQueryBuilder<ProductEntity>, pagination: PaginationDto, now: Date, managed: boolean = false) {
+  private paginateProducts(queryBuilder: SelectQueryBuilder<ProductEntity>, pagination: PaginationDto, now: Date, managed?: false): Promise<ProductPageDto>;
+  private paginateProducts(queryBuilder: SelectQueryBuilder<ProductEntity>, pagination: PaginationDto, now: Date, managed: true): Promise<ManagedProductPageDto>;
+  private async paginateProducts(queryBuilder: SelectQueryBuilder<ProductEntity>, pagination: PaginationDto, now: Date, managed: boolean = false): Promise<ProductPageDto | ManagedProductPageDto> {
 
     const { page, size, sortBy, sortDirection } = pagination;
 
@@ -1279,18 +1305,25 @@ export class ProductsService {
       .limit(size)
       .getMany();
 
-    const content = managed
-      ? await this.toManagedSummaryDtos(products, now)
-      : await this.toSummaryDtos(products, now);
-
-    return {
-      content,
+    const paginationResult = {
       page,
       size,
       totalElements,
       totalPages: Math.ceil(totalElements / size),
       sortBy,
       sortDirection,
+    };
+
+    if (managed) {
+      return {
+        ...paginationResult,
+        content: await this.toManagedSummaryDtos(products, now),
+      };
+    }
+
+    return {
+      ...paginationResult,
+      content: await this.toSummaryDtos(products, now),
     };
   }
 
@@ -1390,7 +1423,8 @@ export class ProductsService {
     const attributesMap = new Map<number, SustainabilityAttributeDto[]>();
 
     for (const item of attributes) {
-      if (!item.sustainabilityAttribute.isActive) {
+      if (!item.sustainabilityAttribute.isActive ||
+          ![SustainabilityScope.PRODUCT, SustainabilityScope.BOTH].includes(item.sustainabilityAttribute.scope)) {
         continue;
       }
 

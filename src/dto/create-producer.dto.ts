@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, MinLength, MaxLength, IsOptional, IsBoolean, Equals, IsUrl } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MinLength, MaxLength, IsOptional, IsBoolean, Equals, IsUrl, IsInt, Min, Max, IsArray, ArrayUnique, ArrayMaxSize, ValidateIf } from 'class-validator';
 
 export class CreateProducerDto {
 
@@ -60,4 +60,51 @@ export class CreateProducerDto {
     @IsBoolean()
     @Equals(true, { message: 'Debe aceptar la política de privacidad.' })
     privacyAccepted: boolean;
+
+    @ApiPropertyOptional({ example: 3, type: Number, nullable: true })
+    @IsOptional()
+    @IsInt()
+    @Min(1)
+    @Max(2147483647)
+    categoryId?: number | null;
+
+    @ApiPropertyOptional({ example: 'https://www.instagram.com/huertaviva/', type: String, nullable: true })
+    @IsOptional()
+    @IsUrl({ protocols: ['https'], require_protocol: true })
+    @MaxLength(500)
+    instagramUrl?: string | null;
+
+    @ApiPropertyOptional({ example: 'https://www.facebook.com/huertaviva/', type: String, nullable: true })
+    @IsOptional()
+    @IsUrl({ protocols: ['https'], require_protocol: true })
+    @MaxLength(500)
+    facebookUrl?: string | null;
+
+    @ApiPropertyOptional({ type: String, nullable: true })
+    @IsOptional()
+    @IsUrl({ protocols: ['https'], require_protocol: true })
+    @MaxLength(500)
+    videoUrl?: string | null;
+
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 5000 })
+    @IsOptional()
+    @IsString()
+    @MaxLength(5000)
+    videoDescription?: string | null;
+
+    @ApiPropertyOptional({ type: [Number], example: [6, 11], maxItems: 30 })
+    @ValidateIf((object, value) => value !== undefined)
+    @IsArray()
+    @ArrayUnique()
+    @ArrayMaxSize(30)
+    @IsInt({ each: true })
+    @Min(1, { each: true })
+    @Max(2147483647, { each: true })
+    sustainabilityAttributeIds?: number[];
+
+    @ApiPropertyOptional({ type: String, nullable: true, maxLength: 300 })
+    @IsOptional()
+    @IsString()
+    @MaxLength(300)
+    shortDescription?: string | null;
 }

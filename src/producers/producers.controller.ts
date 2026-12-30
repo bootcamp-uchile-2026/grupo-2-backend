@@ -1,3 +1,9 @@
+import { ProducerPageDto } from '../dto/producer-page.dto';
+import { ManagedProducerPageDto } from '../dto/managed-producer-page.dto';
+import { ProductPageDto } from '../dto/product-page.dto';
+import { SustainabilityAttributeDto } from '../dto/product-green-footprint.dto';
+import { ProducerQueryDto } from '../dto/producer-query.dto';
+import { ProducerProductsQueryDto } from '../dto/producer-products-query.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { ManagedProductPageDto } from '../dto/managed-product-page.dto';
@@ -366,11 +372,12 @@ export class ProducersController {
   })
   @ApiOkResponse({
     description: 'Listado paginado de productores',
+    type: ProducerPageDto,
   })
   @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Parámetros de paginación inválidos',
   })
-  findAll(@Query() pagination: PaginationDto) {
+  findAll(@Query() pagination: ProducerQueryDto): Promise<ProducerPageDto> {
     return this.producersService.findAll(pagination);
   }
 
@@ -383,7 +390,8 @@ export class ProducersController {
     summary: 'Consultar emprendedores activos e inactivos'
   })
   @ApiOkResponse({
-    description: 'Listado paginado de emprendedores.'
+    description: 'Listado paginado de emprendedores.',
+    type: ManagedProducerPageDto
   })
   @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Parámetros de paginación inválidos.'
@@ -394,8 +402,15 @@ export class ProducersController {
   @ApiForbiddenResponse({ type: ErrorResponseDto,
     description: 'Acceso no autorizado.'
   })
-  findManagedProducers(@Query() pagination: PaginationDto) {
+  findManagedProducers(@Query() pagination: PaginationDto): Promise<ManagedProducerPageDto> {
     return this.producersService.findManagedProducers(pagination);
+  }
+
+  @Get('sustainability-attributes')
+  @ApiOperation({ summary: 'Obtener atributos de sustentabilidad de emprendimientos' })
+  @ApiOkResponse({ type: SustainabilityAttributeDto, isArray: true })
+  findAvailableSustainabilityAttributes(): Promise<SustainabilityAttributeDto[]> {
+    return this.producersService.findAvailableSustainabilityAttributes();
   }
 
   @Get(':producerId')
@@ -463,6 +478,7 @@ export class ProducersController {
   })
   @ApiOkResponse({
     description: 'Listado paginado de productos',
+    type: ProductPageDto,
   })
   @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Parámetros inválidos',
@@ -471,7 +487,7 @@ export class ProducersController {
     description: 'Productor no encontrado',
   })
   findProductsByProducer(@Param('producerId', ParseIdPipe) producerId: number,
-    @Query() pagination: PaginationDto) {
+    @Query() pagination: ProducerProductsQueryDto): Promise<ProductPageDto> {
     return this.producersService.findProductsByProducer(producerId, pagination);
   }
 

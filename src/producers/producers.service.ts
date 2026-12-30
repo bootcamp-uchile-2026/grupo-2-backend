@@ -1,3 +1,14 @@
+import { ProducerPageDto } from '../dto/producer-page.dto';
+import { ManagedProducerPageDto } from '../dto/managed-producer-page.dto';
+import { ProductPageDto } from '../dto/product-page.dto';
+import { ProducerQueryDto } from '../dto/producer-query.dto';
+import { ProducerProductsQueryDto } from '../dto/producer-products-query.dto';
+import { CategoryEntity } from '../models/category.entity';
+import { CategoryNotFoundError } from '../common/errors/category-not-found.error';
+import { ProducerSustainabilityAttributeEntity } from '../models/producer-sustainability-attribute.entity';
+import { SustainabilityAttributeEntity, SustainabilityScope } from '../models/sustainability-attribute.entity';
+import { SustainabilityAttributeDto } from '../dto/product-green-footprint.dto';
+import { In } from 'typeorm';
 import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
 import { SessionsService } from '../auth/sessions.service';
 import { AuthService } from '../auth/auth.service';
@@ -72,10 +83,18 @@ export class ProducersService {
 
             const savedUser = await manager.save(user);
 
+            await this.validateCategory(dto.categoryId, manager);
+
             const producer = manager.create(ProducerEntity, {
+                categoryId: dto.categoryId ?? null,
+                instagramUrl: dto.instagramUrl ?? null,
+                facebookUrl: dto.facebookUrl ?? null,
+                videoUrl: dto.videoUrl ?? null,
+                videoDescription: dto.videoDescription?.trim() || null,
                 userId: savedUser.id,
                 businessName,
                 description: dto.description?.trim() || null,
+                shortDescription: dto.shortDescription?.trim() || null,
                 location: dto.location?.trim() || null,
                 websiteUrl: dto.websiteUrl?.trim() || null,
                 logoFileId: null,
@@ -84,53 +103,48 @@ export class ProducersService {
 
             const savedProducer = await manager.save(producer);
 
-            savedProducer.user = savedUser;
+            await this.saveSustainabilityAttributes(savedProducer.id, dto.sustainabilityAttributeIds ?? [], manager);
 
-            return ProducerMapper.toProfileDto(savedProducer);
+            const createdProducer = await this.findProducer(savedProducer.id, manager);
+
+            return ProducerMapper.toProfileDto(
+                createdProducer,
+                await this.findSustainabilityAttributes(savedProducer.id, manager),
+            );
         });
     }
 
-    async findAll(pagination: PaginationDto) {
-        const { page, size, sortBy, sortDirection } = pagination;
-        const allowedSortFields = [
-            'id',
-            'businessName',
-            'location',
-            'createdAt',
-        ];
+    async findAll(pagination: ProducerQueryDto): Promise<ProducerPageDto> {
+        const { page, size, sortBy, sortDirection, categoryId } = pagination;
+        const allowedSortFields = ['id', 'businessName', 'location', 'createdAt'];
 
         if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException(
-                'Campo de ordenamiento inválido.',
-            );
+            throw new BadRequestException('Campo de ordenamiento inválido.');
         }
 
-        const where = {
-            user: {
-                isActive: true,
-                role: UserRole.PRODUCER,
-            },
-        };
+        const query = this.producersRepository.createQueryBuilder('producer')
+            .innerJoinAndSelect('producer.user', 'user')
+            .leftJoinAndSelect('producer.category', 'category')
+            .where('user.isActive = true')
+            .andWhere('user.role = :role', { role: UserRole.PRODUCER });
 
-        const producers = await this.producersRepository.find({
-            where,
-            skip: page * size,
-            take: size,
-            order: {
-                [sortBy]: sortDirection,
-                id: sortBy === 'id' ? sortDirection : 'ASC',
-            },
-        });
+        if (categoryId !== undefined) {
+            query.andWhere('producer.categoryId = :categoryId', { categoryId });
+        }
 
-        const totalElements =
-            await this.producersRepository.count({ where });
+        query.orderBy(`producer.${sortBy}`, sortDirection);
 
-        const content: ProducerSummaryDto[] = producers.map(
-            producer => ProducerMapper.toSummaryDto(producer),
-        );
+        if (sortBy !== 'id') {
+            query.addOrderBy('producer.id', 'ASC');
+        }
+
+        const [producers, totalElements] = await query
+            .skip(page * size)
+            .take(size)
+            .getManyAndCount();
 
         return {
-            content,
+            content: producers.map(producer => ProducerMapper.toSummaryDto(producer)),
             page,
             size,
             totalElements,
@@ -140,7 +154,7 @@ export class ProducersService {
         };
     }
 
-    async findManagedProducers(pagination: PaginationDto) {
+    async findManagedProducers(pagination: PaginationDto): Promise<ManagedProducerPageDto> {
         const { page, size, sortBy, sortDirection } = pagination;
         const allowedSortFields = ['id', 'businessName', 'location', 'createdAt', 'firstName', 'lastName', 'email', 'isActive'];
 
@@ -153,6 +167,7 @@ export class ProducersService {
 
         const query = this.producersRepository.createQueryBuilder('producer')
             .innerJoinAndSelect('producer.user', 'user')
+            .leftJoinAndSelect('producer.category', 'category')
             .where('user.role = :role', { role: UserRole.PRODUCER });
 
         const totalElements = await query.getCount();
@@ -166,7 +181,9 @@ export class ProducersService {
         const producers = await query.skip(page * size).take(size).getMany();
 
         return {
-            content: producers.map(producer => ProducerMapper.toProfileDto(producer)),
+            content: await Promise.all(producers.map(async producer =>
+                ProducerMapper.toProfileDto(producer, await this.findSustainabilityAttributes(producer.id)),
+            )),
             page,
             size,
             totalElements,
@@ -178,7 +195,7 @@ export class ProducersService {
 
     async findOne(producerId: number): Promise<ProducerDetailDto> {
         const producer = await this.findProducer(producerId);
-        return ProducerMapper.toDetailDto(producer);
+        return ProducerMapper.toDetailDto(producer, await this.findSustainabilityAttributes(producerId));
     }
 
     async changePassword(producerId: number, dto: ChangePasswordDto, userId: number): Promise<void> {
@@ -233,6 +250,10 @@ export class ProducersService {
                 producer.businessName = businessName;
             }
 
+            if (dto.shortDescription !== undefined) {
+                producer.shortDescription = dto.shortDescription?.trim() || null;
+            }
+
             if (dto.description !== undefined) {
                 producer.description = dto.description?.trim() || null;
             }
@@ -243,6 +264,20 @@ export class ProducersService {
 
             if (dto.websiteUrl !== undefined) {
                 producer.websiteUrl = dto.websiteUrl?.trim() || null;
+            }
+
+            if (dto.categoryId !== undefined) {
+                await this.validateCategory(dto.categoryId, manager);
+                producer.categoryId = dto.categoryId;
+            }
+
+            if (dto.instagramUrl !== undefined) producer.instagramUrl = dto.instagramUrl;
+            if (dto.facebookUrl !== undefined) producer.facebookUrl = dto.facebookUrl;
+            if (dto.videoUrl !== undefined) producer.videoUrl = dto.videoUrl;
+            if (dto.videoDescription !== undefined) producer.videoDescription = dto.videoDescription?.trim() || null;
+
+            if (dto.sustainabilityAttributeIds !== undefined) {
+                await this.saveSustainabilityAttributes(producer.id, dto.sustainabilityAttributeIds, manager);
             }
 
             user.updatedAt = new Date();
@@ -257,8 +292,14 @@ export class ProducersService {
             });
 
             await manager.update(ProducerEntity, producer.id, {
+                categoryId: producer.categoryId,
+                instagramUrl: producer.instagramUrl,
+                facebookUrl: producer.facebookUrl,
+                videoUrl: producer.videoUrl,
+                videoDescription: producer.videoDescription,
                 businessName: producer.businessName,
                 description: producer.description,
+                shortDescription: producer.shortDescription,
                 location: producer.location,
                 websiteUrl: producer.websiteUrl,
                 updatedAt: producer.updatedAt,
@@ -349,10 +390,10 @@ export class ProducersService {
 
         const producer = await this.findProducer(producerId);
 
-        return ProducerMapper.toProfileDto(producer);
+        return ProducerMapper.toProfileDto(producer, await this.findSustainabilityAttributes(producer.id));
     }
 
-    async findProductsByProducer(producerId: number, pagination: PaginationDto) {
+    async findProductsByProducer(producerId: number, pagination: ProducerProductsQueryDto): Promise<ProductPageDto> {
 
         await this.findProducer(producerId);
 
@@ -560,7 +601,7 @@ export class ProducersService {
 
     async findManagedProducer(producerId: number): Promise<ProducerProfileDto> {
         const producer = await this.findProducer(producerId, undefined, false);
-        return ProducerMapper.toProfileDto(producer);
+        return ProducerMapper.toProfileDto(producer, await this.findSustainabilityAttributes(producer.id));
     }
 
     async updateStatus(producerId: number, dto: UpdateUserStatusDto): Promise<ProducerProfileDto> {
@@ -607,7 +648,7 @@ export class ProducersService {
                     ...(requireActive ? { isActive: true } : {}),
                 },
             },
-            relations: { user: true },
+            relations: { user: true, category: true },
         });
 
         if (!producer) {
@@ -615,5 +656,78 @@ export class ProducersService {
         }
 
         return producer;
+    }
+
+    async findAvailableSustainabilityAttributes(): Promise<SustainabilityAttributeDto[]> {
+        const attributes = await this.dataSource.getRepository(SustainabilityAttributeEntity).find({
+            where: {
+                isActive: true,
+                scope: In([SustainabilityScope.PRODUCER, SustainabilityScope.BOTH]),
+            },
+            order: { id: 'ASC' },
+        });
+
+        return attributes.map(attribute => ({
+            id: attribute.id,
+            name: attribute.name,
+            description: attribute.description,
+            classification: attribute.classification,
+        }));
+    }
+
+    private async validateCategory(categoryId: number | null | undefined, manager: EntityManager): Promise<void> {
+        if (categoryId === null || categoryId === undefined) return;
+
+        const exists = await manager.exists(CategoryEntity, { where: { id: categoryId } });
+
+        if (!exists) {
+            throw new CategoryNotFoundError();
+        }
+    }
+
+    private async findSustainabilityAttributes(producerId: number, manager: EntityManager = this.dataSource.manager): Promise<SustainabilityAttributeDto[]> {
+        const relations = await manager.find(ProducerSustainabilityAttributeEntity, {
+            where: {
+                producerId,
+                sustainabilityAttribute: {
+                    isActive: true,
+                    scope: In([SustainabilityScope.PRODUCER, SustainabilityScope.BOTH]),
+                },
+            },
+            relations: { sustainabilityAttribute: true },
+            order: { sustainabilityAttributeId: 'ASC' },
+        });
+
+        return relations.map(({ sustainabilityAttribute: attribute }) => ({
+            id: attribute.id,
+            name: attribute.name,
+            description: attribute.description,
+            classification: attribute.classification,
+        }));
+    }
+
+    private async saveSustainabilityAttributes(producerId: number, attributeIds: number[], manager: EntityManager): Promise<void> {
+        if (attributeIds.length > 0) {
+            const attributes = await manager.find(SustainabilityAttributeEntity, {
+                where: {
+                    id: In(attributeIds),
+                    isActive: true,
+                    scope: In([SustainabilityScope.PRODUCER, SustainabilityScope.BOTH]),
+                },
+            });
+
+            if (attributes.length !== attributeIds.length) {
+                throw new BadRequestException('Existen atributos de sustentabilidad inválidos o inactivos.');
+            }
+        }
+
+        await manager.delete(ProducerSustainabilityAttributeEntity, { producerId });
+
+        if (attributeIds.length > 0) {
+            await manager.save(ProducerSustainabilityAttributeEntity, attributeIds.map(attributeId => ({
+                producerId,
+                sustainabilityAttributeId: attributeId,
+            })));
+        }
     }
 }

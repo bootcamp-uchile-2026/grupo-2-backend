@@ -39,7 +39,7 @@ export class FilesController {
     @Get(':fileId/content')
     @Header('Cache-Control', 'no-store')
     @ApiOperation({
-        summary: 'Visualizar una imagen de un producto o artículo publicado'
+        summary: 'Visualizar una imagen pública de un producto, artículo o productor activo'
     })
     @ApiParam({
         name: 'fileId',
