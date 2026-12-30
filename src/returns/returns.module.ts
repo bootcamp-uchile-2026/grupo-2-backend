@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ReturnEntity } from '../models/return.entity';
 import { ReturnItemEntity } from '../models/return-item.entity';
 import { CustomersModule } from '../customers/customers.module';
+import { ProductsModule } from '../products/products.module';
 import { ReturnsService } from './returns.service';
 import { CustomerReturnsController } from './customer-returns.controller';
 import { AdminReturnsController } from './admin-returns.controller';
@@ -14,6 +15,7 @@ import { AdminReturnsController } from './admin-returns.controller';
             ReturnItemEntity,
         ]),
         CustomersModule,
+        ProductsModule,
     ],
     controllers: [
         CustomerReturnsController,

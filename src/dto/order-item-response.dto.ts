@@ -67,4 +67,7 @@ export class OrderItemResponseDto {
         example: null,
     })
     preparedAt: Date | null;
+
+    @ApiProperty({ example: 1 })
+    variantId: number;
 }

@@ -71,4 +71,16 @@ export class CartItemResponseDto {
         example: 610,
     })
     greenPoints: number;
+
+    @ApiProperty({ example: 1 })
+    itemId: number;
+
+    @ApiProperty({ example: 1 })
+    variantId: number;
+
+    @ApiProperty({ type: String, nullable: true, example: 'M' })
+    size: string | null;
+
+    @ApiProperty({ type: String, nullable: true, example: 'Verde' })
+    color: string | null;
 }

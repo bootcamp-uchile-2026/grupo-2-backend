@@ -1,3 +1,4 @@
+import { ProductVariantDto } from './product-variant.dto';
 import { ManagedProductSummaryDto } from './managed-product-summary.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { ProductImageDto } from './product-image.dto';
@@ -54,4 +55,7 @@ export class ManagedProductDto extends ManagedProductSummaryDto {
         description: 'Imágenes asociadas al producto',
     })
     images: ProductImageDto[];
+
+    @ApiProperty({ type: [ProductVariantDto] })
+    variants: ProductVariantDto[];
 }

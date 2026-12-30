@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
+import { ProductVariantsService } from './product-variants.service';
 import { ProductEntity } from '../models/product.entity';
+import { ProductVariantEntity } from '../models/product-variant.entity';
 import { ProductMaterialEntity } from '../models/product-material.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
 import { ReviewEntity } from '../models/review.entity';
@@ -24,6 +26,7 @@ import { SustainabilityAttributeEntity } from '../models/sustainability-attribut
     imports: [
         TypeOrmModule.forFeature([
             ProductEntity,
+            ProductVariantEntity,
             ProductMaterialEntity,
             ProductImageEntity,
             ReviewEntity,
@@ -43,7 +46,7 @@ import { SustainabilityAttributeEntity } from '../models/sustainability-attribut
         FilesModule,
     ],
     controllers: [ProductsController],
-    providers: [ProductsService],
-    exports: [ProductsService],
+    providers: [ProductsService, ProductVariantsService],
+    exports: [ProductsService, ProductVariantsService],
 })
 export class ProductsModule { }

@@ -390,7 +390,13 @@ export class ProducersService {
 
             COUNT(*) FILTER (
                 WHERE publication_status = 'PUBLISHED'
-                AND stock = 0
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM product_variants pv
+                    WHERE pv.product_id = products.id
+                    AND pv.is_active = true
+                    AND pv.stock > 0
+                )
             ) AS "outOfStockProducts"
 
         FROM products

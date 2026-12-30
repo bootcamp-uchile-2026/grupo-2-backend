@@ -1,3 +1,4 @@
+import { ProductVariantsService } from './product-variants.service';
 import { ManagedProductSummaryDto } from '../dto/managed-product-summary.dto';
 import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
@@ -85,6 +86,7 @@ export class ProductsService {
 
     private readonly dataSource: DataSource,
 
+    private readonly productVariantsService: ProductVariantsService,
     private readonly filesService: FilesService) { }
 
   async findAll(query: ProductQueryDto) {
@@ -120,7 +122,8 @@ export class ProductsService {
     }
 
     if (query.available !== undefined) {
-      queryBuilder.andWhere(query.available ? 'product.stock > 0' : 'product.stock = 0');
+      const stock = this.productVariantsService.stockExpression();
+      queryBuilder.andWhere(query.available ? `${stock} > 0` : `${stock} = 0`);
     }
 
     if (query.onSale !== undefined) {
@@ -190,6 +193,32 @@ export class ProductsService {
       queryBuilder.andWhere(`(${filters.join(' OR ')})`, { minVolumeMl: query.minVolumeMl, maxVolumeMl: query.maxVolumeMl });
     }
 
+    const variantConditions = [
+      'variant.product_id = product.id',
+      'variant.is_active = true',
+    ];
+
+    const variantParameters: Record<string, string> = {};
+
+    if (query.productSize?.trim()) {
+      variantConditions.push('LOWER(variant.size) = LOWER(:variantSize)');
+      variantParameters.variantSize = query.productSize.trim();
+    }
+
+    if (query.color?.trim()) {
+      variantConditions.push('LOWER(variant.color) = LOWER(:variantColor)');
+      variantParameters.variantColor = query.color.trim();
+    }
+
+    if (variantConditions.length > 2) {
+      queryBuilder.andWhere(`
+        EXISTS (
+          SELECT 1 FROM product_variants variant
+          WHERE ${variantConditions.join(' AND ')}
+        )
+      `, variantParameters);
+    }
+
     const textFilters = [
       { field: 'skinType', column: 'skin_type', value: query.skinType, tables: ['personal_care_details'] },
       { field: 'material', column: 'material', value: query.material, tables: ['garden_details', 'clothing_details', 'pet_details', 'craft_details'] },
@@ -197,8 +226,6 @@ export class ProductsService {
       { field: 'applicationSurface', column: 'application_surface', value: query.applicationSurface, tables: ['home_cleaning_details'] },
       { field: 'fragrance', column: 'fragrance', value: query.fragrance, tables: ['wellness_details'] },
       { field: 'format', column: 'format', value: query.format, tables: ['wellness_details'] },
-      { field: 'productSize', column: 'size', value: query.productSize, tables: ['clothing_details', 'pet_details'] },
-      { field: 'color', column: 'color', value: query.color, tables: ['clothing_details', 'craft_details'] },
       { field: 'petType', column: 'pet_type', value: query.petType, tables: ['pet_details'] },
     ];
 
@@ -334,6 +361,7 @@ export class ProductsService {
       imageFileIds: images.map(image => image.fileId),
       materials: await this.findMaterials(product.id),
       productionProcess: product.productionProcess,
+      variants: await this.productVariantsService.findDtos(product),
       details,
     };
   }
@@ -360,6 +388,7 @@ export class ProductsService {
     return {
       ...detail,
       publicationStatus: product.publicationStatus,
+      variants: await this.productVariantsService.findDtos(product, true),
       configuredOfferPrice: product.offerPrice,
       offerStartAt: product.offerStartAt,
       offerEndAt: product.offerEndAt,
@@ -546,6 +575,10 @@ export class ProductsService {
       throw new BadRequestException('Debe proporcionar al menos un atributo para actualizar.');
     }
 
+    if (dto.stock !== undefined && dto.variants !== undefined) {
+      throw new BadRequestException('Debe proporcionar stock o variantes, pero no ambos.');
+    }
+
     await this.dataSource.transaction(async manager => {
 
       const product = await manager.findOne(ProductEntity, {
@@ -579,10 +612,6 @@ export class ProductsService {
 
       if (dto.price !== undefined) {
         product.price = dto.price;
-      }
-
-      if (dto.stock !== undefined) {
-        product.stock = dto.stock;
       }
 
       if (dto.co2Avoided !== undefined) {
@@ -631,6 +660,16 @@ export class ProductsService {
       if (dto.offerEndAt !== undefined) {
         product.offerEndAt = dto.offerEndAt === null ? null : new Date(dto.offerEndAt);
       }
+
+      if (dto.variants !== undefined) {
+        await this.productVariantsService.saveVariants(product, dto.variants, manager);
+      } else if (dto.stock !== undefined) {
+        await this.productVariantsService.saveSimpleStock(product, dto.stock, manager);
+      }
+
+      const variants = await this.productVariantsService.findAll(product.id, true, manager);
+
+      this.productVariantsService.validateActiveVariants(product, variants);
 
       this.validateOffer(product);
       this.validatePublicationRequirements(product);
@@ -759,9 +798,9 @@ export class ProductsService {
       'Huerto y jardín': ['material', 'heightCm', 'widthCm', 'depthCm', 'weightG', 'usageType'],
       'Limpieza del hogar': ['volumeMl', 'composition', 'applicationSurface'],
       'Aromas y bienestar': ['fragrance', 'volumeMl', 'durationHours', 'format'],
-      'Ropa y accesorios': ['size', 'color', 'material'],
-      'Mascotas': ['petType', 'size', 'weightG', 'material'],
-      'Decoración y artesanía': ['material', 'heightCm', 'widthCm', 'depthCm', 'color', 'weightG'],
+      'Ropa y accesorios': ['material'],
+      'Mascotas': ['petType', 'weightG', 'material'],
+      'Decoración y artesanía': ['material', 'heightCm', 'widthCm', 'depthCm', 'weightG'],
     };
 
     const categoryFields = allowedFields[categoryName];
@@ -833,8 +872,6 @@ export class ProductsService {
       case 'Ropa y accesorios':
         await manager.save(ClothingDetailEntity, {
           productId,
-          size: details.size,
-          color: details.color,
           material: details.material,
         });
         break;
@@ -843,7 +880,6 @@ export class ProductsService {
         await manager.save(PetDetailEntity, {
           productId,
           petType: details.petType,
-          size: details.size,
           weightG: details.weightG == null ? details.weightG : String(details.weightG),
           material: details.material,
         });
@@ -856,7 +892,6 @@ export class ProductsService {
           heightCm: details.heightCm == null ? details.heightCm : String(details.heightCm),
           widthCm: details.widthCm == null ? details.widthCm : String(details.widthCm),
           depthCm: details.depthCm == null ? details.depthCm : String(details.depthCm),
-          color: details.color,
           weightG: details.weightG == null ? details.weightG : String(details.weightG),
         });
         break;
@@ -891,6 +926,10 @@ export class ProductsService {
   }
 
   async create(producerId: number, dto: CreateProductDto): Promise<ManagedProductDto> {
+
+    if (dto.stock !== undefined && dto.variants !== undefined) {
+      throw new BadRequestException('Debe proporcionar stock o variantes, pero no ambos.');
+    }
 
     const publicationStatus = dto.publicationStatus ?? ProductPublicationStatus.PUBLISHED;
 
@@ -932,7 +971,6 @@ export class ProductsService {
         name,
         description,
         price: dto.price ?? null,
-        stock: dto.stock ?? null,
         co2Avoided: dto.co2Avoided?.toFixed(4) ?? null,
         productionProcess: dto.productionProcess?.trim() ?? null,
         publicationStatus,
@@ -947,6 +985,16 @@ export class ProductsService {
       this.validatePublicationRequirements(product);
 
       await manager.save(ProductEntity, product);
+
+      if (dto.variants !== undefined) {
+        await this.productVariantsService.saveVariants(product, dto.variants, manager);
+      } else if (dto.stock !== undefined) {
+        await this.productVariantsService.saveSimpleStock(product, dto.stock, manager);
+      }
+
+      const variants = await this.productVariantsService.findAll(product.id, true, manager);
+
+      this.productVariantsService.validateActiveVariants(product, variants);
 
       if (category) {
         await this.saveSpecializedDetails(product.id, category.name, details, manager);
@@ -1200,6 +1248,10 @@ export class ProductsService {
         .setParameter('now', now)
         .orderBy('effective_price', sortDirection);
 
+    } else if (sortBy === 'stock') {
+      queryBuilder
+        .addSelect(this.productVariantsService.stockExpression(), 'calculated_stock')
+        .orderBy('calculated_stock', sortDirection);
     } else {
       queryBuilder.orderBy(`product.${sortBy}`, sortDirection);
     }
@@ -1290,6 +1342,8 @@ export class ProductsService {
     if (products.length === 0) {
       return [];
     }
+
+    await this.productVariantsService.populateStock(products);
 
     const productIds = products.map(product => product.id);
 
@@ -1466,8 +1520,6 @@ export class ProductsService {
         });
 
         return detail ? {
-          size: detail.size,
-          color: detail.color,
           material: detail.material,
         } : null;
       }
@@ -1484,7 +1536,6 @@ export class ProductsService {
 
         return detail ? {
           petType: detail.petType,
-          size: detail.size,
           weightG: this.toNumber(detail.weightG),
           material: detail.material,
         } : null;
@@ -1505,7 +1556,6 @@ export class ProductsService {
           heightCm: this.toNumber(detail.heightCm),
           widthCm: this.toNumber(detail.widthCm),
           depthCm: this.toNumber(detail.depthCm),
-          color: detail.color,
           weightG: this.toNumber(detail.weightG),
         } : null;
       }

@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, Min, Max } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsInt, Min, Max, ValidateIf } from 'class-validator';
 
 export class AddCartItemDto {
 
@@ -20,4 +20,14 @@ export class AddCartItemDto {
     @Min(1)
     @Max(3)
     quantity: number;
+
+    @ApiPropertyOptional({
+        example: 1,
+        description: 'Identificador de la variante seleccionada.',
+    })
+    @ValidateIf((object, value) => value !== undefined)
+    @IsInt()
+    @Min(1)
+    @Max(2147483647)
+    variantId?: number;
 }

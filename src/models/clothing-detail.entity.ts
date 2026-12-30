@@ -9,20 +9,6 @@ export class ClothingDetailEntity {
 
     @Column({
         type: 'varchar',
-        length: 30,
-        nullable: true,
-    })
-    size: string | null;
-
-    @Column({
-        type: 'varchar',
-        length: 50,
-        nullable: true,
-    })
-    color: string | null;
-
-    @Column({
-        type: 'varchar',
         length: 150,
         nullable: true,
     })

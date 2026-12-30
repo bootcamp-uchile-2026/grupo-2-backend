@@ -1,19 +1,27 @@
-import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn, Check } from 'typeorm';
+import { ProductVariantEntity } from './product-variant.entity';
+import { Entity, PrimaryGeneratedColumn, Column, Unique, ManyToOne, JoinColumn, Check } from 'typeorm';
 import { CartEntity } from './cart.entity';
 import { ProductEntity } from './product.entity';
 
 @Entity({ name: 'cart_items' })
+@Unique('uq_cart_items_variant', ['cartId', 'productVariantId'])
 @Check(
     'cart_items_quantity_check',
     '"quantity" >= 1 AND "quantity" <= 3',
 )
 export class CartItemEntity {
 
-    @PrimaryColumn({ name: 'cart_id', type: 'integer' })
+    @PrimaryGeneratedColumn('identity')
+    id: number;
+
+    @Column({ name: 'cart_id', type: 'integer' })
     cartId: number;
 
-    @PrimaryColumn({ name: 'product_id', type: 'integer' })
+    @Column({ name: 'product_id', type: 'integer' })
     productId: number;
+
+    @Column({ name: 'product_variant_id', type: 'integer' })
+    productVariantId: number;
 
     @Column({ type: 'integer' })
     quantity: number;
@@ -51,4 +59,15 @@ export class CartItemEntity {
         foreignKeyConstraintName: 'fk_cart_items_product',
     })
     product: ProductEntity;
+
+    @ManyToOne(() => ProductVariantEntity, {
+        nullable: false,
+        onDelete: 'RESTRICT',
+    })
+    @JoinColumn([
+        { name: 'product_id', referencedColumnName: 'productId',
+          foreignKeyConstraintName: 'fk_cart_items_variant' },
+        { name: 'product_variant_id', referencedColumnName: 'id' },
+    ])
+    productVariant: ProductVariantEntity;
 }

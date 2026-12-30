@@ -69,7 +69,7 @@ export class CartsController {
         return this.cartsService.add(customerId, dto, user.id);
     }
 
-    @Patch('items/:productId')
+    @Patch('items/:itemId')
     @ApiParam({
         name: 'customerId',
         type: Number,
@@ -77,12 +77,12 @@ export class CartsController {
         description: 'Identificador del cliente.',
     })
     @ApiParam({
-        name: 'productId',
+        name: 'itemId',
         type: Number,
         example: 65,
-        description: 'Identificador del producto.',
+        description: 'Identificador del ítem del carrito.',
     })
-    @ApiOperation({ summary: 'Modificar la cantidad de un producto' })
+    @ApiOperation({ summary: 'Modificar la cantidad o variante de un ítem del carrito' })
     @ApiBody({ type: UpdateCartItemDto })
     @ApiOkResponse({
         description: 'Cantidad actualizada correctamente.',
@@ -97,13 +97,13 @@ export class CartsController {
         description: 'Cliente, carrito o producto no encontrado.',
     })
     @ApiConflictResponse({ description: 'Stock insuficiente.' })
-    update(@Param('customerId', ParseIntPipe) customerId: number, @Param('productId', ParseIntPipe) productId: number, @Body() dto: UpdateCartItemDto,@CurrentUser() user: { id: number; role: UserRole },
+    update(@Param('customerId', ParseIntPipe) customerId: number, @Param('itemId', ParseIntPipe) itemId: number, @Body() dto: UpdateCartItemDto,@CurrentUser() user: { id: number; role: UserRole },
     ): Promise<CartResponseDto> {
 
-        return this.cartsService.update(customerId, productId, dto, user.id);
+        return this.cartsService.update(customerId, itemId, dto, user.id);
     }
 
-    @Delete('items/:productId')
+    @Delete('items/:itemId')
     @ApiParam({
         name: 'customerId',
         type: Number,
@@ -111,12 +111,12 @@ export class CartsController {
         description: 'Identificador del cliente.',
     })
     @ApiParam({
-        name: 'productId',
+        name: 'itemId',
         type: Number,
         example: 65,
-        description: 'Identificador del producto.',
+        description: 'Identificador del ítem del carrito.',
     })
-    @ApiOperation({ summary: 'Eliminar un producto del carrito' })
+    @ApiOperation({ summary: 'Eliminar un ítem del carrito' })
     @ApiOkResponse({
         description: 'Producto eliminado correctamente.',
     })
@@ -126,9 +126,9 @@ export class CartsController {
     @ApiNotFoundResponse({
         description: 'Cliente, carrito o producto no encontrado.',
     })
-    remove(@Param('customerId', ParseIntPipe) customerId: number, @Param('productId', ParseIntPipe) productId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+    remove(@Param('customerId', ParseIntPipe) customerId: number, @Param('itemId', ParseIntPipe) itemId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
 
-        return this.cartsService.remove(customerId, productId, user.id);
+        return this.cartsService.remove(customerId, itemId, user.id);
     }
 
     @Delete('items')

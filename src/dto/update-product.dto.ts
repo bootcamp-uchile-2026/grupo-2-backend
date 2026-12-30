@@ -1,3 +1,4 @@
+import { UpdateProductVariantDto } from './update-product-variant.dto';
 import { ProductPublicationStatus } from '../models/product.entity';
 import {ApiPropertyOptional} from '@nestjs/swagger';
 import {IsString,IsNotEmpty,MaxLength,IsInt,IsNumber, Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,IsDateString,ValidateNested,ValidateIf} from 'class-validator';
@@ -124,4 +125,12 @@ export class UpdateProductDto {
     @ValidateNested()
     @Type(() => ProductSpecializedDetailsDto)
     details?: ProductSpecializedDetailsDto;
+
+    @ApiPropertyOptional({ type: [UpdateProductVariantDto], maxItems: 100 })
+    @ValidateIf((object, value) => value !== undefined)
+    @IsArray()
+    @ArrayMaxSize(100)
+    @ValidateNested({ each: true })
+    @Type(() => UpdateProductVariantDto)
+    variants?: UpdateProductVariantDto[];
 }

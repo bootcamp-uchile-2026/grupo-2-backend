@@ -1,3 +1,5 @@
+import { ProductVariantsService } from '../products/product-variants.service';
+import { ProductVariantEntity } from '../models/product-variant.entity';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
@@ -30,6 +32,7 @@ export class CartsService {
 
         private readonly customersService: CustomersService,
         private readonly productsService: ProductsService,
+        private readonly productVariantsService: ProductVariantsService,
         private readonly dataSource: DataSource) { }
 
     async findOne(customerId: number, userId: number): Promise<CartResponseDto> {
@@ -48,101 +51,123 @@ export class CartsService {
     }
 
     async add(customerId: number, dto: AddCartItemDto, userId: number): Promise<CartResponseDto> {
+
         await this.customersService.validateOwnership(customerId, userId, true);
 
         await this.dataSource.transaction(async manager => {
-            const cart = await this.findCartForUpdate(
-                customerId,
-                manager,
-            );
 
-            const product = await this.productsService.findPublicProduct(dto.productId);
+            const cart = await this.findCartForUpdate(customerId, manager);
+            const product = await this.lockProduct(dto.productId, manager);
+
+            const variant = await this.productVariantsService.resolveVariant(
+                product.id, dto.variantId, manager,
+            );
 
             const item = await manager.findOne(CartItemEntity, {
                 where: {
                     cartId: cart.id,
-                    productId: dto.productId
+                    productVariantId: variant.id,
                 },
             });
 
             const quantity = (item?.quantity ?? 0) + dto.quantity;
 
-            this.validateQuantity(product, quantity);
+            this.validateQuantity(variant, quantity);
 
             if (item) {
                 item.quantity = quantity;
                 item.updatedAt = new Date();
-
                 await manager.save(item);
-
             } else {
-                const newItem = manager.create(CartItemEntity, {
+                await manager.save(CartItemEntity, {
                     cartId: cart.id,
-                    productId: dto.productId,
-                    quantity
+                    productId: product.id,
+                    productVariantId: variant.id,
+                    quantity,
                 });
-                await manager.save(newItem);
             }
 
             cart.updatedAt = new Date();
-
             await manager.save(cart);
         });
+
         return this.findOne(customerId, userId);
     }
 
-    async update(customerId: number, productId: number, dto: UpdateCartItemDto, userId: number): Promise<CartResponseDto> {
-        this.validateProductId(productId);
+    async update(customerId: number, itemId: number, dto: UpdateCartItemDto, userId: number): Promise<CartResponseDto> {
+
+        if (dto.quantity === undefined && dto.variantId === undefined) {
+            throw new BadRequestException('Debe proporcionar una cantidad o variante.');
+        }
+
+        this.validateProductId(itemId);
 
         await this.customersService.validateOwnership(customerId, userId, true);
 
         await this.dataSource.transaction(async manager => {
 
-            const cart = await this.findCartForUpdate(
-                customerId,
-                manager,
-            );
+            const cart = await this.findCartForUpdate(customerId, manager);
 
             const item = await manager.findOne(CartItemEntity, {
-                where: {
-                    cartId: cart.id,
-                    productId,
-                },
+                where: { id: itemId, cartId: cart.id },
             });
+
             if (!item) {
                 throw new CartItemNotFoundError();
             }
 
-            const product = await this.productsService.findPublicProduct(productId);
+            const product = await this.lockProduct(item.productId, manager);
 
-            this.validateQuantity(product, dto.quantity);
+            const variant = await this.productVariantsService.resolveVariant(
+                product.id,
+                dto.variantId ?? item.productVariantId,
+                manager,
+            );
 
-            item.quantity = dto.quantity;
+            if (variant.id !== item.productVariantId) {
+
+                const existing = await manager.findOne(CartItemEntity, {
+                    where: {
+                        cartId: cart.id,
+                        productVariantId: variant.id,
+                    },
+                });
+
+                if (existing) {
+                    throw new ConflictException('La variante seleccionada ya existe en el carrito.');
+                }
+            }
+
+            const quantity = dto.quantity ?? item.quantity;
+
+            this.validateQuantity(variant, quantity);
+
+            item.productVariantId = variant.id;
+            item.quantity = quantity;
             item.updatedAt = new Date();
 
             await manager.save(item);
 
             cart.updatedAt = new Date();
-
             await manager.save(cart);
         });
+
         return this.findOne(customerId, userId);
     }
 
-    async remove(customerId: number, productId: number, userId: number): Promise<void> {
-        this.validateProductId(productId);
+    async remove(customerId: number, itemId: number, userId: number): Promise<void> {
+
+        this.validateProductId(itemId);
 
         await this.customersService.validateOwnership(customerId, userId, true);
+
         await this.dataSource.transaction(async manager => {
 
-            const cart = await this.findCartForUpdate(
-                customerId,
-                manager,
-            );
+            const cart = await this.findCartForUpdate(customerId, manager);
 
             const result = await manager.delete(CartItemEntity, {
+                id: itemId,
                 cartId: cart.id,
-                productId,
             });
 
             if (result.affected === 0) {
@@ -150,9 +175,39 @@ export class CartsService {
             }
 
             cart.updatedAt = new Date();
-
             await manager.save(cart);
         });
+    }
+
+    private async lockProduct(productId: number, manager: EntityManager): Promise<ProductEntity> {
+
+        const product = await manager.findOne(ProductEntity, {
+            where: { id: productId },
+            lock: { mode: 'pessimistic_write' },
+        });
+
+        if (!product) {
+            throw new ConflictException('El producto no está disponible.');
+        }
+
+        const currentProduct = await manager.findOne(ProductEntity, {
+            where: { id: productId },
+            relations: {
+                producer: { user: true },
+            },
+        });
+
+        if (!currentProduct ||
+            !isCompleteProduct(currentProduct) ||
+            currentProduct.publicationStatus !== ProductPublicationStatus.PUBLISHED ||
+            currentProduct.deletedAt !== null ||
+            !currentProduct.producer.user.isActive ||
+            currentProduct.producer.user.role !== UserRole.PRODUCER) {
+
+            throw new ConflictException('El producto no está disponible.');
+        }
+
+        return currentProduct;
     }
 
     async clear(customerId: number, userId: number): Promise<void> {
@@ -195,6 +250,7 @@ export class CartsService {
                 cartId: cart.id,
             },
             relations: {
+                productVariant: true,
                 product: {
                     producer: {
                         user: true,
@@ -241,7 +297,8 @@ export class CartsService {
                 product.deletedAt === null &&
                 producerUser.isActive &&
                 producerUser.role === UserRole.PRODUCER &&
-                product.stock >= item.quantity;
+                item.productVariant.isActive &&
+                item.productVariant.stock >= item.quantity;
 
             return CartMapper.toItemResponseDto(
                 item,
@@ -257,14 +314,14 @@ export class CartsService {
         return CartMapper.toResponseDto(cart, responseItems);
     }
 
-    private validateQuantity(product: ProductEntity, quantity: number): void {
+    private validateQuantity(variant: ProductVariantEntity, quantity: number): void {
 
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > 3) {
             throw new BadRequestException(
                 'La cantidad debe ser un número entero entre 1 y 3.');
         }
 
-        if (product.stock === null || quantity > product.stock) {
+        if (quantity > variant.stock) {
             throw new ConflictException(
                 'La cantidad solicitada supera el stock disponible.');
         }

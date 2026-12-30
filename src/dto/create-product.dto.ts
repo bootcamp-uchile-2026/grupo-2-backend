@@ -1,3 +1,4 @@
+import { CreateProductVariantDto } from './create-product-variant.dto';
 import { ProductPublicationStatus } from '../models/product.entity';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {IsString,IsNotEmpty,MaxLength,IsInt,IsNumber,Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,ValidateNested} from 'class-validator';
@@ -38,8 +39,12 @@ export class CreateProductDto {
     @Max(2147483647)
     price?: number;
 
-    @ApiPropertyOptional({ example: 20 })
-    @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
+    @ApiPropertyOptional({
+        example: 20,
+        description: 'Stock de la variante única cuando no se proporcionan variantes.',
+    })
+    @ValidateIf((object, value) => value !== undefined ||
+        (object.publicationStatus !== ProductPublicationStatus.DRAFT && object.variants === undefined))
     @IsInt()
     @Min(0)
     @Max(2147483647)
@@ -55,7 +60,7 @@ export class CreateProductDto {
     @ApiPropertyOptional({
         enum: [ProductPublicationStatus.DRAFT, ProductPublicationStatus.PUBLISHED],
         default: ProductPublicationStatus.PUBLISHED,
-        description: 'Los borradores pueden omitir campos comerciales. Para publicar se requiere categoría, nombre, descripción, precio, stock y CO2 evitado.',
+        description: 'Los borradores pueden omitir campos comerciales. Para publicar se requiere categoría, nombre, descripción, precio, CO2 evitado y al menos una variante activa, que puede tener stock cero.',
     })
     @ValidateIf((object, value) => value !== undefined)
     @IsEnum(ProductPublicationStatus)
@@ -102,4 +107,12 @@ export class CreateProductDto {
     @ValidateNested()
     @Type(() => ProductSpecializedDetailsDto)
     details?: ProductSpecializedDetailsDto;
+
+    @ApiPropertyOptional({ type: [CreateProductVariantDto], maxItems: 100 })
+    @ValidateIf((object, value) => value !== undefined)
+    @IsArray()
+    @ArrayMaxSize(100)
+    @ValidateNested({ each: true })
+    @Type(() => CreateProductVariantDto)
+    variants?: CreateProductVariantDto[];
 }

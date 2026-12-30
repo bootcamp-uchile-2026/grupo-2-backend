@@ -150,23 +150,7 @@ export class ProductSpecializedDetailsDto {
     @MaxLength(100)
     format?: string | null;
 
-    @ApiPropertyOptional({
-        example: 'L',
-        nullable: true,
-    })
-    @IsOptional()
-    @IsString()
-    @MaxLength(30)
-    size?: string | null;
 
-    @ApiPropertyOptional({
-        example: 'Verde',
-        nullable: true,
-    })
-    @IsOptional()
-    @IsString()
-    @MaxLength(50)
-    color?: string | null;
 
     @ApiPropertyOptional({
         example: 'Perro',

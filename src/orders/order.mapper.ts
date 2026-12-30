@@ -31,6 +31,7 @@ export class OrderMapper {
         return {
             id: item.id,
             productId: item.productId,
+            variantId: item.productVariantId,
             productName: item.productName,
             productDescription: item.productDescription,
             productSize: item.productSize,
@@ -71,7 +72,7 @@ export class OrderMapper {
             paymentStatus: order.paymentStatus,
             shippingAddress: this.toAddressResponseDto(order),
             items,
-            totalProducts: items.length,
+            totalProducts: new Set(items.map(item => item.productId)).size,
             totalItems,
             subtotal,
             shippingCost: order.shippingCost,

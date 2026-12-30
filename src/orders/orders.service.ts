@@ -1,7 +1,9 @@
+import { ProductVariantEntity } from '../models/product-variant.entity';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { ProductsService } from '../products/products.service';
+import { ProductVariantsService } from '../products/product-variants.service';
 import { CartsService } from '../carts/carts.service';
 import { CartEntity } from '../models/cart.entity';
 import { CartItemEntity } from '../models/cart-item.entity';
@@ -46,6 +48,7 @@ export class OrdersService {
     constructor(
         private readonly customersService: CustomersService,
         private readonly productsService: ProductsService,
+        private readonly productVariantsService: ProductVariantsService,
         private readonly cartsService: CartsService,
         private readonly dataSource: DataSource,
         private readonly producersService: ProducersService,) { }
@@ -68,7 +71,7 @@ export class OrdersService {
 
     private async lockProducts(productIds: number[], manager: EntityManager): Promise<void> {
 
-        const sortedProductIds = [...productIds]
+        const sortedProductIds = [...new Set(productIds)]
             .sort((a, b) => a - b);
 
         for (const productId of sortedProductIds) {
@@ -167,11 +170,18 @@ export class OrdersService {
 
             for (const item of checkout.items) {
 
-                const product = updatedCartItems.find(
-                    cartItem => cartItem.productId === item.productId,
-                )!.product;
+                const cartItem = updatedCartItems.find(
+                    cartItem => cartItem.id === item.itemId,
+                );
 
-                this.validateProductAvailability(product, item.quantity);
+                if (!cartItem) {
+                    throw new ConflictException('El carrito fue modificado durante la compra.');
+                }
+
+                const product = cartItem.product;
+                const variant = cartItem.productVariant;
+
+                this.validateProductAvailability(product, variant, item.quantity);
 
                 const details =
                     await this.productsService.findSpecializedDetails(
@@ -182,16 +192,11 @@ export class OrdersService {
                 const orderItem = await manager.save(OrderItemEntity, {
                     orderId: order.id,
                     productId: product.id,
+                    productVariantId: variant.id,
                     productName: product.name,
                     productDescription: product.description,
-                    productSize:
-                        typeof details?.size === 'string'
-                            ? details.size
-                            : null,
-                    productColor:
-                        typeof details?.color === 'string'
-                            ? details.color
-                            : null,
+                    productSize: variant.size,
+                    productColor: variant.color,
                     productMaterial:
                         typeof details?.material === 'string'
                             ? details.material
@@ -208,13 +213,17 @@ export class OrdersService {
                 orderItems.push(orderItem);
 
                 await manager.update(
-                    ProductEntity,
-                    product.id,
+                    ProductVariantEntity,
+                    variant.id,
                     {
-                        stock: product.stock - item.quantity,
+                        stock: variant.stock - item.quantity,
                         updatedAt: now,
                     },
                 );
+
+                await manager.update(ProductEntity, product.id, {
+                    updatedAt: now,
+                });
             }
 
             if (checkout.greenPointsRedeemed > 0) {
@@ -936,6 +945,7 @@ export class OrdersService {
                 cartId,
             },
             relations: {
+                productVariant: true,
                 product: {
                     producer: {
                         user: true,
@@ -945,6 +955,7 @@ export class OrdersService {
             },
             order: {
                 productId: 'ASC',
+                productVariantId: 'ASC',
             },
         });
 
@@ -979,7 +990,9 @@ export class OrdersService {
 
                 const product = item.product;
 
-                this.validateProductAvailability(product, item.quantity);
+                const variant = item.productVariant;
+
+                this.validateProductAvailability(product, variant, item.quantity);
 
                 const unitPrice = this.productsService.getActiveOfferPrice(product, now) ?? product.price;
 
@@ -990,6 +1003,10 @@ export class OrdersService {
                 const subtotal = unitPrice * item.quantity;
 
                 return {
+                    itemId: item.id,
+                    variantId: variant.id,
+                    size: variant.size,
+                    color: variant.color,
                     productId: product.id,
                     productName: product.name,
                     producerId: product.producerId,
@@ -1052,7 +1069,7 @@ export class OrdersService {
             customerId,
             addressId,
             items: responseItems,
-            totalProducts: responseItems.length,
+            totalProducts: new Set(responseItems.map(item => item.productId)).size,
             totalItems,
             subtotal,
             shippingCost: this.shippingCost,
@@ -1070,7 +1087,7 @@ export class OrdersService {
         };
     }
 
-    private validateProductAvailability(product: ProductEntity, quantity: number): asserts product is CompleteProduct {
+    private validateProductAvailability(product: ProductEntity, variant: ProductVariantEntity, quantity: number): asserts product is CompleteProduct {
 
         if (!Number.isInteger(quantity) ||
             quantity < 1 ||
@@ -1095,7 +1112,11 @@ export class OrdersService {
             );
         }
 
-        if (quantity > product.stock) {
+        if (!variant || !variant.isActive || variant.productId !== product.id) {
+            throw new ConflictException('La variante seleccionada ya no está disponible.');
+        }
+
+        if (quantity > variant.stock) {
             throw new InsufficientStockError(product.name);
         }
     }
@@ -1209,19 +1230,12 @@ export class OrdersService {
 
             for (const item of orderItems) {
 
-                await manager.increment(
-                    ProductEntity,
-                    { id: item.productId },
-                    'stock',
-                    item.quantity,
-                );
-
-                await manager.update(
-                    ProductEntity,
+                await this.productVariantsService.restock(
                     item.productId,
-                    {
-                        updatedAt: now,
-                    },
+                    item.productVariantId,
+                    item.quantity,
+                    manager,
+                    now,
                 );
             }
 
@@ -1311,7 +1325,7 @@ export class OrdersService {
                 return 1;
             }
 
-            return a.item.productId - b.item.productId;
+            return a.item.productId - b.item.productId || a.item.variantId - b.item.variantId;
         });
 
         for (let i = 0; i < remainingDiscount; i++) {

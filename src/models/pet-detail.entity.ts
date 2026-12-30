@@ -17,13 +17,6 @@ export class PetDetailEntity {
     petType: string | null;
 
     @Column({
-        type: 'varchar',
-        length: 50,
-        nullable: true,
-    })
-    size: string | null;
-
-    @Column({
         name: 'weight_g',
         type: 'numeric',
         precision: 10,
