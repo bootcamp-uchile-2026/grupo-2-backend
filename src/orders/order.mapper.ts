@@ -1,4 +1,5 @@
 import { OrderEntity } from '../models/order.entity';
+import { OrderStatusHistoryEntity } from '../models/order-status-history.entity';
 import { OrderItemEntity } from '../models/order-item.entity';
 import { OrderResponseDto } from '../dto/order-response.dto';
 import { OrderItemResponseDto } from '../dto/order-item-response.dto';
@@ -34,23 +35,28 @@ export class OrderMapper {
             variantId: item.productVariantId,
             productName: item.productName,
             productDescription: item.productDescription,
+            primaryImageFileId: item.primaryImageFileId,
+            imageUrl: item.primaryImageFileId ? `/files/${item.primaryImageFileId}/private` : null,
+            productCategoryName: item.productCategoryName,
+            productDetails: item.productDetails,
             productSize: item.productSize,
             productColor: item.productColor,
             productMaterial: item.productMaterial,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
             originalUnitPrice: item.originalUnitPrice,
+            discountPercentage: Math.round((item.originalUnitPrice - item.unitPrice) * 100 / item.originalUnitPrice),
             unitCo2Avoided: Number(item.unitCo2Avoided),
             unitGreenPoints: item.unitGreenPoints,
+            co2Avoided: Number((Number(item.unitCo2Avoided) * item.quantity).toFixed(4)),
+            greenPoints: item.unitGreenPoints * item.quantity,
             subtotal,
             greenPointDiscount: item.greenPointDiscount,
             total: subtotal - item.greenPointDiscount,
-            isPrepared: item.isPrepared,
-            preparedAt: item.preparedAt,
         };
     }
 
-    static toResponseDto(order: OrderEntity, orderItems: OrderItemEntity[]): OrderResponseDto {
+    static toResponseDto(order: OrderEntity, orderItems: OrderItemEntity[], history: OrderStatusHistoryEntity[] = []): OrderResponseDto {
 
         const items = orderItems.map(item => this.toItemResponseDto(item));
 
@@ -71,10 +77,14 @@ export class OrderMapper {
 
         return {
             id: order.id,
+            orderNumber: `BO-${String(order.id).padStart(6, '0')}`,
             customerId: order.customerId,
+            customerEmail: order.customerEmail,
             status: order.status,
             paymentMethod: order.paymentMethod,
             deliveryMethod: order.deliveryMethod,
+            shippingCarrier: order.shippingCarrier,
+            trackingNumber: order.trackingNumber,
             paymentStatus: order.paymentStatus,
             shippingAddress: this.toAddressResponseDto(order),
             items,
@@ -94,6 +104,11 @@ export class OrderMapper {
             shippedAt: order.shippedAt,
             deliveredAt: order.deliveredAt,
             cancelledAt: order.cancelledAt,
+            statusHistory: history.map(entry => ({
+                previousStatus: entry.previousStatus,
+                status: entry.newStatus,
+                createdAt: entry.createdAt,
+            })),
         };
     }
     static toSummaryDto(order: OrderEntity, orderItems: OrderItemEntity[]): OrderSummaryDto {
@@ -102,6 +117,7 @@ export class OrderMapper {
 
         return {
             id: detail.id,
+            orderNumber: detail.orderNumber,
             customerId: detail.customerId,
             status: detail.status,
             paymentStatus: detail.paymentStatus,
@@ -117,23 +133,20 @@ export class OrderMapper {
 
         const items = orderItems.map(item => this.toItemResponseDto(item));
 
-        const totalProducts = items.length;
+        const totalProducts = new Set(items.map(item => item.productId)).size;
 
         const totalItems = items.reduce((total, item) => total + item.quantity, 0);
 
         const subtotal = items.reduce((total, item) => total + item.subtotal, 0);
 
-        const preparedProducts = items.filter(item => item.isPrepared).length;
 
         return {
             id: order.id,
+            orderNumber: `BO-${String(order.id).padStart(6, '0')}`,
             status: order.status,
             totalProducts,
             totalItems,
             subtotal,
-            preparedProducts,
-            isPrepared: totalProducts > 0 &&
-                preparedProducts === totalProducts,
             createdAt: order.createdAt,
             updatedAt: order.updatedAt,
         };

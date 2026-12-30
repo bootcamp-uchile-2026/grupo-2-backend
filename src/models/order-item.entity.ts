@@ -1,9 +1,11 @@
+import { FileEntity } from './file.entity';
 import { ProductVariantEntity } from './product-variant.entity';
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check, Unique } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check, Unique, Index } from 'typeorm';
 import { OrderEntity } from './order.entity';
 import { ProductEntity } from './product.entity';
 
 @Entity({ name: 'order_items' })
+@Index('idx_order_items_primary_image', ['primaryImageFileId'])
 @Unique('uq_order_items_variant', ['orderId', 'productVariantId'])
 @Check(
     'order_items_quantity_check',
@@ -40,6 +42,15 @@ export class OrderItemEntity {
         type: 'text',
     })
     productDescription: string;
+
+    @Column({ name: 'primary_image_file_id', type: 'uuid', nullable: true })
+    primaryImageFileId: string | null;
+
+    @Column({ name: 'product_category_name', type: 'varchar', length: 100, nullable: true })
+    productCategoryName: string | null;
+
+    @Column({ name: 'product_details', type: 'jsonb', nullable: true })
+    productDetails: Record<string, string | number | null> | null;
 
     @Column({
         name: 'product_size',
@@ -101,18 +112,9 @@ export class OrderItemEntity {
     })
     greenPointDiscount: number;
 
-    @Column({
-        name: 'is_prepared',
-        default: false,
-    })
-    isPrepared: boolean;
-
-    @Column({
-        name: 'prepared_at',
-        type: 'timestamptz',
-        nullable: true,
-    })
-    preparedAt: Date | null;
+    @ManyToOne(() => FileEntity, { nullable: true, onDelete: 'RESTRICT' })
+    @JoinColumn({ name: 'primary_image_file_id', foreignKeyConstraintName: 'fk_order_items_primary_image' })
+    primaryImageFile: FileEntity | null;
 
     @ManyToOne(() => OrderEntity, {
         nullable: false,

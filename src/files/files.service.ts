@@ -129,6 +129,29 @@ export class FilesService {
         }
     }
 
+    private async hasOrderImageAccess(fileId: string, userId: number, role: UserRole): Promise<boolean> {
+
+        const query = this.fileRepository.manager
+            .createQueryBuilder()
+            .select('1')
+            .from('order_items', 'item')
+            .innerJoin('orders', 'o', 'o.id = item.order_id')
+            .where('item.primary_image_file_id = :fileId', { fileId });
+
+        if (role === UserRole.CUSTOMER) {
+            query.innerJoin('customers', 'customer', 'customer.id = o.customer_id')
+                .andWhere('customer.user_id = :userId', { userId });
+        } else if (role === UserRole.PRODUCER) {
+            query.innerJoin('products', 'product', 'product.id = item.product_id')
+                .innerJoin('producers', 'producer', 'producer.id = product.producer_id')
+                .andWhere('producer.user_id = :userId', { userId });
+        } else if (role !== UserRole.ADMIN) {
+            return false;
+        }
+
+        return query.getExists();
+    }
+
     private async validatePublishedCover(fileId: string): Promise<void> {
 
         const article = await this.articleRepository.findOne({
@@ -177,9 +200,17 @@ export class FilesService {
                 throw new NotFoundException('Imagen no encontrada.');
             }
 
-        } else if (domain === 'productos' && role === UserRole.PRODUCER) {
+        } else if (domain === 'productos') {
 
-            await this.validateOwnedProductImage(file.id, userId);
+            const hasOrderAccess = await this.hasOrderImageAccess(file.id, userId, role);
+
+            if (!hasOrderAccess) {
+                if (role !== UserRole.PRODUCER) {
+                    throw new NotFoundException('Imagen no encontrada.');
+                }
+
+                await this.validateOwnedProductImage(file.id, userId);
+            }
 
         } else if (domain === 'articulos' && role === UserRole.ADMIN) {
 

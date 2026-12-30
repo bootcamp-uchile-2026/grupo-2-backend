@@ -6,6 +6,9 @@ export class OrderSummaryDto {
     @ApiProperty({ example: 21 })
     id: number;
 
+    @ApiProperty({ example: 'BO-003482' })
+    orderNumber: string;
+
     @ApiProperty({ example: 6 })
     customerId: number;
 

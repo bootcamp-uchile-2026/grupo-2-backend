@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { OrderStatusHistoryDto } from './order-status-history.dto';
 import { OrderStatus, PaymentMethod, PaymentStatus, DeliveryMethod} from '../models/order.entity';
 import { OrderItemResponseDto } from './order-item-response.dto';
 import { OrderAddressResponseDto } from './order-address-response.dto';
@@ -8,8 +9,14 @@ export class OrderResponseDto {
     @ApiProperty({ example: 21 })
     id: number;
 
+    @ApiProperty({ example: 'BO-003482' })
+    orderNumber: string;
+
     @ApiProperty({ example: 6 })
     customerId: number;
+
+    @ApiProperty({ type: String, nullable: true, example: 'cliente@buenorigen.test' })
+    customerEmail: string | null;
 
     @ApiProperty({
         enum: OrderStatus,
@@ -25,6 +32,12 @@ export class OrderResponseDto {
 
     @ApiProperty({ enum: DeliveryMethod })
     deliveryMethod: DeliveryMethod;
+
+    @ApiProperty({ type: String, nullable: true, example: 'Starken' })
+    shippingCarrier: string | null;
+
+    @ApiProperty({ type: String, nullable: true, example: 'BE1048CL' })
+    trackingNumber: string | null;
 
     @ApiProperty({
         enum: PaymentStatus,
@@ -105,4 +118,7 @@ export class OrderResponseDto {
         example: null,
     })
     cancelledAt: Date | null;
+
+    @ApiProperty({ type: [OrderStatusHistoryDto] })
+    statusHistory: OrderStatusHistoryDto[];
 }

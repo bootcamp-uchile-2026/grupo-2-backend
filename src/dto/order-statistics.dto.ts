@@ -5,14 +5,14 @@ export class OrderStatisticsDto {
     @ApiProperty({ example: 15 })
     totalOrders: number;
 
-    @ApiProperty({ example: 1 })
-    pendingOrders: number;
-
     @ApiProperty({ example: 2 })
     confirmedOrders: number;
 
     @ApiProperty({ example: 2 })
     preparingOrders: number;
+
+    @ApiProperty({ example: 2 })
+    readyToShipOrders: number;
 
     @ApiProperty({ example: 1 })
     shippedOrders: number;

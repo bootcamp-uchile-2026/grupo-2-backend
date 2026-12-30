@@ -16,6 +16,23 @@ export class OrderItemResponseDto {
     })
     productDescription: string;
 
+    @ApiProperty({ type: String, format: 'uuid', nullable: true })
+    primaryImageFileId: string | null;
+
+    @ApiProperty({ type: String, nullable: true })
+    imageUrl: string | null;
+
+    @ApiProperty({ type: String, nullable: true, example: 'Cuidado Personal' })
+    productCategoryName: string | null;
+
+    @ApiProperty({
+        type: 'object',
+        additionalProperties: true,
+        nullable: true,
+        example: { volumeMl: 30 },
+    })
+    productDetails: Record<string, string | number | null> | null;
+
     @ApiProperty({
         type: String,
         nullable: true,
@@ -46,11 +63,20 @@ export class OrderItemResponseDto {
     @ApiProperty({ example: 7990 })
     originalUnitPrice: number;
 
+    @ApiProperty({ example: 30 })
+    discountPercentage: number;
+
     @ApiProperty({ example: 3.0562 })
     unitCo2Avoided: number;
 
     @ApiProperty({ example: 305 })
     unitGreenPoints: number;
+
+    @ApiProperty({ example: 6.1124 })
+    co2Avoided: number;
+
+    @ApiProperty({ example: 610 })
+    greenPoints: number;
 
     @ApiProperty({ example: 12582 })
     subtotal: number;
@@ -60,16 +86,6 @@ export class OrderItemResponseDto {
 
     @ApiProperty({ example: 12282 })
     total: number;
-
-    @ApiProperty({ example: false })
-    isPrepared: boolean;
-
-    @ApiProperty({
-        type: Date,
-        nullable: true,
-        example: null,
-    })
-    preparedAt: Date | null;
 
     @ApiProperty({ example: 1 })
     variantId: number;

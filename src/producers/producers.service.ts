@@ -406,20 +406,6 @@ export class ProducersService {
             [producerId],
         );
 
-        const preparation = await this.dataSource.query(
-            `
-        SELECT
-            COUNT(*) AS "pendingPreparationItems"
-        FROM order_items oi
-        JOIN orders o ON o.id = oi.order_id
-        JOIN products p ON p.id = oi.product_id
-        WHERE p.producer_id = $1
-          AND oi.is_prepared = false
-          AND o.status IN ('CONFIRMED', 'PREPARING')
-        `,
-            [producerId],
-        );
-
         const sales = await this.dataSource.query(
             `
         SELECT
@@ -502,8 +488,7 @@ export class ProducersService {
             netSales:
                 Number(sales[0].netSales),
 
-            pendingPreparationItems:
-                Number(preparation[0].pendingPreparationItems),
+
 
             co2Avoided:
                 Number(sales[0].co2Avoided),

@@ -1,3 +1,4 @@
+import { OrderItemEntity } from '../models/order-item.entity';
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { ProductVariantsService } from './product-variants.service';
 import { ManagedProductSummaryDto } from '../dto/managed-product-summary.dto';
@@ -544,8 +545,15 @@ export class ProductsService {
       const file = image.file;
       const wasPrimary = image.isPrimary;
 
+      const usedInOrders = await manager.exists(OrderItemEntity, {
+        where: { primaryImageFileId: file.id },
+      });
+
       await manager.delete(ProductImageEntity, image.id);
-      await manager.delete(FileEntity, file.id);
+
+      if (!usedInOrders) {
+        await manager.delete(FileEntity, file.id);
+      }
 
       if (wasPrimary) {
 
@@ -561,10 +569,12 @@ export class ProductsService {
         }
       }
 
-      return file.storageKey;
+      return usedInOrders ? null : file.storageKey;
     });
 
-    await this.filesService.deletePhysicalImage(storageKey);
+    if (storageKey) {
+      await this.filesService.deletePhysicalImage(storageKey);
+    }
   }
 
   async update(producerId: number, productId: number, dto: UpdateProductDto): Promise<ManagedProductDto> {
