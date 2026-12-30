@@ -29,4 +29,25 @@ export class ProducerSummaryDto {
     example: 'Santiago, Chile',
   })
   location: string | null;
+
+  @ApiProperty({ example: 'Sofía' })
+  firstName: string;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Garrido' })
+  lastName: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, example: 3 })
+  categoryId: number | null;
+
+  @ApiProperty({ type: String, nullable: true, example: 'Huerto y Jardinería' })
+  categoryName: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  profileFileId: string | null;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: 300 })
+  shortDescription: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  bannerFileId: string | null;
 }

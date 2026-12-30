@@ -1,7 +1,7 @@
 import { UpdateProductVariantDto } from './update-product-variant.dto';
 import { ProductPublicationStatus } from '../models/product.entity';
 import {ApiPropertyOptional} from '@nestjs/swagger';
-import { IsString,IsNotEmpty,MaxLength,IsInt,IsNumber, Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,IsDateString,ValidateNested,ValidateIf } from 'class-validator';
+import { IsString,IsNotEmpty,MaxLength,IsInt,IsNumber, Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,IsDateString,ValidateNested,ValidateIf, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, Matches } from 'class-validator';
 import { ProductSpecializedDetailsDto }from './product-specialized-details.dto';
@@ -135,4 +135,12 @@ export class UpdateProductDto {
     @ValidateNested({ each: true })
     @Type(() => UpdateProductVariantDto)
     variants?: UpdateProductVariantDto[];
+
+    @ApiPropertyOptional({
+        example: false,
+        description: 'Mostrar el producto como destacado en el perfil público del productor.',
+    })
+    @ValidateIf((object, value) => value !== undefined)
+    @IsBoolean()
+    isFeatured?: boolean;
 }

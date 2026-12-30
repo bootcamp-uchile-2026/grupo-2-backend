@@ -107,6 +107,9 @@ export class ProductEntity {
     })
     publicationStatus: ProductPublicationStatus;
 
+    @Column({ name: 'is_featured', default: false })
+    isFeatured: boolean;
+
     @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
     deletedAt: Date | null;
 

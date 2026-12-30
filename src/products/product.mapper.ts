@@ -14,6 +14,7 @@ export class ProductMapper {
 
         return {
             id: product.id,
+            isFeatured: product.isFeatured,
             name: product.name,
             producerId: product.producerId,
             producerName: product.producer.businessName,

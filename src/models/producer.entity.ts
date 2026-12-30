@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToOne, ManyToOne, JoinColumn } from 'typeorm';
 import { UserEntity } from './user.entity';
 import { FileEntity } from './file.entity';
+import { CategoryEntity } from './category.entity';
 
 @Entity({ name: 'producers' })
 export class ProducerEntity {
@@ -10,6 +11,24 @@ export class ProducerEntity {
 
     @Column({ name: 'user_id', unique: true })
     userId: number;
+
+    @Column({ name: 'category_id', type: 'integer', nullable: true })
+    categoryId: number | null;
+
+    @Column({ name: 'instagram_url', type: 'varchar', length: 500, nullable: true })
+    instagramUrl: string | null;
+
+    @Column({ name: 'facebook_url', type: 'varchar', length: 500, nullable: true })
+    facebookUrl: string | null;
+
+    @Column({ name: 'video_url', type: 'varchar', length: 500, nullable: true })
+    videoUrl: string | null;
+
+    @Column({ name: 'video_description', type: 'text', nullable: true })
+    videoDescription: string | null;
+
+    @Column({ name: 'short_description', type: 'varchar', length: 300, nullable: true })
+    shortDescription: string | null;
 
     @Column({ name: 'business_name', length: 150 })
     businessName: string;
@@ -62,6 +81,16 @@ export class ProducerEntity {
         default: () => 'NOW()',
     })
     updatedAt: Date;
+
+    @ManyToOne(() => CategoryEntity, {
+        nullable: true,
+        onDelete: 'RESTRICT',
+    })
+    @JoinColumn({
+        name: 'category_id',
+        foreignKeyConstraintName: 'fk_producers_category',
+    })
+    category: CategoryEntity | null;
 
     @OneToOne(() => UserEntity, {
         nullable: false,

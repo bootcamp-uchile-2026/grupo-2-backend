@@ -79,4 +79,7 @@ export class ProductSummaryDto {
 
   @ApiProperty({ type: SustainabilityAttributeDto, isArray: true })
   sustainabilityAttributes: SustainabilityAttributeDto[];
+
+    @ApiProperty({ example: false })
+    isFeatured: boolean;
 }

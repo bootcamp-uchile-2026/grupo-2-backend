@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 24 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 25 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -196,7 +196,7 @@ La ejecución sobre una base de datos existente debe considerar la conservación
 
 El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
 
-Las migraciones estructurales actuales contemplan **35 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
+Las migraciones estructurales actuales contemplan **36 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
 
 El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
 
@@ -215,6 +215,9 @@ erDiagram
     files ||--o| product_images : archivo
 
     producers ||--o{ products : publica
+    categories o|--o{ producers : clasifica
+    producers ||--o{ producer_sustainability_attributes : posee
+    sustainability_attributes ||--o{ producer_sustainability_attributes : clasifica
     categories o|--o{ products : clasifica
     products ||--o{ product_images : imagenes
 
@@ -398,7 +401,7 @@ El modelo permite:
 - Gestionar variantes e inventario de productos.
 - Registrar notificaciones de reposición por producto o variante.
 - Gestionar movimientos de Puntos Verdes.
-- Asociar productos con características de sustentabilidad.
+- Asociar productos y productores con características de sustentabilidad.
 - Gestionar imágenes y archivos vinculados a los distintos registros.
 - Almacenar información específica según el tipo de producto.
 
@@ -1417,3 +1420,63 @@ ni detalles de implementación.
 Las operaciones DELETE de carrito, favoritos, direcciones,
 productos, imágenes y notificaciones de stock devuelven
 HTTP 204 No Content cuando son exitosas.
+
+
+## Directorio y perfiles públicos de productores
+
+El directorio permite consultar los emprendimientos activos y filtrarlos por su
+categoría principal. Cada productor dispone de un perfil público con información
+comercial, fotografía, logotipo, banner, historia, características de
+sustentabilidad, redes sociales, video de presentación y productos destacados.
+
+### Endpoints
+
+| Método | Endpoint | Acceso |
+| --- | --- | --- |
+| GET | `/producers` | Público |
+| GET | `/producers?categoryId=3` | Público |
+| GET | `/producers/:producerId` | Público |
+| GET | `/producers/sustainability-attributes` | Público |
+| GET | `/producers/:producerId/products?featured=true` | Público |
+| PATCH | `/producers/:producerId/profile` | Productor propietario |
+| PATCH | `/producers/:producerId/products/:productId` | Productor propietario |
+
+### Información del emprendimiento
+
+Se incorporan los campos categoryId, shortDescription, instagramUrl,
+facebookUrl, videoUrl y videoDescription. Las características de sustentabilidad
+se asignan mediante sustainabilityAttributeIds.
+
+Las respuestas públicas incluyen la información comercial y excluyen el correo,
+teléfono y otros datos privados de la cuenta.
+
+### Productos destacados
+
+Cada productor administra los productos destacados de su emprendimiento mediante
+el campo booleano isFeatured, utilizando los endpoints existentes de creación
+y actualización de productos.
+
+La consulta pública admite el parámetro featured. Los productos no publicados,
+eliminados o pertenecientes a productores inactivos no se muestran públicamente.
+
+### Sustentabilidad
+
+El catálogo incorpora el atributo scope para distinguir el ámbito de aplicación:
+
+- PRODUCT: atributos exclusivos de productos.
+- PRODUCER: atributos exclusivos de emprendimientos.
+- BOTH: atributos aplicables a ambos.
+
+La tabla producer_sustainability_attributes establece una relación de muchos
+a muchos entre productores y atributos de sustentabilidad.
+
+### Fotografías de perfil
+
+Las fotografías de productores activos pueden consultarse mediante
+`GET /files/:fileId/content`. Las fotografías de clientes mantienen su acceso
+privado y requieren autenticación y autorización.
+
+### Persistencia
+
+La migración UpdateProducerProfiles incorpora los nuevos campos, el ámbito de
+los atributos y la tabla intermedia de sustentabilidad de productores.

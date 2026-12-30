@@ -1,3 +1,6 @@
+import { ProducerSustainabilityAttributeEntity } from '../models/producer-sustainability-attribute.entity';
+import { SustainabilityAttributeEntity } from '../models/sustainability-attribute.entity';
+import { CategoryEntity } from '../models/category.entity';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProducerEntity } from '../models/producer.entity';
@@ -11,7 +14,12 @@ import { AuthModule } from '../auth/auth.module';
 
 @Module({
     imports: [
-        TypeOrmModule.forFeature([ProducerEntity]),
+        TypeOrmModule.forFeature([
+            ProducerEntity,
+            ProducerSustainabilityAttributeEntity,
+            SustainabilityAttributeEntity,
+            CategoryEntity,
+        ]),
         ProductsModule,
         CategoriesModule,
         FilesModule,
