@@ -7,7 +7,7 @@ export class CustomerEntity {
     @PrimaryGeneratedColumn('identity')
     id: number;
 
-    @Column({ name: 'user_id', unique: true })
+    @Column({ name: 'user_id' })
     userId: number;
 
     @Column({

@@ -41,7 +41,7 @@ export class OrderMapper {
             productDetails: item.productDetails,
             productSize: item.productSize,
             productColor: item.productColor,
-            productMaterial: item.productMaterial,
+            productMaterials: item.productMaterials,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
             originalUnitPrice: item.originalUnitPrice,

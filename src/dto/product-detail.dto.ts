@@ -38,9 +38,8 @@ export class ProductDetailDto extends ProductSummaryDto {
     type: Object,
     nullable: true,
     example: {
-      size: 'L',
-      color: 'Verde',
-      material: 'Algodón',
+      weightG: 500,
+      ingredients: 'Ingredientes naturales',
     },
     description: 'Características específicas de la categoría',
   })

@@ -17,7 +17,6 @@ import { PersonalCareDetailEntity } from '../models/personal-care-detail.entity'
 import { GardenDetailEntity } from '../models/garden-detail.entity';
 import { HomeCleaningDetailEntity } from '../models/home-cleaning-detail.entity';
 import { WellnessDetailEntity } from '../models/wellness-detail.entity';
-import { ClothingDetailEntity } from '../models/clothing-detail.entity';
 import { PetDetailEntity } from '../models/pet-detail.entity';
 import { CraftDetailEntity } from '../models/craft-detail.entity';
 import { FilesModule } from '../files/files.module';
@@ -41,7 +40,6 @@ import { SustainabilityAttributeEntity } from '../models/sustainability-attribut
             GardenDetailEntity,
             HomeCleaningDetailEntity,
             WellnessDetailEntity,
-            ClothingDetailEntity,
             PetDetailEntity,
             CraftDetailEntity,
         ]),

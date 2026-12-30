@@ -22,7 +22,6 @@ import { PersonalCareDetailEntity } from '../models/personal-care-detail.entity'
 import { GardenDetailEntity } from '../models/garden-detail.entity';
 import { HomeCleaningDetailEntity } from '../models/home-cleaning-detail.entity';
 import { WellnessDetailEntity } from '../models/wellness-detail.entity';
-import { ClothingDetailEntity } from '../models/clothing-detail.entity';
 import { PetDetailEntity } from '../models/pet-detail.entity';
 import { CraftDetailEntity } from '../models/craft-detail.entity';
 import { PaginationDto } from '../dto/pagination.dto';
@@ -82,8 +81,6 @@ export class ProductsService {
     @InjectRepository(WellnessDetailEntity)
     private readonly wellnessDetailsRepository: Repository<WellnessDetailEntity>,
 
-    @InjectRepository(ClothingDetailEntity)
-    private readonly clothingDetailsRepository: Repository<ClothingDetailEntity>,
 
     @InjectRepository(PetDetailEntity)
     private readonly petDetailsRepository: Repository<PetDetailEntity>,
@@ -229,7 +226,7 @@ export class ProductsService {
 
     const textFilters = [
       { field: 'skinType', column: 'skin_type', value: query.skinType, tables: ['personal_care_details'] },
-      { field: 'material', column: 'material', value: query.material, tables: ['garden_details', 'clothing_details', 'pet_details', 'craft_details'] },
+      { field: 'material', column: 'name', value: query.material, tables: ['product_materials'] },
       { field: 'usageType', column: 'usage_type', value: query.usageType, tables: ['garden_details'] },
       { field: 'applicationSurface', column: 'application_surface', value: query.applicationSurface, tables: ['home_cleaning_details'] },
       { field: 'fragrance', column: 'fragrance', value: query.fragrance, tables: ['wellness_details'] },
@@ -653,7 +650,6 @@ export class ProductsService {
         await manager.delete(GardenDetailEntity, { productId });
         await manager.delete(HomeCleaningDetailEntity, { productId });
         await manager.delete(WellnessDetailEntity, { productId });
-        await manager.delete(ClothingDetailEntity, { productId });
         await manager.delete(PetDetailEntity, { productId });
         await manager.delete(CraftDetailEntity, { productId });
 
@@ -816,13 +812,13 @@ export class ProductsService {
 
     const allowedFields: Record<string, string[]> = {
       'Alimentos': ['weightG', 'ingredients', 'allergens', 'expirationDate'],
-      'Cuidado personal': ['volumeMl', 'ingredients', 'skinType'],
-      'Huerto y jardín': ['material', 'heightCm', 'widthCm', 'depthCm', 'weightG', 'usageType'],
-      'Limpieza del hogar': ['volumeMl', 'composition', 'applicationSurface'],
-      'Aromas y bienestar': ['fragrance', 'volumeMl', 'durationHours', 'format'],
-      'Ropa y accesorios': ['material'],
-      'Mascotas': ['petType', 'weightG', 'material'],
-      'Decoración y artesanía': ['material', 'heightCm', 'widthCm', 'depthCm', 'weightG'],
+      'Cuidado Personal': ['volumeMl', 'ingredients', 'skinType'],
+      'Huerto y Jardinería': ['heightCm', 'widthCm', 'depthCm', 'weightG', 'usageType'],
+      'Limpieza del Hogar': ['volumeMl', 'composition', 'applicationSurface'],
+      'Aromas y Bienestar': ['fragrance', 'volumeMl', 'durationHours', 'format'],
+      'Ropa y Accesorios': [],
+      'Mascotas': ['petType', 'weightG'],
+      'Decoración y Artesanías': ['heightCm', 'widthCm', 'depthCm', 'weightG'],
     };
 
     const categoryFields = allowedFields[categoryName];
@@ -852,7 +848,7 @@ export class ProductsService {
         });
         break;
 
-      case 'Cuidado personal':
+      case 'Cuidado Personal':
         await manager.save(PersonalCareDetailEntity, {
           productId,
           volumeMl: details.volumeMl == null ? details.volumeMl : String(details.volumeMl),
@@ -861,10 +857,9 @@ export class ProductsService {
         });
         break;
 
-      case 'Huerto y jardín':
+      case 'Huerto y Jardinería':
         await manager.save(GardenDetailEntity, {
           productId,
-          material: details.material,
           heightCm: details.heightCm == null ? details.heightCm : String(details.heightCm),
           widthCm: details.widthCm == null ? details.widthCm : String(details.widthCm),
           depthCm: details.depthCm == null ? details.depthCm : String(details.depthCm),
@@ -873,7 +868,7 @@ export class ProductsService {
         });
         break;
 
-      case 'Limpieza del hogar':
+      case 'Limpieza del Hogar':
         await manager.save(HomeCleaningDetailEntity, {
           productId,
           volumeMl: details.volumeMl == null ? details.volumeMl : String(details.volumeMl),
@@ -882,7 +877,7 @@ export class ProductsService {
         });
         break;
 
-      case 'Aromas y bienestar':
+      case 'Aromas y Bienestar':
         await manager.save(WellnessDetailEntity, {
           productId,
           fragrance: details.fragrance,
@@ -891,11 +886,7 @@ export class ProductsService {
         });
         break;
 
-      case 'Ropa y accesorios':
-        await manager.save(ClothingDetailEntity, {
-          productId,
-          material: details.material,
-        });
+      case 'Ropa y Accesorios':
         break;
 
       case 'Mascotas':
@@ -903,14 +894,12 @@ export class ProductsService {
           productId,
           petType: details.petType,
           weightG: details.weightG == null ? details.weightG : String(details.weightG),
-          material: details.material,
         });
         break;
 
-      case 'Decoración y artesanía':
+      case 'Decoración y Artesanías':
         await manager.save(CraftDetailEntity, {
           productId,
-          material: details.material,
           heightCm: details.heightCm == null ? details.heightCm : String(details.heightCm),
           widthCm: details.widthCm == null ? details.widthCm : String(details.widthCm),
           depthCm: details.depthCm == null ? details.depthCm : String(details.depthCm),
@@ -1087,8 +1076,8 @@ export class ProductsService {
     };
   }
 
-  private async findMaterials(productId: number): Promise<string[]> {
-    const materials = await this.dataSource.getRepository(ProductMaterialEntity).find({
+  async findMaterials(productId: number, manager: EntityManager = this.dataSource.manager): Promise<string[]> {
+    const materials = await manager.getRepository(ProductMaterialEntity).find({
       where: { productId },
       order: { displayOrder: 'ASC' },
     });
@@ -1438,7 +1427,7 @@ export class ProductsService {
         } : null;
       }
 
-      case 'Cuidado personal': {
+      case 'Cuidado Personal': {
 
         const repository = manager
           ? manager.getRepository(PersonalCareDetailEntity)
@@ -1455,7 +1444,7 @@ export class ProductsService {
         } : null;
       }
 
-      case 'Huerto y jardín': {
+      case 'Huerto y Jardinería': {
 
         const repository = manager
           ? manager.getRepository(GardenDetailEntity)
@@ -1466,7 +1455,6 @@ export class ProductsService {
         });
 
         return detail ? {
-          material: detail.material,
           heightCm: this.toNumber(detail.heightCm),
           widthCm: this.toNumber(detail.widthCm),
           depthCm: this.toNumber(detail.depthCm),
@@ -1475,7 +1463,7 @@ export class ProductsService {
         } : null;
       }
 
-      case 'Limpieza del hogar': {
+      case 'Limpieza del Hogar': {
 
         const repository = manager
           ? manager.getRepository(HomeCleaningDetailEntity)
@@ -1492,7 +1480,7 @@ export class ProductsService {
         } : null;
       }
 
-      case 'Aromas y bienestar': {
+      case 'Aromas y Bienestar': {
 
         const repository = manager
           ? manager.getRepository(WellnessDetailEntity)
@@ -1510,20 +1498,8 @@ export class ProductsService {
         } : null;
       }
 
-      case 'Ropa y accesorios': {
-
-        const repository = manager
-          ? manager.getRepository(ClothingDetailEntity)
-          : this.clothingDetailsRepository;
-
-        const detail = await repository.findOne({
-          where: { productId },
-        });
-
-        return detail ? {
-          material: detail.material,
-        } : null;
-      }
+      case 'Ropa y Accesorios':
+        return null;
 
       case 'Mascotas': {
 
@@ -1538,11 +1514,10 @@ export class ProductsService {
         return detail ? {
           petType: detail.petType,
           weightG: this.toNumber(detail.weightG),
-          material: detail.material,
         } : null;
       }
 
-      case 'Decoración y artesanía': {
+      case 'Decoración y Artesanías': {
 
         const repository = manager
           ? manager.getRepository(CraftDetailEntity)
@@ -1553,7 +1528,6 @@ export class ProductsService {
         });
 
         return detail ? {
-          material: detail.material,
           heightCm: this.toNumber(detail.heightCm),
           widthCm: this.toNumber(detail.widthCm),
           depthCm: this.toNumber(detail.depthCm),

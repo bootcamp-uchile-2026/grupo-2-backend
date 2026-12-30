@@ -25,12 +25,6 @@ export class PetDetailEntity {
     })
     weightG: string | null;
 
-    @Column({
-        type: 'varchar',
-        length: 150,
-        nullable: true,
-    })
-    material: string | null;
 
     @OneToOne(() => ProductEntity, {
         nullable: false,

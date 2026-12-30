@@ -12,7 +12,7 @@ export class ProducerEntity {
     @PrimaryGeneratedColumn('identity')
     id: number;
 
-    @Column({ name: 'user_id', unique: true })
+    @Column({ name: 'user_id' })
     userId: number;
 
     @Column({ name: 'category_id', type: 'integer', nullable: true })

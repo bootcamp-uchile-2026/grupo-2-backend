@@ -7,7 +7,7 @@ export class CartEntity {
     @PrimaryGeneratedColumn('identity')
     id: number;
 
-    @Column({ name: 'customer_id', unique: true })
+    @Column({ name: 'customer_id' })
     customerId: number;
 
     @Column({
