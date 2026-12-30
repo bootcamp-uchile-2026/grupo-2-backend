@@ -5,25 +5,24 @@ import { PaginationDto } from './pagination.dto';
 import { StockNotificationStatus } from '../models/stock-notification.entity';
 
 export class StockNotificationQueryDto extends PaginationDto {
+  @ApiPropertyOptional({
+    enum: StockNotificationStatus,
+    example: StockNotificationStatus.PENDING,
+  })
+  @IsOptional()
+  @IsEnum(StockNotificationStatus)
+  status?: StockNotificationStatus;
 
-    @ApiPropertyOptional({
-        enum: StockNotificationStatus,
-        example: StockNotificationStatus.PENDING,
-    })
-    @IsOptional()
-    @IsEnum(StockNotificationStatus)
-    status?: StockNotificationStatus;
+  @ApiPropertyOptional({ minimum: 1, maximum: 2147483647, example: 41 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  productId?: number;
 
-    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  example: 41 })
-    @IsOptional()
-    @Type(() => Number)
-    @IsInt()
-    @Min(1)
-    @Max(2147483647)
-    productId?: number;
-
-    @ApiPropertyOptional({ enum: ['id', 'createdAt', 'notifiedAt', 'status'], default: 'id' })
-    @IsOptional()
-    @IsIn(['id', 'createdAt', 'notifiedAt', 'status'])
-    sortBy: string = 'id';
+  @ApiPropertyOptional({ enum: ['id', 'createdAt', 'notifiedAt', 'status'], default: 'id' })
+  @IsOptional()
+  @IsIn(['id', 'createdAt', 'notifiedAt', 'status'])
+  sortBy: string = 'id';
 }

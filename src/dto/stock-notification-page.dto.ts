@@ -3,7 +3,6 @@ import { StockNotificationResponseDto } from './stock-notification-response.dto'
 import { PageMetaDto } from './page-meta.dto';
 
 export class StockNotificationPageDto extends PageMetaDto {
-
-    @ApiProperty({ type: [StockNotificationResponseDto] })
-    content: StockNotificationResponseDto[];
+  @ApiProperty({ type: [StockNotificationResponseDto] })
+  content: StockNotificationResponseDto[];
 }

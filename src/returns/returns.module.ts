@@ -10,21 +10,13 @@ import { CustomerReturnsController } from './customer-returns.controller';
 import { AdminReturnsController } from './admin-returns.controller';
 
 @Module({
-    imports: [
-        StockNotificationsModule,
-        TypeOrmModule.forFeature([
-            ReturnEntity,
-            ReturnItemEntity,
-        ]),
-        CustomersModule,
-        ProductsModule,
-    ],
-    controllers: [
-        CustomerReturnsController,
-        AdminReturnsController,
-    ],
-    providers: [
-        ReturnsService,
-    ],
+  imports: [
+    StockNotificationsModule,
+    TypeOrmModule.forFeature([ReturnEntity, ReturnItemEntity]),
+    CustomersModule,
+    ProductsModule,
+  ],
+  controllers: [CustomerReturnsController, AdminReturnsController],
+  providers: [ReturnsService],
 })
-export class ReturnsModule { }
+export class ReturnsModule {}

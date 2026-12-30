@@ -1,10 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class InsertMasterData1798660211843 implements MigrationInterface {
-
-    async up(queryRunner: QueryRunner): Promise<void> {
-
-        await queryRunner.query(`
+  async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
             INSERT INTO categories (name, description)
             VALUES
                 ('Alimentos', 'Productos alimenticios artesanales y sustentables.'),
@@ -17,7 +15,7 @@ export class InsertMasterData1798660211843 implements MigrationInterface {
                 ('Decoración y Artesanías', 'Productos decorativos y artesanales.')
         `);
 
-        await queryRunner.query(`
+    await queryRunner.query(`
             INSERT INTO sustainability_attributes
                 (name, classification, scope)
             VALUES
@@ -33,10 +31,10 @@ export class InsertMasterData1798660211843 implements MigrationInterface {
                 ('Envase Reciclable', 'COMPOSITION', 'PRODUCT'),
                 ('Comercio Justo', 'ETHICAL', 'BOTH')
         `);
-    }
+  }
 
-    async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`
+  async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
             DELETE FROM sustainability_attributes
             WHERE name IN (
                 'Vegano', 'Cruelty-Free', 'Reciclado',
@@ -47,7 +45,7 @@ export class InsertMasterData1798660211843 implements MigrationInterface {
             )
         `);
 
-        await queryRunner.query(`
+    await queryRunner.query(`
             DELETE FROM categories
             WHERE name IN (
                 'Alimentos', 'Cuidado Personal',
@@ -56,5 +54,5 @@ export class InsertMasterData1798660211843 implements MigrationInterface {
                 'Mascotas', 'Decoración y Artesanías'
             )
         `);
-    }
+  }
 }

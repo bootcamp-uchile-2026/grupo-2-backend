@@ -1,3 +1,3 @@
 export function productCode(productId: number): string {
-    return `PRD-${String(productId).padStart(6, '0')}`;
+  return `PRD-${String(productId).padStart(6, '0')}`;
 }

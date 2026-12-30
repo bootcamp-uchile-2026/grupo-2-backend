@@ -23,30 +23,30 @@ import { FilesModule } from '../files/files.module';
 import { SustainabilityAttributeEntity } from '../models/sustainability-attribute.entity';
 
 @Module({
-    imports: [
-        StockNotificationsModule,
-        TypeOrmModule.forFeature([
-            ProductEntity,
-            ProductVariantEntity,
-            ProductMaterialEntity,
-            ProductImageEntity,
-            ReviewEntity,
-            OrderItemEntity,
-            ReturnItemEntity,
-            ProductSustainabilityAttributeEntity,
-            SustainabilityAttributeEntity,
-            FoodDetailEntity,
-            PersonalCareDetailEntity,
-            GardenDetailEntity,
-            HomeCleaningDetailEntity,
-            WellnessDetailEntity,
-            PetDetailEntity,
-            CraftDetailEntity,
-        ]),
-        FilesModule,
-    ],
-    controllers: [ProductsController],
-    providers: [ProductsService, ProductVariantsService],
-    exports: [ProductsService, ProductVariantsService],
+  imports: [
+    StockNotificationsModule,
+    TypeOrmModule.forFeature([
+      ProductEntity,
+      ProductVariantEntity,
+      ProductMaterialEntity,
+      ProductImageEntity,
+      ReviewEntity,
+      OrderItemEntity,
+      ReturnItemEntity,
+      ProductSustainabilityAttributeEntity,
+      SustainabilityAttributeEntity,
+      FoodDetailEntity,
+      PersonalCareDetailEntity,
+      GardenDetailEntity,
+      HomeCleaningDetailEntity,
+      WellnessDetailEntity,
+      PetDetailEntity,
+      CraftDetailEntity,
+    ]),
+    FilesModule,
+  ],
+  controllers: [ProductsController],
+  providers: [ProductsService, ProductVariantsService],
+  exports: [ProductsService, ProductVariantsService],
 })
-export class ProductsModule { }
+export class ProductsModule {}

@@ -9,11 +9,9 @@ import { ImagesStorage } from './images.storage';
 import { FilesController } from './files.controller';
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([FileEntity, UserEntity, ArticleEntity, ProductEntity]),
-    ],
-    controllers: [FilesController],
-    providers: [FilesService, ImagesStorage],
-    exports: [FilesService],
+  imports: [TypeOrmModule.forFeature([FileEntity, UserEntity, ArticleEntity, ProductEntity])],
+  controllers: [FilesController],
+  providers: [FilesService, ImagesStorage],
+  exports: [FilesService],
 })
-export class FilesModule { }
+export class FilesModule {}

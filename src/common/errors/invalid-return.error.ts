@@ -1,7 +1,6 @@
 export class InvalidReturnError extends Error {
-
-    constructor(message: string) {
-        super(message);
-        this.name = 'InvalidReturnError';
-    }
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidReturnError';
+  }
 }

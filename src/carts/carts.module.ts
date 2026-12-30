@@ -9,17 +9,13 @@ import { CartsController } from './carts.controller';
 import { CartsService } from './carts.service';
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([
-            CartEntity,
-            CartItemEntity,
-            ProductImageEntity,
-        ]),
-        CustomersModule,
-        ProductsModule,
-    ],
-    controllers: [CartsController],
-    providers: [CartsService],
-    exports: [CartsService],
+  imports: [
+    TypeOrmModule.forFeature([CartEntity, CartItemEntity, ProductImageEntity]),
+    CustomersModule,
+    ProductsModule,
+  ],
+  controllers: [CartsController],
+  providers: [CartsService],
+  exports: [CartsService],
 })
 export class CartsModule {}

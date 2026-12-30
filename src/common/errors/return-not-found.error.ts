@@ -1,7 +1,6 @@
 export class ReturnNotFoundError extends Error {
-
-    constructor() {
-        super('Devolución no encontrada');
-        this.name = 'ReturnNotFoundError';
-    }
+  constructor() {
+    super('Devolución no encontrada');
+    this.name = 'ReturnNotFoundError';
+  }
 }

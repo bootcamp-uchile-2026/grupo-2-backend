@@ -7,26 +7,25 @@ import { ProductEntity } from './product.entity';
 @Unique('uq_product_materials_display_order', ['productId', 'displayOrder'])
 @Unique('uq_product_materials_name', ['productId', 'name'])
 export class ProductMaterialEntity {
+  @PrimaryGeneratedColumn('identity')
+  id: number;
 
-    @PrimaryGeneratedColumn('identity')
-    id: number;
+  @Column({ name: 'product_id' })
+  productId: number;
 
-    @Column({ name: 'product_id' })
-    productId: number;
+  @Column({ length: 150 })
+  name: string;
 
-    @Column({ length: 150 })
-    name: string;
+  @Column({ name: 'display_order', type: 'integer' })
+  displayOrder: number;
 
-    @Column({ name: 'display_order', type: 'integer' })
-    displayOrder: number;
-
-    @ManyToOne(() => ProductEntity, {
-        nullable: false,
-        onDelete: 'CASCADE',
-    })
-    @JoinColumn({
-        name: 'product_id',
-        foreignKeyConstraintName: 'fk_product_materials_product',
-    })
-    product: ProductEntity;
+  @ManyToOne(() => ProductEntity, {
+    nullable: false,
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({
+    name: 'product_id',
+    foreignKeyConstraintName: 'fk_product_materials_product',
+  })
+  product: ProductEntity;
 }

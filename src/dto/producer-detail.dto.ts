@@ -3,8 +3,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { ProducerSummaryDto } from './producer-summary.dto';
 
 export class ProducerDetailDto extends ProducerSummaryDto {
-
-
   @ApiProperty({
     type: String,
     nullable: true,

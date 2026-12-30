@@ -8,13 +8,9 @@ import { StockNotificationsService } from './stock-notifications.service';
 import { StockNotificationDeliveryService } from './stock-notification-delivery.service';
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([StockNotificationEntity]),
-        CustomersModule,
-        MailModule,
-    ],
-    controllers: [StockNotificationsController],
-    providers: [StockNotificationsService, StockNotificationDeliveryService],
-    exports: [StockNotificationsService, StockNotificationDeliveryService],
+  imports: [TypeOrmModule.forFeature([StockNotificationEntity]), CustomersModule, MailModule],
+  controllers: [StockNotificationsController],
+  providers: [StockNotificationsService, StockNotificationDeliveryService],
+  exports: [StockNotificationsService, StockNotificationDeliveryService],
 })
 export class StockNotificationsModule {}

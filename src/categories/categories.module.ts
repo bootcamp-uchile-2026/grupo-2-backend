@@ -6,12 +6,9 @@ import { CategoryEntity } from '../models/category.entity';
 import { FilesModule } from '../files/files.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([CategoryEntity]),
-    FilesModule,
-  ],
+  imports: [TypeOrmModule.forFeature([CategoryEntity]), FilesModule],
   controllers: [CategoriesController],
   providers: [CategoriesService],
   exports: [CategoriesService],
 })
-export class CategoriesModule { }
+export class CategoriesModule {}

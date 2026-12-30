@@ -7,12 +7,8 @@ import { FavoritesService } from './favorites.service';
 import { FavoriteEntity } from '../models/favorite.entity';
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([FavoriteEntity]),
-        CustomersModule,
-        ProductsModule,
-    ],
-    controllers: [FavoritesController],
-    providers: [FavoritesService],
+  imports: [TypeOrmModule.forFeature([FavoriteEntity]), CustomersModule, ProductsModule],
+  controllers: [FavoritesController],
+  providers: [FavoritesService],
 })
 export class FavoritesModule {}

@@ -11,12 +11,7 @@ import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      UserEntity,
-      CustomerEntity,
-      CartEntity,
-      GreenPointMovementEntity,
-    ]),
+    TypeOrmModule.forFeature([UserEntity, CustomerEntity, CartEntity, GreenPointMovementEntity]),
     FilesModule,
     AuthModule,
   ],
@@ -24,4 +19,4 @@ import { AuthModule } from '../auth/auth.module';
   providers: [CustomersService],
   exports: [CustomersService],
 })
-export class CustomersModule { }
+export class CustomersModule {}

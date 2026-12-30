@@ -6,7 +6,13 @@ import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { SessionsService, SessionCredential } from './sessions.service';
 import { SessionClientType } from '../models/user-session.entity';
-import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -25,7 +31,6 @@ import { LoginMobileResponseDto } from '../dto/login-response.dto';
 
 @Injectable()
 export class AuthService {
-
   private readonly googleClient = new OAuth2Client();
   private readonly logger = new Logger(AuthService.name);
 
@@ -43,22 +48,21 @@ export class AuthService {
     private readonly sessionsService: SessionsService,
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
-    private readonly mailService: MailService) { }
+    private readonly mailService: MailService,
+  ) {}
 
   async login(dto: LoginDto, clientType: SessionClientType): Promise<LoginMobileResponseDto> {
-
     const email = dto.email.trim().toLowerCase();
 
     const user = await this.userRepository.findOne({
-      where: { email }});
+      where: { email },
+    });
 
     if (!user || !user.isActive || !user.passwordHash) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    const passwordIsValid = await argon2.verify(
-      user.passwordHash,
-      dto.password);
+    const passwordIsValid = await argon2.verify(user.passwordHash, dto.password);
 
     if (!passwordIsValid) {
       throw new UnauthorizedException('Credenciales inválidas');
@@ -71,7 +75,6 @@ export class AuthService {
   }
 
   async loginGoogle(dto: GoogleLoginDto, clientType: SessionClientType): Promise<LoginMobileResponseDto> {
-
     const identity = await this.verifyGoogleIdToken(dto.idToken, clientType);
 
     let user = await this.userRepository.findOne({
@@ -79,18 +82,18 @@ export class AuthService {
     });
 
     if (!user) {
-
       const existingUser = await this.userRepository.findOne({
         where: { email: identity.email },
       });
 
       if (existingUser) {
-
         if (!existingUser.isActive || existingUser.role !== UserRole.CUSTOMER) {
           throw new UnauthorizedException('Usuario no autorizado');
         }
 
-        throw new ConflictException('El correo electrónico ya está registrado. Inicie sesión con su correo y contraseña.');
+        throw new ConflictException(
+          'El correo electrónico ya está registrado. Inicie sesión con su correo y contraseña.',
+        );
       }
 
       if (dto.privacyAccepted !== true) {
@@ -104,8 +107,7 @@ export class AuthService {
       const firstName = identity.firstName;
 
       try {
-        user = await this.dataSource.transaction(async manager => {
-
+        user = await this.dataSource.transaction(async (manager) => {
           const customer = await createCustomerAccount(manager, {
             email: identity.email,
             passwordHash: null,
@@ -117,9 +119,7 @@ export class AuthService {
 
           return customer.user;
         });
-
       } catch (error) {
-
         if ((error as { code?: string }).code !== '23505') {
           throw error;
         }
@@ -145,10 +145,14 @@ export class AuthService {
   }
 
   private async verifyGoogleIdToken(idToken: string, clientType: SessionClientType) {
-
-    const clientIds = clientType === SessionClientType.WEB
-      ? [this.configService.get<string>('GOOGLE_WEB_CLIENT_ID', '').trim()].filter(Boolean)
-      : this.configService.get<string>('GOOGLE_MOBILE_CLIENT_IDS', '').split(',').map(id => id.trim()).filter(Boolean);
+    const clientIds =
+      clientType === SessionClientType.WEB
+        ? [this.configService.get<string>('GOOGLE_WEB_CLIENT_ID', '').trim()].filter(Boolean)
+        : this.configService
+            .get<string>('GOOGLE_MOBILE_CLIENT_IDS', '')
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean);
 
     if (clientIds.length === 0) {
       throw new ServiceUnavailableException('La autenticación con Google no está configurada');
@@ -178,19 +182,20 @@ export class AuthService {
         firstName: payload.given_name?.trim().slice(0, 100) || null,
         lastName: payload.family_name?.trim().slice(0, 100) || null,
       };
-
     } catch {
       throw new UnauthorizedException('Identidad de Google no válida');
     }
   }
 
-  private async createAuthenticatedSession(user: UserEntity, clientType: SessionClientType, credential: SessionCredential): Promise<LoginMobileResponseDto> {
-
+  private async createAuthenticatedSession(
+    user: UserEntity,
+    clientType: SessionClientType,
+    credential: SessionCredential,
+  ): Promise<LoginMobileResponseDto> {
     let customerId: number | null = null;
     let producerId: number | null = null;
 
     if (user.role === UserRole.CUSTOMER) {
-
       const customer = await this.customerRepository.findOne({
         where: {
           userId: user.id,
@@ -205,7 +210,6 @@ export class AuthService {
     }
 
     if (user.role === UserRole.PRODUCER) {
-
       const producer = await this.producerRepository.findOne({
         where: {
           userId: user.id,
@@ -234,9 +238,7 @@ export class AuthService {
       throw new Error('El JWT no contiene una expiración válida');
     }
 
-    await this.sessionsService.createSession(
-      sessionId, user.id, clientType, new Date(decoded.exp * 1000), credential,
-    );
+    await this.sessionsService.createSession(sessionId, user.id, clientType, new Date(decoded.exp * 1000), credential);
 
     return {
       access_token: accessToken,
@@ -252,8 +254,8 @@ export class AuthService {
     };
   }
   async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string }> {
-
-    const message = 'Si el correo está asociado a una cuenta habilitada para recuperación, recibirás las instrucciones correspondientes.';
+    const message =
+      'Si el correo está asociado a una cuenta habilitada para recuperación, recibirás las instrucciones correspondientes.';
     const email = dto.email.trim().toLowerCase();
     const resetUrl = this.configService.get<string>('PASSWORD_RESET_URL');
 
@@ -266,8 +268,10 @@ export class AuthService {
     try {
       url = new URL(resetUrl);
 
-      if (!['http:', 'https:'].includes(url.protocol)
-        || (this.configService.get<string>('NODE_ENV') === 'production' && url.protocol !== 'https:')) {
+      if (
+        !['http:', 'https:'].includes(url.protocol) ||
+        (this.configService.get<string>('NODE_ENV') === 'production' && url.protocol !== 'https:')
+      ) {
         throw new Error('URL inválida');
       }
     } catch {
@@ -277,8 +281,7 @@ export class AuthService {
     const token = randomBytes(32).toString('hex');
     const tokenHash = createHash('sha256').update(token).digest('hex');
 
-    const reset = await this.dataSource.transaction(async manager => {
-
+    const reset = await this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(UserEntity, {
         where: { email, isActive: true },
         lock: { mode: 'pessimistic_write' },
@@ -290,9 +293,7 @@ export class AuthService {
 
       const now = new Date();
 
-      await manager.update(PasswordResetTokenEntity,
-        { userId: user.id, usedAt: IsNull() },
-        { usedAt: now });
+      await manager.update(PasswordResetTokenEntity, { userId: user.id, usedAt: IsNull() }, { usedAt: now });
 
       return manager.save(PasswordResetTokenEntity, {
         userId: user.id,
@@ -304,7 +305,6 @@ export class AuthService {
     });
 
     if (reset) {
-
       url.searchParams.set('token', token);
 
       try {
@@ -314,10 +314,9 @@ export class AuthService {
           `Solicitaste restablecer tu contraseña en BuenOrigen.\n\n${url.toString()}\n\nEl enlace tiene una vigencia de 15 minutos y solo puede utilizarse una vez. Si no solicitaste este cambio, ignora este mensaje.`,
         );
       } catch {
-        await this.dataSource.getRepository(PasswordResetTokenEntity).update(
-          { id: reset.id, usedAt: IsNull() },
-          { usedAt: new Date() },
-        );
+        await this.dataSource
+          .getRepository(PasswordResetTokenEntity)
+          .update({ id: reset.id, usedAt: IsNull() }, { usedAt: new Date() });
 
         this.logger.warn('No fue posible enviar el correo de recuperación');
       }
@@ -327,7 +326,6 @@ export class AuthService {
   }
 
   async resetPassword(dto: ResetPasswordDto): Promise<void> {
-
     const tokenHash = createHash('sha256').update(dto.token).digest('hex');
     const invalidToken = 'El enlace de recuperación es inválido o ha expirado';
 
@@ -339,8 +337,7 @@ export class AuthService {
       throw new BadRequestException(invalidToken);
     }
 
-    await this.dataSource.transaction(async manager => {
-
+    await this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(UserEntity, {
         where: { id: candidate.userId, isActive: true },
         lock: { mode: 'pessimistic_write' },
@@ -351,8 +348,13 @@ export class AuthService {
         lock: { mode: 'pessimistic_write' },
       });
 
-      if (!user || !user.passwordHash || !reset || reset.email !== user.email
-        || reset.expiresAt.getTime() <= Date.now()) {
+      if (
+        !user ||
+        !user.passwordHash ||
+        !reset ||
+        reset.email !== user.email ||
+        reset.expiresAt.getTime() <= Date.now()
+      ) {
         throw new BadRequestException(invalidToken);
       }
 
@@ -365,18 +367,14 @@ export class AuthService {
         updatedAt: now,
       });
 
-      await manager.update(PasswordResetTokenEntity,
-        { userId: user.id, usedAt: IsNull() },
-        { usedAt: now });
+      await manager.update(PasswordResetTokenEntity, { userId: user.id, usedAt: IsNull() }, { usedAt: now });
 
       await this.sessionsService.revokeAllSessions(user.id, manager);
     });
   }
 
   async changePassword(userId: number, dto: ChangePasswordDto): Promise<void> {
-
-    await this.dataSource.transaction(async manager => {
-
+    await this.dataSource.transaction(async (manager) => {
       const user = await manager.findOne(UserEntity, {
         where: { id: userId, isActive: true },
         lock: { mode: 'pessimistic_write' },
@@ -399,16 +397,17 @@ export class AuthService {
         updatedAt: passwordChangedAt,
       });
 
-      await manager.update(PasswordResetTokenEntity,
+      await manager.update(
+        PasswordResetTokenEntity,
         { userId: user.id, usedAt: IsNull() },
-        { usedAt: passwordChangedAt });
+        { usedAt: passwordChangedAt },
+      );
 
       await this.sessionsService.revokeAllSessions(user.id, manager);
     });
   }
 
   getTokenMaxAge(token: string): number {
-
     const decoded = this.jwtService.decode<{ exp: number }>(token);
 
     if (!decoded || !Number.isFinite(decoded.exp)) {
@@ -419,7 +418,6 @@ export class AuthService {
   }
 
   async logout(userId: number, sessionId: string): Promise<void> {
-
     await this.sessionsService.revokeSession(sessionId, userId);
   }
 }

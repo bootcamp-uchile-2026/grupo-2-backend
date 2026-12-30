@@ -3,7 +3,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { ProductSummaryDto } from './product-summary.dto';
 
 export class ProductDetailDto extends ProductSummaryDto {
-
   @ApiProperty({
     example: 'Producto elaborado artesanalmente.',
   })
@@ -45,6 +44,6 @@ export class ProductDetailDto extends ProductSummaryDto {
   })
   details: Record<string, string | number | null> | null;
 
-    @ApiProperty({ type: [ProductVariantDto] })
-    variants: ProductVariantDto[];
+  @ApiProperty({ type: [ProductVariantDto] })
+  variants: ProductVariantDto[];
 }

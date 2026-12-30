@@ -9,18 +9,8 @@ import { CustomerOrderReportsController } from './customer-order-reports.control
 import { AdminOrderReportsController } from './admin-order-reports.controller';
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([
-            OrderReportEntity,
-            OrderEntity,
-            CustomerEntity,
-        ]),
-        FilesModule,
-    ],
-    controllers: [
-        CustomerOrderReportsController,
-        AdminOrderReportsController,
-    ],
-    providers: [OrderReportsService],
+  imports: [TypeOrmModule.forFeature([OrderReportEntity, OrderEntity, CustomerEntity]), FilesModule],
+  controllers: [CustomerOrderReportsController, AdminOrderReportsController],
+  providers: [OrderReportsService],
 })
 export class OrderReportsModule {}
