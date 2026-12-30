@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, IsArray, IsInt, Min, ArrayUnique } from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsArray, IsInt, Min, ArrayUnique, Max } from 'class-validator';
 import { ReturnStatus } from '../models/return.entity';
 
 export class UpdateReturnStatusDto {
@@ -30,5 +30,6 @@ export class UpdateReturnStatusDto {
     @ArrayUnique()
     @IsInt({ each: true })
     @Min(1, { each: true })
+    @Max(2147483647, { each: true })
     restockOrderItemIds?: number[];
 }

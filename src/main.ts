@@ -1,12 +1,10 @@
-import { ValidationPipe } from '@nestjs/common';
+import { RequestValidationPipe } from './common/pipes/request-validation.pipe';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { ResourceNotFoundFilter } from './common/filters/resource-not-found.filter';
-import { ConflictFilter } from './common/filters/conflict.filter';
-import { BadRequestFilter } from './common/filters/bad-request.filter';
+import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
 
@@ -27,21 +25,18 @@ async function bootstrap() {
   app.enableCors({
     origin: configService.get<string>('CORS_ORIGINS', '').split(',').map(origin => origin.trim()).filter(Boolean),
     credentials: true,
+    exposedHeaders: ['x-request-id'],
   });
 
   app.useGlobalPipes(
-    new ValidationPipe({
+    new RequestValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
     }),
   );
 
-  app.useGlobalFilters(
-    new ResourceNotFoundFilter(),
-    new ConflictFilter(),
-    new BadRequestFilter(),
-  );
+  app.useGlobalFilters(new GlobalExceptionFilter());
   const config = new DocumentBuilder()
     .setTitle('BuenOrigen API')
     .setDescription('Backend API for BuenOrigen')

@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Get, Param, Post, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { ApiTags, ApiBearerAuth, ApiCookieAuth, ApiOperation, ApiConsumes, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiResponse } from '@nestjs/swagger';
@@ -37,18 +39,18 @@ export class CustomerOrderReportsController {
         },
     })
     @ApiCreatedResponse({ type: OrderReportResponseDto })
-    @ApiBadRequestResponse({ description: 'Datos o fotografía inválidos.' })
-    @ApiUnauthorizedResponse({ description: 'Autenticación requerida.' })
-    @ApiForbiddenResponse({ description: 'Acceso no autorizado.' })
-    @ApiNotFoundResponse({ description: 'Cliente o pedido no encontrado.' })
-    @ApiResponse({ status: 413, description: 'La fotografía supera el tamaño permitido.' })
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos o fotografía inválidos.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o pedido no encontrado.' })
+    @ApiResponse({ status: 413, type: ErrorResponseDto, description: 'La fotografía supera el tamaño permitido.' })
     @UseInterceptors(FileInterceptor('file', {
         storage: memoryStorage(),
         limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 2, fieldSize: 16 * 1024 },
     }))
     create(
-        @Param('customerId', ParseIntPipe) customerId: number,
-        @Param('orderId', ParseIntPipe) orderId: number,
+        @Param('customerId', ParseIdPipe) customerId: number,
+        @Param('orderId', ParseIdPipe) orderId: number,
         @Body() dto: CreateOrderReportDto,
         @CurrentUser() user: { id: number; role: UserRole },
         @UploadedFile(new ParseFilePipe({
@@ -65,13 +67,13 @@ export class CustomerOrderReportsController {
     @Get()
     @ApiOperation({ summary: 'Consultar reportes asociados a un pedido propio.' })
     @ApiOkResponse({ type: [OrderReportResponseDto] })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Autenticación requerida.' })
-    @ApiForbiddenResponse({ description: 'Acceso no autorizado.' })
-    @ApiNotFoundResponse({ description: 'Cliente o pedido no encontrado.' })
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o pedido no encontrado.' })
     findAll(
-        @Param('customerId', ParseIntPipe) customerId: number,
-        @Param('orderId', ParseIntPipe) orderId: number,
+        @Param('customerId', ParseIdPipe) customerId: number,
+        @Param('orderId', ParseIdPipe) orderId: number,
         @CurrentUser() user: { id: number; role: UserRole },
     ): Promise<OrderReportResponseDto[]> {
         return this.orderReportsService.findByCustomer(customerId, orderId, user.id);

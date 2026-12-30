@@ -1,4 +1,6 @@
-import {Body,Controller,Get,Param,ParseIntPipe,Patch, Query,UseGuards} from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import {Body,Controller,Get,Param,Patch, Query,UseGuards} from '@nestjs/common';
 import {ApiTags,ApiBearerAuth, ApiCookieAuth,ApiOperation,ApiParam,ApiOkResponse,ApiBadRequestResponse,ApiUnauthorizedResponse,ApiForbiddenResponse,ApiNotFoundResponse,ApiConflictResponse} from '@nestjs/swagger';
 import { ReturnsService } from './returns.service';
 import { ReturnQueryDto } from '../dto/return-query.dto';
@@ -29,13 +31,13 @@ export class AdminReturnsController {
     @ApiOkResponse({
         description: 'Listado paginado de devoluciones.',
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de consulta inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso exclusivo para administradores.',
     })
     findAll(@Query() query: ReturnQueryDto) {
@@ -54,19 +56,19 @@ export class AdminReturnsController {
     @ApiOkResponse({
         type: ReturnResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso exclusivo para administradores.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Devolución no encontrada.',
     })
-    findOne(@Param('returnId', ParseIntPipe) returnId: number): Promise<ReturnResponseDto> {
+    findOne(@Param('returnId', ParseIdPipe) returnId: number): Promise<ReturnResponseDto> {
         return this.returnsService.findOneByAdmin(returnId);
     }
 
@@ -81,22 +83,22 @@ export class AdminReturnsController {
     @ApiOkResponse({
         type: ReturnResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos de actualización inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso exclusivo para administradores.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Devolución o registro relacionado no encontrado.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'Transición o condiciones de devolución inválidas.',
     })
-    updateStatus(@Param('returnId', ParseIntPipe) returnId: number,@Body() dto: UpdateReturnStatusDto,@CurrentUser() user: { id: number; role: UserRole }): Promise<ReturnResponseDto> {
+    updateStatus(@Param('returnId', ParseIdPipe) returnId: number,@Body() dto: UpdateReturnStatusDto,@CurrentUser() user: { id: number; role: UserRole }): Promise<ReturnResponseDto> {
         return this.returnsService.updateStatus(
             returnId,
             dto,

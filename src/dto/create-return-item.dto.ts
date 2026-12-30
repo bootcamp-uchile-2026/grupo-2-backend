@@ -6,6 +6,7 @@ export class CreateReturnItemDto {
     @ApiProperty({ example: 41 })
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     orderItemId: number;
 
     @ApiProperty({

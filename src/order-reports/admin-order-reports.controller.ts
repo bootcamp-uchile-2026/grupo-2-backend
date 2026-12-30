@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Query, UseGuards } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiCookieAuth, ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiConflictResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
@@ -24,9 +26,9 @@ export class AdminOrderReportsController {
     @Get()
     @ApiOperation({ summary: 'Obtener listado paginado de reportes de problemas.' })
     @ApiOkResponse({ type: OrderReportPageDto })
-    @ApiBadRequestResponse({ description: 'Parámetros de consulta inválidos.' })
-    @ApiUnauthorizedResponse({ description: 'Autenticación requerida.' })
-    @ApiForbiddenResponse({ description: 'Acceso exclusivo para administradores.' })
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Parámetros de consulta inválidos.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso exclusivo para administradores.' })
     findAll(@Query() query: OrderReportQueryDto): Promise<OrderReportPageDto> {
         return this.orderReportsService.findAll(query);
     }
@@ -34,24 +36,24 @@ export class AdminOrderReportsController {
     @Get(':reportId')
     @ApiOperation({ summary: 'Obtener el detalle administrativo de un reporte.' })
     @ApiOkResponse({ type: AdminOrderReportResponseDto })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Autenticación requerida.' })
-    @ApiForbiddenResponse({ description: 'Acceso exclusivo para administradores.' })
-    @ApiNotFoundResponse({ description: 'Reporte no encontrado.' })
-    findOne(@Param('reportId', ParseIntPipe) reportId: number): Promise<AdminOrderReportResponseDto> {
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso exclusivo para administradores.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Reporte no encontrado.' })
+    findOne(@Param('reportId', ParseIdPipe) reportId: number): Promise<AdminOrderReportResponseDto> {
         return this.orderReportsService.findOne(reportId);
     }
 
     @Patch(':reportId/status')
     @ApiOperation({ summary: 'Actualizar el estado de un reporte de problema.' })
     @ApiOkResponse({ type: AdminOrderReportResponseDto })
-    @ApiBadRequestResponse({ description: 'Identificador o datos inválidos.' })
-    @ApiUnauthorizedResponse({ description: 'Autenticación requerida.' })
-    @ApiForbiddenResponse({ description: 'Acceso exclusivo para administradores.' })
-    @ApiNotFoundResponse({ description: 'Reporte no encontrado.' })
-    @ApiConflictResponse({ description: 'Transición de estado no permitida.' })
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador o datos inválidos.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Autenticación requerida.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso exclusivo para administradores.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Reporte no encontrado.' })
+    @ApiConflictResponse({ type: ErrorResponseDto, description: 'Transición de estado no permitida.' })
     updateStatus(
-        @Param('reportId', ParseIntPipe) reportId: number,
+        @Param('reportId', ParseIdPipe) reportId: number,
         @Body() dto: UpdateOrderReportStatusDto,
         @CurrentUser() user: { id: number; role: UserRole },
     ): Promise<AdminOrderReportResponseDto> {

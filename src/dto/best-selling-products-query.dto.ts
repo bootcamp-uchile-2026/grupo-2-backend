@@ -16,5 +16,6 @@ export class BestSellingProductsQueryDto {
     @Type(() => Number)
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     categoryId?: number;
 }

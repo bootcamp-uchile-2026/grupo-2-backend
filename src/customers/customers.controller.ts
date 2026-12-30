@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, HttpCode, HttpStatus } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, HttpCode, HttpStatus } from '@nestjs/common';
 import {
     ApiTags, ApiOperation, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiBadRequestResponse, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiParam, ApiBearerAuth, ApiCookieAuth,
     ApiUnauthorizedResponse, ApiConsumes, ApiResponse, ApiNoContentResponse
@@ -36,10 +38,10 @@ export class CustomersController {
         description: 'Cliente creado correctamente.',
         type: CustomerResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Los datos del cliente no son válidos.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'El correo electrónico ya está registrado.',
     })
     create(@Body() dto: CreateCustomerDto): Promise<CustomerResponseDto> {
@@ -58,13 +60,13 @@ export class CustomersController {
     @ApiOkResponse({
         description: 'Listado paginado de clientes.',
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de paginación inválidos.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso denegado.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Token inválido o inexistente.',
     })
     findAll(@Query() pagination: PaginationDto) {
@@ -86,19 +88,19 @@ export class CustomersController {
     @ApiOkResponse({
         type: CustomerGreenFootprintDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    getGreenFootprint(@Param('customerId', ParseIntPipe) customerId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerGreenFootprintDto> {
+    getGreenFootprint(@Param('customerId', ParseIdPipe) customerId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerGreenFootprintDto> {
         return this.customersService.getGreenFootprint(customerId, user.id);
     }
 
@@ -117,19 +119,19 @@ export class CustomersController {
     @ApiOkResponse({
         description: 'Listado paginado de movimientos de puntos verdes.',
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de consulta inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    findGreenPointMovements(@Param('customerId', ParseIntPipe) customerId: number, @Query() pagination: PaginationDto, @CurrentUser() user: { id: number; role: UserRole }) {
+    findGreenPointMovements(@Param('customerId', ParseIdPipe) customerId: number, @Query() pagination: PaginationDto, @CurrentUser() user: { id: number; role: UserRole }) {
         return this.customersService.findGreenPointMovements(customerId, pagination, user.id);
     }
 
@@ -150,20 +152,20 @@ export class CustomersController {
         description: 'Cliente obtenido correctamente.',
         type: CustomerResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'No tienes permisos para consultar este perfil.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Token inválido o inexistente.',
     })
     async findOne(
-        @Param('id', ParseIntPipe) id: number,
+        @Param('id', ParseIdPipe) id: number,
         @CurrentUser() user: { id: number; role: UserRole },
     ): Promise<CustomerResponseDto> {
 
@@ -192,23 +194,23 @@ export class CustomersController {
         description: 'Cliente actualizado correctamente.',
         type: CustomerResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos de actualización inválidos.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'El correo electrónico ya está registrado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'No tienes permisos para actualizar este perfil.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Token inválido o inexistente.',
     })
     async update(
-        @Param('id', ParseIntPipe) id: number,
+        @Param('id', ParseIdPipe) id: number,
         @Body() dto: UpdateCustomerDto,
         @CurrentUser() user: { id: number; role: UserRole },
     ): Promise<CustomerResponseDto> {
@@ -230,11 +232,11 @@ export class CustomersController {
     @ApiParam({ name: 'customerId', type: Number, example: 1 })
     @ApiBody({ type: ChangePasswordDto })
     @ApiNoContentResponse({ description: 'Contraseña actualizada correctamente. Sesiones revocadas.' })
-    @ApiBadRequestResponse({ description: 'Datos inválidos o contraseña actual incorrecta.' })
-    @ApiUnauthorizedResponse({ description: 'Usuario no autenticado.' })
-    @ApiForbiddenResponse({ description: 'Acceso no autorizado.' })
-    @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
-    changePassword(@Param('customerId', ParseIntPipe) customerId: number, @Body() dto: ChangePasswordDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos inválidos o contraseña actual incorrecta.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente no encontrado.' })
+    changePassword(@Param('customerId', ParseIdPipe) customerId: number, @Body() dto: ChangePasswordDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
         return this.customersService.changePassword(customerId, dto, user.id);
     }
 
@@ -257,27 +259,27 @@ export class CustomersController {
     @ApiCreatedResponse({
         type: CustomerResponseDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Archivo o identificador inválido.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.'
     })
     @ApiResponse({
-        status: 413,
+        status: 413, type: ErrorResponseDto,
         description: 'El archivo supera el tamaño permitido.'
     })
     @UseInterceptors(FileInterceptor('file', {
         storage: memoryStorage(),
         limits: { fileSize: 5 * 1024 * 1024, files: 1 },
     }))
-    uploadProfileImage(@Param('customerId', ParseIntPipe) customerId: number, @UploadedFile(new ParseFilePipe({
+    uploadProfileImage(@Param('customerId', ParseIdPipe) customerId: number, @UploadedFile(new ParseFilePipe({
         validators: [
             new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
             new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
@@ -303,19 +305,19 @@ export class CustomersController {
     @ApiOkResponse({
         type: CustomerResponseDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos inválidos.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.'
     })
-    updateStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserStatusDto): Promise<CustomerResponseDto> {
+    updateStatus(@Param('id', ParseIdPipe) id: number, @Body() dto: UpdateUserStatusDto): Promise<CustomerResponseDto> {
         return this.customersService.updateStatus(id, dto);
     }
 }

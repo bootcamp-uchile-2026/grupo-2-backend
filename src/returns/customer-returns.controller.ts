@@ -1,4 +1,6 @@
-import {Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards} from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import {Body, Controller, Get, Param, Post, Query, UseGuards} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiCookieAuth,  ApiOperation, ApiParam, ApiOkResponse, ApiCreatedResponse, ApiBadRequestResponse,ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiConflictResponse} from '@nestjs/swagger';
 import { ReturnsService } from './returns.service';
 import { CreateReturnDto } from '../dto/create-return.dto';
@@ -32,19 +34,19 @@ export class CustomerReturnsController {
     @ApiOkResponse({
         description: 'Listado paginado de devoluciones.',
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de consulta inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    findAll(@Param('customerId', ParseIntPipe) customerId: number,@Query() query: ReturnQueryDto,@CurrentUser() user: { id: number; role: UserRole }) {
+    findAll(@Param('customerId', ParseIdPipe) customerId: number,@Query() query: ReturnQueryDto,@CurrentUser() user: { id: number; role: UserRole }) {
         return this.returnsService.findAllByCustomer(customerId,query,user.id);
     }
 
@@ -63,19 +65,19 @@ export class CustomerReturnsController {
     @ApiOkResponse({
         type: ReturnResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificadores inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o devolución no encontrada.',
     })
-    findOne(@Param('customerId', ParseIntPipe) customerId: number,@Param('returnId', ParseIntPipe) returnId: number,@CurrentUser() user: { id: number; role: UserRole }): Promise<ReturnResponseDto> {
+    findOne(@Param('customerId', ParseIdPipe) customerId: number,@Param('returnId', ParseIdPipe) returnId: number,@CurrentUser() user: { id: number; role: UserRole }): Promise<ReturnResponseDto> {
         return this.returnsService.findOneByCustomer(customerId,returnId,user.id,);
     }
 
@@ -90,22 +92,22 @@ export class CustomerReturnsController {
     @ApiCreatedResponse({
         type: ReturnResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos de solicitud inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente, pedido o ítem no encontrado.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'El pedido o las cantidades no permiten la devolución.',
     })
-    create(@Param('customerId', ParseIntPipe) customerId: number,@Body() dto: CreateReturnDto,@CurrentUser() user: { id: number; role: UserRole }): Promise<ReturnResponseDto> {
+    create(@Param('customerId', ParseIdPipe) customerId: number,@Body() dto: CreateReturnDto,@CurrentUser() user: { id: number; role: UserRole }): Promise<ReturnResponseDto> {
         return this.returnsService.create(
             customerId,
             dto,

@@ -9,6 +9,7 @@ export class AddCartItemDto {
         minimum: 1})
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     productId: number;
 
     @ApiProperty({

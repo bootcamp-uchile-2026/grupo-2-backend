@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, Min } from 'class-validator';
+import { IsInt, Min, Max } from 'class-validator';
 
 export class AddFavoriteDto {
 
@@ -10,5 +10,6 @@ export class AddFavoriteDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   productId: number;
 }

@@ -1,4 +1,6 @@
-import { Controller, Get, Post, Param, ParseIntPipe, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Controller, Get, Post, Param, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiCookieAuth, ApiConsumes, ApiBody, ApiCreatedResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiResponse } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
@@ -25,7 +27,7 @@ export class CategoriesController {
     @ApiOkResponse({
         description: 'Listado paginado de categorías',
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de paginación inválidos',
     })
     findAll(@Query() pagination: PaginationDto) {
@@ -45,13 +47,13 @@ export class CategoriesController {
     @ApiOkResponse({
         type: CategoryDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Categoría no encontrada'
     })
-    findOne(@Param('categoryId', ParseIntPipe) categoryId: number): Promise<CategoryDto> {
+    findOne(@Param('categoryId', ParseIdPipe) categoryId: number): Promise<CategoryDto> {
 
         return this.categoriesService.findOne(categoryId);
     }
@@ -74,27 +76,27 @@ export class CategoriesController {
     @ApiCreatedResponse({
         type: CategoryDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Archivo o identificador inválido.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Categoría no encontrada.'
     })
     @ApiResponse({
-        status: 413,
+        status: 413, type: ErrorResponseDto,
         description: 'El archivo supera el tamaño permitido.'
     })
     @UseInterceptors(FileInterceptor('file', {
         storage: memoryStorage(),
         limits: { fileSize: 5 * 1024 * 1024, files: 1 },
     }))
-    uploadImage(@Param('categoryId', ParseIntPipe) categoryId: number, @UploadedFile(new ParseFilePipe({
+    uploadImage(@Param('categoryId', ParseIdPipe) categoryId: number, @UploadedFile(new ParseFilePipe({
         validators: [
             new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
             new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),

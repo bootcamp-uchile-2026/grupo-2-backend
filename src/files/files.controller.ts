@@ -1,3 +1,4 @@
+import { ErrorResponseDto } from '../dto/error-response.dto';
 import { Controller, Get, Param, ParseUUIDPipe, StreamableFile, UseGuards, Header } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiParam, ApiOkResponse, ApiBadRequestResponse, ApiNotFoundResponse, ApiBearerAuth, ApiCookieAuth, ApiUnauthorizedResponse, ApiProduces } from '@nestjs/swagger';
 import { FilesService } from './files.service';
@@ -24,10 +25,10 @@ export class FilesController {
     @ApiOkResponse({
         type: FileResponseDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Imagen no encontrada.'
     })
     findPublicFile(@Param('fileId', ParseUUIDPipe) fileId: string): Promise<FileResponseDto> {
@@ -50,10 +51,10 @@ export class FilesController {
         description: 'Contenido de la imagen.',
         schema: { type: 'string', format: 'binary' }
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Imagen no encontrada.'
     })
     async readPublicContent(@Param('fileId', ParseUUIDPipe) fileId: string): Promise<StreamableFile> {
@@ -84,13 +85,13 @@ export class FilesController {
         description: 'Contenido de la imagen.',
         schema: { type: 'string', format: 'binary' }
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Imagen no encontrada o acceso no autorizado.'
     })
     async readPrivateContent(@Param('fileId', ParseUUIDPipe) fileId: string, @CurrentUser() user: { id: number; role: UserRole }): Promise<StreamableFile> {

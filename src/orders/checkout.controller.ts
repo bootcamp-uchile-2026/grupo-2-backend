@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiCookieAuth, ApiTags, ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiConflictResponse, ApiCreatedResponse } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
@@ -29,22 +31,22 @@ export class CheckoutController {
         description: 'Resumen de compra calculado correctamente.',
         type: CheckoutPreviewResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros o cantidad de puntos verdes inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'El usuario no tiene permisos para realizar esta operación.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente, carrito o dirección no encontrados.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'Carrito vacío, productos no disponibles, stock o puntos verdes insuficientes.',
     })
-    async preview(@Param('customerId', ParseIntPipe) customerId: number, @Query() dto: CheckoutPreviewDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CheckoutPreviewResponseDto> {
+    async preview(@Param('customerId', ParseIdPipe) customerId: number, @Query() dto: CheckoutPreviewDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CheckoutPreviewResponseDto> {
         return this.ordersService.preview(customerId, dto, user.id);
     }
 
@@ -56,22 +58,22 @@ export class CheckoutController {
         description: 'Pedido confirmado exitosamente.',
         type: OrderResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos de compra inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente, carrito o dirección no encontrados.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'Carrito vacío, stock insuficiente, saldo insuficiente o total de compra modificado.',
     })
-    async confirm(@Param('customerId', ParseIntPipe) customerId: number, @Body() dto: CreateOrderDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<OrderResponseDto> {
+    async confirm(@Param('customerId', ParseIdPipe) customerId: number, @Body() dto: CreateOrderDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<OrderResponseDto> {
         return this.ordersService.confirm(customerId, dto, user.id);
     }
 }

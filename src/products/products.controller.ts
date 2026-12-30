@@ -1,3 +1,5 @@
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
@@ -23,7 +25,7 @@ export class ProductsController {
   @ApiOkResponse({
     description: 'Catálogo paginado de productos',
   })
-  @ApiBadRequestResponse({
+  @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Parámetros de consulta inválidos',
   })
   findAll(@Query() query: ProductQueryDto) {
@@ -37,7 +39,7 @@ export class ProductsController {
   @ApiOkResponse({
     description: 'Listado paginado de ofertas',
   })
-  @ApiBadRequestResponse({
+  @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Parámetros de paginación inválidos',
   })
   findProductsOnSale(@Query() pagination: PaginationDto) {
@@ -53,7 +55,7 @@ export class ProductsController {
     type: BestSellingProductDto,
     isArray: true
   })
-  @ApiBadRequestResponse({
+  @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Parámetros de consulta inválidos'
   })
   findBestSellingProducts(@Query() query: BestSellingProductsQueryDto): Promise<BestSellingProductDto[]> {
@@ -67,7 +69,7 @@ export class ProductsController {
   @ApiOkResponse({
     description: 'Listado paginado de productos nuevos',
   })
-  @ApiBadRequestResponse({
+  @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Parámetros de paginación inválidos',
   })
   findNewProducts(@Query() pagination: NewProductsQueryDto) {
@@ -93,13 +95,13 @@ export class ProductsController {
   @ApiOkResponse({
     type: ProductDetailDto,
   })
-  @ApiBadRequestResponse({
+  @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Identificador inválido',
   })
-  @ApiNotFoundResponse({
+  @ApiNotFoundResponse({ type: ErrorResponseDto,
     description: 'Producto no encontrado',
   })
-  findOne(@Param('productId', ParseIntPipe) productId: number): Promise<ProductDetailDto> {
+  findOne(@Param('productId', ParseIdPipe) productId: number): Promise<ProductDetailDto> {
     return this.productsService.findOne(productId)
   }
 
@@ -115,13 +117,13 @@ export class ProductsController {
   @ApiOkResponse({
     type: ProductGreenFootprintDto,
   })
-  @ApiBadRequestResponse({
+  @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Identificador inválido',
   })
-  @ApiNotFoundResponse({
+  @ApiNotFoundResponse({ type: ErrorResponseDto,
     description: 'Producto no encontrado',
   })
-  findGreenFootprint(@Param('productId', ParseIntPipe) productId: number): Promise<ProductGreenFootprintDto> {
+  findGreenFootprint(@Param('productId', ParseIdPipe) productId: number): Promise<ProductGreenFootprintDto> {
     return this.productsService.findGreenFootprint(productId)
   }
 
@@ -137,13 +139,13 @@ export class ProductsController {
   @ApiOkResponse({
     description: 'Listado paginado de valoraciones',
   })
-  @ApiBadRequestResponse({
+  @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Parámetros inválidos',
   })
-  @ApiNotFoundResponse({
+  @ApiNotFoundResponse({ type: ErrorResponseDto,
     description: 'Producto no encontrado',
   })
-  findReviews(@Param('productId', ParseIntPipe) productId: number,
+  findReviews(@Param('productId', ParseIdPipe) productId: number,
     @Query() pagination: PaginationDto) {
     return this.productsService.findReviews(productId, pagination)
   }
@@ -167,13 +169,13 @@ export class ProductsController {
     type: ProductSummaryDto,
     isArray: true,
   })
-  @ApiBadRequestResponse({
+  @ApiBadRequestResponse({ type: ErrorResponseDto,
     description: 'Identificador o cantidad inválida',
   })
-  @ApiNotFoundResponse({
+  @ApiNotFoundResponse({ type: ErrorResponseDto,
     description: 'Producto no encontrado',
   })
-  findRelatedProducts(@Param('productId', ParseIntPipe) productId: number,
+  findRelatedProducts(@Param('productId', ParseIdPipe) productId: number,
     @Query('quantity', ParseIntPipe) quantity: number): Promise<ProductSummaryDto[]> {
     return this.productsService.findRelatedProducts(productId, quantity)
   }

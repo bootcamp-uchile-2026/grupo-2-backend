@@ -1,4 +1,4 @@
-import { Injectable, NestMiddleware } from '@nestjs/common';
+import { ForbiddenException, Injectable, NestMiddleware } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response, NextFunction } from 'express';
 
@@ -7,7 +7,7 @@ export class CsrfMiddleware implements NestMiddleware {
 
     constructor(private readonly configService: ConfigService) { }
 
-    use(req: Request, res: Response, next: NextFunction) {
+    use(req: Request, _res: Response, next: NextFunction) {
 
         const safeMethods = ['GET', 'HEAD', 'OPTIONS'];
 
@@ -29,11 +29,7 @@ export class CsrfMiddleware implements NestMiddleware {
         const origin = req.get('Origin');
 
         if (!origin || !allowedOrigins.includes(origin)) {
-            return res.status(403).json({
-                statusCode: 403,
-                message: 'Origen de solicitud no autorizado',
-                error: 'Forbidden',
-            });
+            throw new ForbiddenException('Origen de solicitud no autorizado');
         }
 
         next();

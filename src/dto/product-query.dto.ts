@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsOptional, IsString, IsInt, Min, MaxLength, IsBoolean, IsArray, ArrayUnique, IsNumber } from 'class-validator';
+import { IsOptional, IsString, IsInt, Min, MaxLength, IsBoolean, IsArray, ArrayUnique, IsNumber, Max } from 'class-validator';
 import { PaginationDto } from './pagination.dto';
 
 export class ProductQueryDto extends PaginationDto {
@@ -16,6 +16,7 @@ export class ProductQueryDto extends PaginationDto {
     @Type(() => Number)
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     categoryId?: number;
 
     @ApiPropertyOptional({ description: 'Identificador del productor', example: 9, type: Number })
@@ -23,6 +24,7 @@ export class ProductQueryDto extends PaginationDto {
     @Type(() => Number)
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     producerId?: number;
 
     @ApiPropertyOptional({ description: 'Precio efectivo mínimo', example: 3000, type: Number })
@@ -30,6 +32,7 @@ export class ProductQueryDto extends PaginationDto {
     @Type(() => Number)
     @IsInt()
     @Min(0)
+    @Max(2147483647)
     minPrice?: number;
 
     @ApiPropertyOptional({ description: 'Precio efectivo máximo', example: 15000, type: Number })
@@ -37,6 +40,7 @@ export class ProductQueryDto extends PaginationDto {
     @Type(() => Number)
     @IsInt()
     @Min(0)
+    @Max(2147483647)
     maxPrice?: number;
 
     @ApiPropertyOptional({ description: 'Filtrar por disponibilidad de stock', example: true, type: Boolean })
@@ -61,6 +65,7 @@ export class ProductQueryDto extends PaginationDto {
     @ArrayUnique()
     @IsInt({ each: true })
     @Min(1, { each: true })
+    @Max(2147483647, { each: true })
     sustainabilityAttributeIds?: number[];
 
     @ApiPropertyOptional({ description: 'Peso mínimo en gramos', example: 100 })
