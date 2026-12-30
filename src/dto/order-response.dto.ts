@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { OrderStatus, PaymentMethod, PaymentStatus} from '../models/order.entity';
+import { OrderStatus, PaymentMethod, PaymentStatus, DeliveryMethod} from '../models/order.entity';
 import { OrderItemResponseDto } from './order-item-response.dto';
 import { OrderAddressResponseDto } from './order-address-response.dto';
 
@@ -19,9 +19,12 @@ export class OrderResponseDto {
 
     @ApiProperty({
         enum: PaymentMethod,
-        example: PaymentMethod.DEBIT_CARD,
+        example: PaymentMethod.WEBPAY,
     })
     paymentMethod: PaymentMethod;
+
+    @ApiProperty({ enum: DeliveryMethod })
+    deliveryMethod: DeliveryMethod;
 
     @ApiProperty({
         enum: PaymentStatus,
@@ -43,6 +46,12 @@ export class OrderResponseDto {
 
     @ApiProperty({ example: 20000 })
     subtotal: number;
+
+    @ApiProperty({ example: 20000 })
+    originalSubtotal: number;
+
+    @ApiProperty({ example: 2000 })
+    productDiscount: number;
 
     @ApiProperty({ example: 2990 })
     shippingCost: number;

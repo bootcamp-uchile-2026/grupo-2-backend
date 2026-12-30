@@ -43,6 +43,9 @@ export class OrderItemResponseDto {
     @ApiProperty({ example: 6291 })
     unitPrice: number;
 
+    @ApiProperty({ example: 7990 })
+    originalUnitPrice: number;
+
     @ApiProperty({ example: 3.0562 })
     unitCo2Avoided: number;
 

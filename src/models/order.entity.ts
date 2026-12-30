@@ -12,9 +12,12 @@ export enum OrderStatus {
 }
 
 export enum PaymentMethod {
-    DEBIT_CARD = 'DEBIT_CARD',
-    CREDIT_CARD = 'CREDIT_CARD',
-    BANK_TRANSFER = 'BANK_TRANSFER',
+    WEBPAY = 'WEBPAY',
+    PAYPAL = 'PAYPAL',
+}
+
+export enum DeliveryMethod {
+    HOME_DELIVERY = 'HOME_DELIVERY',
 }
 
 export enum PaymentStatus {
@@ -53,6 +56,15 @@ export class OrderEntity {
         enumName: 'payment_method',
     })
     paymentMethod: PaymentMethod;
+
+    @Column({
+        name: 'delivery_method',
+        type: 'enum',
+        enum: DeliveryMethod,
+        enumName: 'delivery_method',
+        default: DeliveryMethod.HOME_DELIVERY,
+    })
+    deliveryMethod: DeliveryMethod;
 
     @Column({
         name: 'payment_status',

@@ -30,6 +30,9 @@ export class CheckoutItemResponseDto {
     })
     unitPrice: number;
 
+    @ApiProperty({ example: 7990 })
+    originalUnitPrice: number;
+
     @ApiProperty({ example: 12582 })
     subtotal: number;
 

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsInt, IsOptional, Min } from 'class-validator';
-import { PaymentMethod } from '../models/order.entity';
+import { IsEnum, IsInt, IsOptional, ValidateIf, Min } from 'class-validator';
+import { PaymentMethod, DeliveryMethod } from '../models/order.entity';
 
 export class CreateOrderDto {
 
@@ -15,10 +15,19 @@ export class CreateOrderDto {
     @ApiProperty({
         description: 'Método de pago seleccionado.',
         enum: PaymentMethod,
-        example: PaymentMethod.DEBIT_CARD,
+        example: PaymentMethod.WEBPAY,
     })
     @IsEnum(PaymentMethod)
     paymentMethod: PaymentMethod;
+
+    @ApiPropertyOptional({
+        description: 'Modalidad de entrega del pedido.',
+        enum: DeliveryMethod,
+        default: DeliveryMethod.HOME_DELIVERY,
+    })
+    @ValidateIf((_, value) => value !== undefined)
+    @IsEnum(DeliveryMethod)
+    deliveryMethod: DeliveryMethod = DeliveryMethod.HOME_DELIVERY;
 
     @ApiPropertyOptional({
         description: 'Cantidad de puntos verdes que se desea utilizar.',

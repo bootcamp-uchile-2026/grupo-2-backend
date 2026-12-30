@@ -39,6 +39,7 @@ export class OrderMapper {
             productMaterial: item.productMaterial,
             quantity: item.quantity,
             unitPrice: item.unitPrice,
+            originalUnitPrice: item.originalUnitPrice,
             unitCo2Avoided: Number(item.unitCo2Avoided),
             unitGreenPoints: item.unitGreenPoints,
             subtotal,
@@ -55,6 +56,10 @@ export class OrderMapper {
 
         const subtotal = items.reduce((total, item) => total + item.subtotal, 0);
 
+        const originalSubtotal = items.reduce((total, item) => total + item.originalUnitPrice * item.quantity, 0);
+
+        const productDiscount = originalSubtotal - subtotal;
+
         const totalItems = items.reduce((total, item) => total + item.quantity, 0);
 
         const greenPointsRedeemed = items.reduce((total, item) => total + item.greenPointDiscount, 0);
@@ -69,12 +74,15 @@ export class OrderMapper {
             customerId: order.customerId,
             status: order.status,
             paymentMethod: order.paymentMethod,
+            deliveryMethod: order.deliveryMethod,
             paymentStatus: order.paymentStatus,
             shippingAddress: this.toAddressResponseDto(order),
             items,
             totalProducts: new Set(items.map(item => item.productId)).size,
             totalItems,
             subtotal,
+            originalSubtotal,
+            productDiscount,
             shippingCost: order.shippingCost,
             greenPointsRedeemed,
             estimatedGreenPoints,

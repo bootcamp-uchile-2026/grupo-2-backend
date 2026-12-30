@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { DeliveryMethod } from '../models/order.entity';
 import { CheckoutItemResponseDto } from './checkout-item-response.dto';
 
 export class CheckoutPreviewResponseDto {
@@ -8,6 +9,9 @@ export class CheckoutPreviewResponseDto {
 
     @ApiProperty({ example: 11 })
     addressId: number;
+
+    @ApiProperty({ enum: DeliveryMethod })
+    deliveryMethod: DeliveryMethod;
 
     @ApiProperty({ type: [CheckoutItemResponseDto] })
     items: CheckoutItemResponseDto[];
@@ -26,6 +30,12 @@ export class CheckoutPreviewResponseDto {
 
     @ApiProperty({ example: 20000 })
     subtotal: number;
+
+    @ApiProperty({ example: 20000 })
+    originalSubtotal: number;
+
+    @ApiProperty({ example: 2000 })
+    productDiscount: number;
 
     @ApiProperty({ example: 2990 })
     shippingCost: number;
