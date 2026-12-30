@@ -8,6 +8,16 @@ export class ProductDetailDto extends ProductSummaryDto {
   })
   description: string;
 
+  @ApiProperty({ type: [String], example: ['Yute', 'Madera reciclada'] })
+  materials: string[];
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Elaborado artesanalmente.',
+  })
+  productionProcess: string | null;
+
   @ApiProperty({
     example: 'Alimentos',
   })

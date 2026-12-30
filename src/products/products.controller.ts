@@ -7,7 +7,7 @@ import { NewProductsQueryDto } from '../dto/new-products-query.dto';
 import { ProductSummaryDto } from '../dto/product-summary.dto';
 import { ProductDetailDto } from '../dto/product-detail.dto';
 import { BestSellingProductDto } from '../dto/best-selling-product.dto';
-import { ProductGreenFootprintDto } from '../dto/product-green-footprint.dto';
+import { ProductGreenFootprintDto, SustainabilityAttributeGroupDto } from '../dto/product-green-footprint.dto';
 import { BestSellingProductsQueryDto } from 'src/dto/best-selling-products-query.dto';
 
 @ApiTags('Products')
@@ -72,6 +72,13 @@ export class ProductsController {
   })
   findNewProducts(@Query() pagination: NewProductsQueryDto) {
     return this.productsService.findNewProducts(pagination);
+  }
+
+  @Get('sustainability-attributes')
+  @ApiOperation({ summary: 'Obtener catálogo de etiquetas de sustentabilidad agrupadas' })
+  @ApiOkResponse({ type: SustainabilityAttributeGroupDto, isArray: true })
+  findSustainabilityAttributes(): Promise<SustainabilityAttributeGroupDto[]> {
+    return this.productsService.findSustainabilityAttributes();
   }
 
   @Get(':productId')

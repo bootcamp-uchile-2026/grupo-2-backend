@@ -1,5 +1,11 @@
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 
+export enum SustainabilityClassification {
+    ENVIRONMENTAL = 'ENVIRONMENTAL',
+    COMPOSITION = 'COMPOSITION',
+    ETHICAL = 'ETHICAL',
+}
+
 @Entity({ name: 'sustainability_attributes' })
 export class SustainabilityAttributeEntity {
 
@@ -14,4 +20,14 @@ export class SustainabilityAttributeEntity {
         nullable: true,
     })
     description: string | null;
+
+    @Column({
+        type: 'enum',
+        enum: SustainabilityClassification,
+        enumName: 'sustainability_classification_enum',
+    })
+    classification: SustainabilityClassification;
+
+    @Column({ name: 'is_active', default: true })
+    isActive: boolean;
 }

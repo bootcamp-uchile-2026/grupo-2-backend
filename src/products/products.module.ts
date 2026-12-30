@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
 import { ProductEntity } from '../models/product.entity';
+import { ProductMaterialEntity } from '../models/product-material.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
 import { ReviewEntity } from '../models/review.entity';
 import { OrderItemEntity } from '../models/order-item.entity';
@@ -17,16 +18,19 @@ import { ClothingDetailEntity } from '../models/clothing-detail.entity';
 import { PetDetailEntity } from '../models/pet-detail.entity';
 import { CraftDetailEntity } from '../models/craft-detail.entity';
 import { FilesModule } from '../files/files.module';
+import { SustainabilityAttributeEntity } from '../models/sustainability-attribute.entity';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([
             ProductEntity,
+            ProductMaterialEntity,
             ProductImageEntity,
             ReviewEntity,
             OrderItemEntity,
             ReturnItemEntity,
             ProductSustainabilityAttributeEntity,
+            SustainabilityAttributeEntity,
             FoodDetailEntity,
             PersonalCareDetailEntity,
             GardenDetailEntity,
