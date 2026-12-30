@@ -1,3 +1,4 @@
+import { toPage } from '../common/utils/to-page';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { OrderReportEntity, OrderReportStatus } from '../models/order-report.entity';
@@ -105,11 +106,6 @@ export class OrderReportsService {
 
     async findAll(query: OrderReportQueryDto): Promise<OrderReportPageDto> {
 
-        const allowedSortFields = ['id', 'createdAt', 'updatedAt', 'status', 'reason'];
-
-        if (!allowedSortFields.includes(query.sortBy)) {
-            throw new BadRequestException('Campo de ordenamiento inválido.');
-        }
 
         const qb = this.dataSource.getRepository(OrderReportEntity)
             .createQueryBuilder('report')
@@ -140,15 +136,7 @@ export class OrderReportsService {
             .take(query.size)
             .getManyAndCount();
 
-        return {
-            content: reports.map(report => OrderReportMapper.toAdminResponseDto(report)),
-            page: query.page,
-            size: query.size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / query.size),
-            sortBy: query.sortBy,
-            sortDirection: query.sortDirection,
-        };
+        return toPage(reports.map(report => OrderReportMapper.toAdminResponseDto(report)), totalElements, query);
     }
 
     async findOne(reportId: number): Promise<AdminOrderReportResponseDto> {

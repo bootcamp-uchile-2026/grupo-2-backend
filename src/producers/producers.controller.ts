@@ -1,3 +1,5 @@
+import { ImageUpload } from '../common/decorators/image-upload.decorator';
+import { ImageFilePipe } from '../common/pipes/image-file.pipe';
 import { ManagedProducerDto } from '../dto/managed-producer.dto';
 import { ManagedProducerQueryDto } from '../dto/managed-producer-query.dto';
 import { UpdateManagedProducerDto } from '../dto/update-managed-producer.dto';
@@ -12,7 +14,7 @@ import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { ManagedProductPageDto } from '../dto/managed-product-page.dto';
 import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
-import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, UploadedFile, Delete, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiCookieAuth, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiCreatedResponse, ApiConflictResponse, ApiConsumes, ApiBody, ApiResponse, ApiNoContentResponse } from '@nestjs/swagger';
 import { ProducersService } from './producers.service';
 import { ProducerDetailDto } from '../dto/producer-detail.dto';
@@ -32,8 +34,6 @@ import { UpdateProducerDto } from '../dto/update-producer.dto';
 import { ChangePasswordDto } from '../dto/change-password.dto';
 import { ProducerProfileDto } from '../dto/producer-profile.dto';
 import { UpdateUserStatusDto } from '../dto/update-user-status.dto';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { memoryStorage } from 'multer';
 import { UploadImageDto } from '../dto/upload-image.dto';
 import { ProductImageDto } from '../dto/product-image.dto';
 
@@ -145,16 +145,8 @@ export class ProducersController {
     status: 413, type: ErrorResponseDto,
     description: 'El archivo supera el tamaño permitido.'
   })
-  @UseInterceptors(FileInterceptor('file', {
-    storage: memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-  }))
-  addProductImage(@Param('producerId', ParseIdPipe) producerId: number, @Param('productId', ParseIdPipe) productId: number, @UploadedFile(new ParseFilePipe({
-    validators: [
-      new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
-      new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
-    ],
-  })) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProductImageDto> {
+  @ImageUpload()
+  addProductImage(@Param('producerId', ParseIdPipe) producerId: number, @Param('productId', ParseIdPipe) productId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProductImageDto> {
     return this.producersService.addProductImage(producerId, productId, archivo, user.id);
   }
 
@@ -263,16 +255,8 @@ export class ProducersController {
     status: 413, type: ErrorResponseDto,
     description: 'El archivo supera el tamaño permitido.'
   })
-  @UseInterceptors(FileInterceptor('file', {
-    storage: memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-  }))
-  uploadProfileImage(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ParseFilePipe({
-    validators: [
-      new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
-      new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
-    ],
-  })) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
+  @ImageUpload()
+  uploadProfileImage(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
 
     return this.producersService.uploadImage(producerId, archivo, user.id, 'perfiles');
   }
@@ -311,16 +295,8 @@ export class ProducersController {
     status: 413, type: ErrorResponseDto,
     description: 'El archivo supera el tamaño permitido.'
   })
-  @UseInterceptors(FileInterceptor('file', {
-    storage: memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-  }))
-  uploadLogo(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ParseFilePipe({
-    validators: [
-      new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
-      new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
-    ],
-  })) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
+  @ImageUpload()
+  uploadLogo(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
 
     return this.producersService.uploadImage(producerId, archivo, user.id, 'logos');
   }
@@ -355,16 +331,8 @@ export class ProducersController {
     status: 413, type: ErrorResponseDto,
     description: 'El archivo supera el tamaño permitido.'
   })
-  @UseInterceptors(FileInterceptor('file', {
-    storage: memoryStorage(),
-    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-  }))
-  uploadBanner(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ParseFilePipe({
-    validators: [
-      new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
-      new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
-    ],
-  })) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
+  @ImageUpload()
+  uploadBanner(@Param('producerId', ParseIdPipe) producerId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File, @CurrentUser() user: { id: number; role: UserRole }): Promise<ProducerProfileDto> {
 
     return this.producersService.uploadImage(producerId, archivo, user.id, 'banners');
   }
@@ -536,7 +504,7 @@ export class ProducersController {
   @ApiNotFoundResponse({ type: ErrorResponseDto,
     description: 'Productor no encontrado.'
   })
-  findManagedProducts(@Param('producerId', ParseIdPipe) producerId: number, @Query() pagination: ManagedProductQueryDto, @CurrentUser() user: { id: number; role: UserRole }) {
+  findManagedProducts(@Param('producerId', ParseIdPipe) producerId: number, @Query() pagination: ManagedProductQueryDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ManagedProductPageDto> {
     return this.producersService.findManagedProducts(producerId, pagination, user.id);
   }
 

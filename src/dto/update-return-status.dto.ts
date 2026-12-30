@@ -20,7 +20,7 @@ export class UpdateReturnStatusDto {
     @IsString()
     adminNotes?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ uniqueItems: true,
         type: [Number],
         example: [41],
         description: 'Identificadores de los ítems del pedido que pueden reincorporarse al stock.',

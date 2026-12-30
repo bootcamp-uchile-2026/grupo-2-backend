@@ -3,7 +3,7 @@ import { IsEmail, IsNotEmpty, IsString, MinLength, MaxLength, IsOptional, IsBool
 
 export class CreateProducerDto {
 
-    @ApiProperty({ example: 'emprendedor@buenorigen.test' })
+    @ApiProperty({ maxLength: 255, format: 'email',  example: 'emprendedor@buenorigen.test' })
     @IsEmail()
     @MaxLength(255)
     email: string;
@@ -15,25 +15,25 @@ export class CreateProducerDto {
     @MaxLength(128)
     password: string;
 
-    @ApiProperty({ example: 'Felipe' })
+    @ApiProperty({ maxLength: 100,  example: 'Felipe' })
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
     firstName: string;
 
-    @ApiProperty({ example: 'González' })
+    @ApiProperty({ maxLength: 100,  example: 'González' })
     @IsString()
     @IsNotEmpty()
     @MaxLength(100)
     lastName: string;
 
-    @ApiPropertyOptional({ example: '+56912345678' })
+    @ApiPropertyOptional({ maxLength: 20,  example: '+56912345678' })
     @IsOptional()
     @IsString()
     @MaxLength(20)
     phone?: string;
 
-    @ApiProperty({ example: 'EcoNatural' })
+    @ApiProperty({ maxLength: 150,  example: 'EcoNatural' })
     @IsString()
     @IsNotEmpty()
     @MaxLength(150)
@@ -44,13 +44,13 @@ export class CreateProducerDto {
     @IsString()
     description?: string;
 
-    @ApiPropertyOptional({ example: 'Santiago, Chile' })
+    @ApiPropertyOptional({ maxLength: 150,  example: 'Santiago, Chile' })
     @IsOptional()
     @IsString()
     @MaxLength(150)
     location?: string;
 
-    @ApiPropertyOptional({ example: 'https://ejemplo.cl' })
+    @ApiPropertyOptional({ maxLength: 500,  example: 'https://ejemplo.cl' })
     @IsOptional()
     @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
     @MaxLength(500)
@@ -61,26 +61,26 @@ export class CreateProducerDto {
     @Equals(true, { message: 'Debe aceptar la política de privacidad.' })
     privacyAccepted: boolean;
 
-    @ApiPropertyOptional({ example: 3, type: Number, nullable: true })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  example: 3, type: Number, nullable: true })
     @IsOptional()
     @IsInt()
     @Min(1)
     @Max(2147483647)
     categoryId?: number | null;
 
-    @ApiPropertyOptional({ example: 'https://www.instagram.com/huertaviva/', type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 500,  example: 'https://www.instagram.com/huertaviva/', type: String, nullable: true })
     @IsOptional()
     @IsUrl({ protocols: ['https'], require_protocol: true })
     @MaxLength(500)
     instagramUrl?: string | null;
 
-    @ApiPropertyOptional({ example: 'https://www.facebook.com/huertaviva/', type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 500,  example: 'https://www.facebook.com/huertaviva/', type: String, nullable: true })
     @IsOptional()
     @IsUrl({ protocols: ['https'], require_protocol: true })
     @MaxLength(500)
     facebookUrl?: string | null;
 
-    @ApiPropertyOptional({ type: String, nullable: true })
+    @ApiPropertyOptional({ maxLength: 500,  type: String, nullable: true })
     @IsOptional()
     @IsUrl({ protocols: ['https'], require_protocol: true })
     @MaxLength(500)
@@ -92,7 +92,7 @@ export class CreateProducerDto {
     @MaxLength(5000)
     videoDescription?: string | null;
 
-    @ApiPropertyOptional({ type: [Number], example: [6, 11], maxItems: 30 })
+    @ApiPropertyOptional({ uniqueItems: true,  type: [Number], example: [6, 11], maxItems: 30 })
     @ValidateIf((object, value) => value !== undefined)
     @IsArray()
     @ArrayUnique()

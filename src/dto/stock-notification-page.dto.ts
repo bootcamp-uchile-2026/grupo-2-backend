@@ -1,26 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { StockNotificationResponseDto } from './stock-notification-response.dto';
+import { PageMetaDto } from './page-meta.dto';
 
-export class StockNotificationPageDto {
+export class StockNotificationPageDto extends PageMetaDto {
 
     @ApiProperty({ type: [StockNotificationResponseDto] })
     content: StockNotificationResponseDto[];
-
-    @ApiProperty({ example: 0 })
-    page: number;
-
-    @ApiProperty({ example: 20 })
-    size: number;
-
-    @ApiProperty({ example: 5 })
-    totalElements: number;
-
-    @ApiProperty({ example: 1 })
-    totalPages: number;
-
-    @ApiProperty({ example: 'id' })
-    sortBy: string;
-
-    @ApiProperty({ example: 'ASC', enum: ['ASC', 'DESC'] })
-    sortDirection: string;
 }

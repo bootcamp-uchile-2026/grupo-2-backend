@@ -1,3 +1,4 @@
+import { ReturnPageDto } from '../dto/return-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import {Body, Controller, Get, Param, Post, Query, UseGuards} from '@nestjs/common';
@@ -31,7 +32,7 @@ export class CustomerReturnsController {
         name: 'customerId',
         example: 6,
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: ReturnPageDto,
         description: 'Listado paginado de devoluciones.',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
@@ -46,7 +47,7 @@ export class CustomerReturnsController {
     @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    findAll(@Param('customerId', ParseIdPipe) customerId: number,@Query() query: ReturnQueryDto,@CurrentUser() user: { id: number; role: UserRole }) {
+    findAll(@Param('customerId', ParseIdPipe) customerId: number,@Query() query: ReturnQueryDto,@CurrentUser() user: { id: number; role: UserRole }): Promise<ReturnPageDto> {
         return this.returnsService.findAllByCustomer(customerId,query,user.id);
     }
 

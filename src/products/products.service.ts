@@ -1,3 +1,5 @@
+import { imageUrl } from '../common/utils/image-url';
+import { toPage } from '../common/utils/to-page';
 import { ManagedProductPageDto } from '../dto/managed-product-page.dto';
 import { ProductPageDto } from '../dto/product-page.dto';
 import { ProducerProductsQueryDto } from '../dto/producer-products-query.dto';
@@ -45,7 +47,7 @@ import { InvalidProductError } from '../common/errors/invalid-product.error';
 import { UpdateProductDto } from '../dto/update-product.dto';
 import { FilesService } from '../files/files.service';
 import { ProductImageDto } from '../dto/product-image.dto';
-import { FileEntity } from 'src/models/file.entity';
+import { FileEntity } from '../models/file.entity';
 
 @Injectable()
 export class ProductsService {
@@ -247,29 +249,9 @@ export class ProductsService {
     }
   }
 
-  async findProductsOnSale(pagination: PaginationDto) {
 
-    const now = new Date();
-
-    const queryBuilder = this.createPublicProductsQuery()
-      .andWhere('product.offerPrice IS NOT NULL')
-      .andWhere('product.offerStartAt <= :now', { now })
-      .andWhere('product.offerEndAt > :now', { now });
-
-    return this.paginateProducts(queryBuilder, pagination, now);
-  }
-
-  async findNewProducts(pagination: PaginationDto) {
-
-    return this.paginateProducts(
-      this.createPublicProductsQuery(),
-      pagination,
-      new Date(),
-    );
-  }
 
   async findBestSellingProducts(quantity: number, categoryId?: number): Promise<BestSellingProductDto[]> {
-    this.validateQuantity(quantity);
 
     const now = new Date();
     const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -367,6 +349,7 @@ export class ProductsService {
       description: product.description,
       categoryName: product.category.name,
       imageFileIds: images.map(image => image.fileId),
+      imageUrls: images.map(image => imageUrl(image.fileId)),
       materials: await this.findMaterials(product.id),
       productionProcess: product.productionProcess,
       variants: await this.productVariantsService.findDtos(product),
@@ -388,6 +371,7 @@ export class ProductsService {
       description: product.description,
       categoryName: product.category?.name ?? null,
       imageFileIds: images.map(image => image.fileId),
+      imageUrls: images.map(image => imageUrl(image.fileId, true)),
       materials: await this.findMaterials(product.id),
       productionProcess: product.productionProcess,
       details: await this.findSpecializedDetails(product),
@@ -405,6 +389,7 @@ export class ProductsService {
         id: image.id,
         productId: image.productId,
         fileId: image.fileId,
+        imageUrl: imageUrl(image.fileId, true),
         displayOrder: image.displayOrder,
         isPrimary: image.isPrimary,
       })),
@@ -470,6 +455,7 @@ export class ProductsService {
           id: savedImage.id,
           productId: savedImage.productId,
           fileId: savedImage.fileId,
+          imageUrl: imageUrl(savedImage.fileId, true),
           displayOrder: savedImage.displayOrder,
           isPrimary: savedImage.isPrimary,
         };
@@ -517,6 +503,7 @@ export class ProductsService {
         id: savedImage.id,
         productId: savedImage.productId,
         fileId: savedImage.fileId,
+        imageUrl: imageUrl(savedImage.fileId, true),
         displayOrder: savedImage.displayOrder,
         isPrimary: savedImage.isPrimary,
       };
@@ -1150,11 +1137,6 @@ export class ProductsService {
 
     const { page, size, sortBy, sortDirection } = pagination;
 
-    const allowedSortFields = ['id', 'rating', 'createdAt'];
-
-    if (!allowedSortFields.includes(sortBy)) {
-      throw new BadRequestException('Campo de ordenamiento inválido.');
-    }
 
     const queryBuilder = this.reviewsRepository
       .createQueryBuilder('review')
@@ -1181,19 +1163,10 @@ export class ProductsService {
       .limit(size)
       .getRawMany();
 
-    return {
-      content,
-      page,
-      size,
-      totalElements,
-      totalPages: Math.ceil(totalElements / size),
-      sortBy,
-      sortDirection,
-    };
+    return toPage(content, totalElements, { page, size, sortBy, sortDirection });
   }
 
   async findRelatedProducts(productId: number, quantity: number): Promise<ProductSummaryDto[]> {
-    this.validateQuantity(quantity);
 
     const product = await this.findPublicProduct(productId);
 
@@ -1259,18 +1232,6 @@ export class ProductsService {
 
     const { page, size, sortBy, sortDirection } = pagination;
 
-    const allowedSortFields = [
-      'id', 'name', 'price', 'finalPrice',
-      'stock', 'co2Avoided', 'createdAt',
-    ];
-
-    if (managed) {
-      allowedSortFields.push('publicationStatus');
-    }
-
-    if (!allowedSortFields.includes(sortBy)) {
-      throw new BadRequestException('Campo de ordenamiento inválido.');
-    }
 
     const totalElements = await queryBuilder.getCount();
 
@@ -1307,26 +1268,12 @@ export class ProductsService {
       .limit(size)
       .getMany();
 
-    const paginationResult = {
-      page,
-      size,
-      totalElements,
-      totalPages: Math.ceil(totalElements / size),
-      sortBy,
-      sortDirection,
-    };
 
     if (managed) {
-      return {
-        ...paginationResult,
-        content: await this.toManagedSummaryDtos(products, now),
-      };
+      return toPage(await this.toManagedSummaryDtos(products, now), totalElements, pagination);
     }
 
-    return {
-      ...paginationResult,
-      content: await this.toSummaryDtos(products, now),
-    };
+    return toPage(await this.toSummaryDtos(products, now), totalElements, pagination);
   }
 
   async findPublicProduct(productId: number): Promise<ProductEntity> {
@@ -1368,14 +1315,6 @@ export class ProductsService {
     return Math.floor(value / 100);
   }
 
-  private validateQuantity(quantity: number): void {
-
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-      throw new BadRequestException(
-        'La cantidad debe ser un número entero entre 1 y 100.',
-      );
-    }
-  }
 
   private async toSummaryDtos(products: ProductEntity[], now: Date): Promise<ProductSummaryDto[]> {
 

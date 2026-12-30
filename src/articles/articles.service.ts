@@ -1,3 +1,4 @@
+import { toPage } from '../common/utils/to-page';
 
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -7,10 +8,10 @@ import { ArticleDetailDto } from '../dto/article-detail.dto';
 import { PaginationDto } from '../dto/pagination.dto';
 import { ArticleNotFoundError } from '../common/errors/article-not-found.error';
 import { ArticleMapper } from './article.mapper';
-import { CreateArticleDto } from 'src/dto/create-article.dto';
-import { ManagedArticleDto } from 'src/dto/managed-article.dto';
-import { UpdateArticleDto } from 'src/dto/update-article.dto';
-import { UpdateArticleStatusDto } from 'src/dto/update-article-status.dto';
+import { CreateArticleDto } from '../dto/create-article.dto';
+import { ManagedArticleDto } from '../dto/managed-article.dto';
+import { UpdateArticleDto } from '../dto/update-article.dto';
+import { UpdateArticleStatusDto } from '../dto/update-article-status.dto';
 import { FilesService } from '../files/files.service';
 import { FileEntity } from '../models/file.entity';
 
@@ -51,11 +52,6 @@ export class ArticlesService {
 
         const { page, size, sortBy, sortDirection } = pagination;
 
-        const allowedSortFields = ['id', 'title', 'publishedAt', 'createdAt'];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException('Campo de ordenamiento inválido.')
-        }
 
         const where = {
             status: ArticleStatus.PUBLISHED,
@@ -74,15 +70,7 @@ export class ArticlesService {
 
         const totalElements = await this.articleRepository.count({ where });
 
-        return {
-            content: articles.map(article => ArticleMapper.toSummaryDto(article)),
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(articles.map(article => ArticleMapper.toSummaryDto(article)), totalElements, { page, size, sortBy, sortDirection });
     }
 
     async findManagedArticle(articleId: number): Promise<ManagedArticleDto> {
@@ -111,11 +99,6 @@ export class ArticlesService {
 
         const { page, size, sortBy, sortDirection } = pagination;
 
-        const allowedSortFields = ['id', 'title', 'status', 'publishedAt', 'createdAt', 'updatedAt'];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException('Campo de ordenamiento inválido.');
-        }
 
         const articles = await this.articleRepository.find({
             relations: {
@@ -131,15 +114,7 @@ export class ArticlesService {
 
         const totalElements = await this.articleRepository.count();
 
-        return {
-            content: articles.map(article => ArticleMapper.toManagedDto(article)),
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(articles.map(article => ArticleMapper.toManagedDto(article)), totalElements, { page, size, sortBy, sortDirection });
     }
 
     async findOne(articleId: number): Promise<ArticleDetailDto> {

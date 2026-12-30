@@ -1,3 +1,4 @@
+import { toPage } from '../common/utils/to-page';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull, QueryFailedError } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
@@ -97,11 +98,6 @@ export class StockNotificationsService {
 
         const { page, size, sortBy, sortDirection, status, productId } = query;
 
-        const allowedSortFields = ['id', 'createdAt', 'notifiedAt', 'status'];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException('Campo de ordenamiento inválido.');
-        }
 
         const qb = this.dataSource.manager
             .createQueryBuilder(StockNotificationEntity, 'notification')
@@ -128,16 +124,8 @@ export class StockNotificationsService {
             .take(size)
             .getManyAndCount();
 
-        return {
-            content: notifications.map(notification =>
-                this.toResponse(notification, notification.product, notification.productVariant)),
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(notifications.map(notification =>
+                this.toResponse(notification, notification.product, notification.productVariant)), totalElements, { page, size, sortBy, sortDirection });
     }
 
     async cancel(customerId: number, notificationId: number, userId: number): Promise<void> {

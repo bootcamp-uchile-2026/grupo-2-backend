@@ -1,15 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsOptional, IsInt, Min, Max } from 'class-validator';
-import { PaginationDto } from './pagination.dto';
+import { IsIn, IsOptional } from 'class-validator';
+import { ProducerBaseQueryDto } from './producer-base-query.dto';
 
-export class ProducerQueryDto extends PaginationDto {
+export class ProducerQueryDto extends ProducerBaseQueryDto {
 
-    @ApiPropertyOptional({ example: 3, type: Number })
+    @ApiPropertyOptional({ enum: ['id', 'businessName', 'location', 'createdAt'], default: 'id' })
     @IsOptional()
-    @Type(() => Number)
-    @IsInt()
-    @Min(1)
-    @Max(2147483647)
-    categoryId?: number;
+    @IsIn(['id', 'businessName', 'location', 'createdAt'])
+    sortBy: string = 'id';
 }

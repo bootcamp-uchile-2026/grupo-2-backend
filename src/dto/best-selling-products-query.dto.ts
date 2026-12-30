@@ -1,17 +1,16 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Min, Max } from 'class-validator';
+import { LimitQueryDto } from './limit-query.dto';
 
-export class BestSellingProductsQueryDto {
+export class BestSellingProductsQueryDto extends LimitQueryDto {
 
-    @ApiProperty({ description: 'Cantidad de productos', example: 5 })
-    @Type(() => Number)
-    @IsInt()
-    @Min(1)
-    @Max(100)
-    quantity: number;
-
-    @ApiPropertyOptional({ description: 'Identificador de la categoría', example: 9 })
+    @ApiPropertyOptional({
+        description: 'Identificador de la categoría',
+        example: 9,
+        minimum: 1,
+        maximum: 2147483647,
+    })
     @IsOptional()
     @Type(() => Number)
     @IsInt()

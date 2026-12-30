@@ -31,6 +31,9 @@ export class ProductDetailDto extends ProductSummaryDto {
   })
   imageFileIds: string[];
 
+  @ApiProperty({ type: [String] })
+  imageUrls: string[];
+
   @ApiProperty({
     type: Object,
     nullable: true,

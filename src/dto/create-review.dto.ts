@@ -3,7 +3,7 @@ import { IsInt, IsOptional, IsString, Min, Max } from 'class-validator';
 
 export class CreateReviewDto {
 
-    @ApiProperty({ example: 65 })
+    @ApiProperty({ minimum: 1, maximum: 2147483647,  example: 65 })
     @IsInt()
     @Min(1)
     @Max(2147483647)

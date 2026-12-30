@@ -1,3 +1,4 @@
+import { toPage } from '../common/utils/to-page';
 import { ManagedProducerDto } from '../dto/managed-producer.dto';
 import { ManagedProducerQueryDto } from '../dto/managed-producer-query.dto';
 import { UpdateManagedProducerDto } from '../dto/update-managed-producer.dto';
@@ -121,11 +122,6 @@ export class ProducersService {
 
     async findAll(pagination: ProducerQueryDto): Promise<ProducerPageDto> {
         const { page, size, sortBy, sortDirection, categoryId } = pagination;
-        const allowedSortFields = ['id', 'businessName', 'location', 'createdAt'];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException('Campo de ordenamiento inválido.');
-        }
 
         const query = this.producersRepository.createQueryBuilder('producer')
             .innerJoinAndSelect('producer.user', 'user')
@@ -149,24 +145,11 @@ export class ProducersService {
             .take(size)
             .getManyAndCount();
 
-        return {
-            content: producers.map(producer => ProducerMapper.toSummaryDto(producer)),
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(producers.map(producer => ProducerMapper.toSummaryDto(producer)), totalElements, { page, size, sortBy, sortDirection });
     }
 
     async findManagedProducers(pagination: ManagedProducerQueryDto): Promise<ManagedProducerPageDto> {
         const { page, size, sortBy, sortDirection, search, categoryId, isActive } = pagination;
-        const allowedSortFields = ['id', 'businessName', 'location', 'createdAt', 'firstName', 'lastName', 'email', 'isActive', 'lastLoginAt'];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException('Campo de ordenamiento inválido.');
-        }
 
         const userFields = ['firstName', 'lastName', 'email', 'isActive', 'lastLoginAt'];
         const sortField = userFields.includes(sortBy) ? `user.${sortBy}` : `producer.${sortBy}`;
@@ -205,15 +188,7 @@ export class ProducersService {
 
         const [producers, totalElements] = await query.skip(page * size).take(size).getManyAndCount();
 
-        return {
-            content: await Promise.all(producers.map(producer => this.toManagedProducerDto(producer))),
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(await Promise.all(producers.map(producer => this.toManagedProducerDto(producer))), totalElements, { page, size, sortBy, sortDirection });
     }
 
     async findOne(producerId: number): Promise<ProducerDetailDto> {

@@ -41,6 +41,9 @@ export class CustomerResponseDto {
   })
   profileFileId: string | null;
 
+  @ApiProperty({ type: String, nullable: true })
+  profileImageUrl: string | null;
+
   @ApiProperty({ example: 751 })
   greenPoints: number;
 

@@ -77,6 +77,9 @@ export class ProductSummaryDto {
   })
   primaryImageFileId: string | null;
 
+  @ApiProperty({ type: String, nullable: true })
+  primaryImageUrl: string | null;
+
   @ApiProperty({ type: SustainabilityAttributeDto, isArray: true })
   sustainabilityAttributes: SustainabilityAttributeDto[];
 

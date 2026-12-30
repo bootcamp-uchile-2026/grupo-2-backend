@@ -1,3 +1,4 @@
+import { toPage } from '../common/utils/to-page';
 import { SessionsService } from '../auth/sessions.service';
 import { AuthService } from '../auth/auth.service';
 import { ChangePasswordDto } from '../dto/change-password.dto';
@@ -16,11 +17,11 @@ import { CustomerNotFoundError } from '../common/errors/customer-not-found.error
 import { DuplicateEmailError } from '../common/errors/duplicate-email.error';
 import { CustomerMapper } from './customer.mapper';
 import { createCustomerAccount } from './customer-registration';
-import { CustomerGreenFootprintDto } from 'src/dto/customer-green-footprint.dto';
-import { GreenPointMovementDto } from 'src/dto/green-point-movement.dto';
+import { CustomerGreenFootprintDto } from '../dto/customer-green-footprint.dto';
+import { GreenPointMovementDto } from '../dto/green-point-movement.dto';
 import { UpdateUserStatusDto } from '../dto/update-user-status.dto';
-import { FilesService } from 'src/files/files.service';
-import { FileEntity } from 'src/models/file.entity';
+import { FilesService } from '../files/files.service';
+import { FileEntity } from '../models/file.entity';
 
 @Injectable()
 export class CustomersService {
@@ -77,14 +78,6 @@ export class CustomersService {
   async findAll(pagination: PaginationDto) {
     const { page, size, sortBy, sortDirection } = pagination;
 
-    const allowedSortFields = [
-      'id', 'firstName', 'lastName',
-      'email', 'createdAt', 'isActive',
-    ];
-
-    if (!allowedSortFields.includes(sortBy)) {
-      throw new BadRequestException('Campo de ordenamiento inválido.');
-    }
 
     let sortField = `user.${sortBy}`;
 
@@ -114,20 +107,12 @@ export class CustomersService {
       customers.map(customer => customer.id),
     );
 
-    return {
-      content: customers.map(customer =>
+    return toPage(customers.map(customer =>
         CustomerMapper.toResponseDto(
           customer,
           points.get(customer.id) ?? 0,
         ),
-      ),
-      page,
-      size,
-      totalElements,
-      totalPages: Math.ceil(totalElements / size),
-      sortBy,
-      sortDirection,
-    };
+      ), totalElements, { page, size, sortBy, sortDirection });
   }
 
   async findOne(customerId: number): Promise<CustomerResponseDto> {
@@ -237,18 +222,6 @@ export class CustomersService {
       sortDirection,
     } = pagination;
 
-    const allowedSortFields = [
-      'id',
-      'type',
-      'points',
-      'createdAt',
-    ];
-
-    if (!allowedSortFields.includes(sortBy)) {
-      throw new BadRequestException(
-        'Campo de ordenamiento inválido.',
-      );
-    }
 
     const query = this.greenPointRepository
       .createQueryBuilder('movement')
@@ -284,15 +257,7 @@ export class CustomersService {
         createdAt: movement.createdAt,
       }));
 
-    return {
-      content,
-      page,
-      size,
-      totalElements,
-      totalPages: Math.ceil(totalElements / size),
-      sortBy,
-      sortDirection,
-    };
+    return toPage(content, totalElements, { page, size, sortBy, sortDirection });
   }
 
   async changePassword(customerId: number, dto: ChangePasswordDto, userId: number): Promise<void> {

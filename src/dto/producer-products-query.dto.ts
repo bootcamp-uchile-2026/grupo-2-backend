@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsOptional } from 'class-validator';
+import { IsBoolean, IsOptional, IsIn } from 'class-validator';
 import { PaginationDto } from './pagination.dto';
 
 export class ProducerProductsQueryDto extends PaginationDto {
@@ -14,4 +14,9 @@ export class ProducerProductsQueryDto extends PaginationDto {
     @Transform(({ value }) => value === 'true' ? true : value === 'false' ? false : value)
     @IsBoolean()
     featured?: boolean;
+
+    @ApiPropertyOptional({ enum: ['id', 'name', 'price', 'finalPrice', 'stock', 'co2Avoided', 'createdAt'], default: 'id' })
+    @IsOptional()
+    @IsIn(['id', 'name', 'price', 'finalPrice', 'stock', 'co2Avoided', 'createdAt'])
+    sortBy: string = 'id';
 }

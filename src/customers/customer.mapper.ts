@@ -1,3 +1,4 @@
+import { imageUrl } from '../common/utils/image-url';
 import { CustomerEntity } from '../models/customer.entity';
 import { CustomerResponseDto } from '../dto/customer-response.dto';
 
@@ -14,6 +15,7 @@ export class CustomerMapper {
             phone: customer.user.phone,
             isActive: customer.user.isActive,
             profileFileId: customer.user.profileFileId,
+            profileImageUrl: imageUrl(customer.user.profileFileId, true),
             greenPoints,
             privacyAcceptedAt:
                 customer.user.privacyAcceptedAt.toISOString(),

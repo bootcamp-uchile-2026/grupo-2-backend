@@ -1,3 +1,5 @@
+import { imageUrl } from '../common/utils/image-url';
+import { toPage } from '../common/utils/to-page';
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
@@ -21,11 +23,6 @@ export class CategoriesService {
 
         const { page, size, sortBy, sortDirection } = pagination;
 
-        const allowedSortFields = ['id', 'name', 'description'];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException('Campo de ordenamiento inválido.');
-        }
 
         const categories = await this.categoriesRepository.find({
             skip: page * size,
@@ -43,17 +40,10 @@ export class CategoriesService {
             name: category.name,
             description: category.description,
             imageFileId: category.imageFileId,
+            imageUrl: imageUrl(category.imageFileId),
         }));
 
-        return {
-            content,
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(content, totalElements, { page, size, sortBy, sortDirection });
     }
 
     async findOne(categoryId: number): Promise<CategoryDto> {
@@ -73,6 +63,7 @@ export class CategoriesService {
             name: category.name,
             description: category.description,
             imageFileId: category.imageFileId,
+            imageUrl: imageUrl(category.imageFileId),
         };
     }
 

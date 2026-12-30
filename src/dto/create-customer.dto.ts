@@ -3,7 +3,7 @@ import { IsEmail, IsNotEmpty, IsString, MinLength, MaxLength, IsOptional, IsBool
 
 export class CreateCustomerDto {
 
-  @ApiProperty({
+  @ApiProperty({ maxLength: 255, format: 'email',
     example: 'cliente@correo.com',
     description: 'Correo electrónico del cliente.',
   })
@@ -24,7 +24,7 @@ export class CreateCustomerDto {
   @MaxLength(128)
   password: string;
 
-  @ApiProperty({
+  @ApiProperty({ maxLength: 100,
     example: 'Javiera',
     description: 'Nombre del cliente.',
   })
@@ -33,7 +33,7 @@ export class CreateCustomerDto {
   @MaxLength(100)
   firstName: string;
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ maxLength: 100,
     example: 'Soto',
     description: 'Apellido del cliente.',
   })
@@ -42,7 +42,7 @@ export class CreateCustomerDto {
   @MaxLength(100)
   lastName?: string;
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ maxLength: 20,
     example: '+56912345678',
     description: 'Teléfono del cliente.',
   })

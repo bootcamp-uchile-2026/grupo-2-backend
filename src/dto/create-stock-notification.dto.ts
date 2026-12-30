@@ -3,7 +3,7 @@ import { IsInt, Min, Max, ValidateIf } from 'class-validator';
 
 export class CreateStockNotificationDto {
 
-    @ApiProperty({
+    @ApiProperty({ minimum: 1, maximum: 2147483647,
         description: 'Identificador del producto agotado.',
         example: 41,
     })
@@ -12,7 +12,7 @@ export class CreateStockNotificationDto {
     @Max(2147483647)
     productId: number;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,
         description: 'Identificador de la variante agotada. Si se omite, la solicitud corresponde al producto completo.',
         example: 25,
     })

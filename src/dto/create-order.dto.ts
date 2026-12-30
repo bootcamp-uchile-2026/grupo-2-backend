@@ -4,7 +4,7 @@ import { PaymentMethod, DeliveryMethod } from '../models/order.entity';
 
 export class CreateOrderDto {
 
-    @ApiProperty({
+    @ApiProperty({ maximum: 2147483647,
         description: 'Identificador de la dirección de despacho.',
         example: 11,
         minimum: 1})
@@ -30,7 +30,7 @@ export class CreateOrderDto {
     @IsEnum(DeliveryMethod)
     deliveryMethod: DeliveryMethod = DeliveryMethod.HOME_DELIVERY;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maximum: 2147483647,
         description: 'Cantidad de puntos verdes que se desea utilizar.',
         example: 500,
         default: 0,
@@ -42,7 +42,7 @@ export class CreateOrderDto {
     @Max(2147483647)
     greenPointsToRedeem: number = 0;
 
-    @ApiProperty({
+    @ApiProperty({ maximum: 2147483647,
         description: 'Total informado en la vista previa de compra.',
         example: 22490,
         minimum: 1,

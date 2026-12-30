@@ -11,14 +11,14 @@ import { ValidateIf } from 'class-validator';
 
 export class CreateProductDto {
 
-    @ApiPropertyOptional({ example: 9 })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  example: 9 })
     @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsInt()
     @Min(1)
     @Max(2147483647)
     categoryId?: number;
 
-    @ApiPropertyOptional({ example: 'Miel artesanal 500 g' })
+    @ApiPropertyOptional({ maxLength: 200,  example: 'Miel artesanal 500 g' })
     @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsString()
     @IsNotEmpty()
@@ -33,14 +33,14 @@ export class CreateProductDto {
     @IsNotEmpty()
     description?: string;
 
-    @ApiPropertyOptional({ example: 6990 })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  example: 6990 })
     @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsInt()
     @Min(1)
     @Max(2147483647)
     price?: number;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 0, maximum: 2147483647,
         example: 20,
         description: 'Stock de la variante única cuando no se proporcionan variantes.',
     })
@@ -51,7 +51,7 @@ export class CreateProductDto {
     @Max(2147483647)
     stock?: number;
 
-    @ApiPropertyOptional({ example: 3.0562 })
+    @ApiPropertyOptional({ example: 3.0562, minimum: 0, maximum: 999999.9999 })
     @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsNumber({ maxDecimalPlaces: 4 })
     @Min(0)
@@ -67,7 +67,7 @@ export class CreateProductDto {
     @IsEnum(ProductPublicationStatus)
     publicationStatus?: ProductPublicationStatus;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ uniqueItems: true,
         type: [Number],
         example: [11, 12],
     })
@@ -79,7 +79,7 @@ export class CreateProductDto {
     @Max(2147483647, { each: true })
     sustainabilityAttributeIds?: number[];
 
-    @ApiPropertyOptional({ type: [String], example: ['Yute', 'Madera reciclada'], maxItems: 30 })
+    @ApiPropertyOptional({ uniqueItems: true,  type: [String], example: ['Yute', 'Madera reciclada'], maxItems: 30 })
     @ValidateIf((object, value) => value !== undefined)
     @IsArray()
     @ArrayMaxSize(30)

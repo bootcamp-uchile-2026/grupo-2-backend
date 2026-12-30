@@ -1,12 +1,13 @@
+import { ImageUpload } from '../common/decorators/image-upload.decorator';
+import { ImageFilePipe } from '../common/pipes/image-file.pipe';
+import { CategoryQueryDto } from '../dto/category-query.dto';
+import { CategoryPageDto } from '../dto/category-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
-import { Controller, Get, Post, Param, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
+import { Controller, Get, Post, Param, Query, UseGuards, UploadedFile, FileTypeValidator } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiBearerAuth, ApiCookieAuth, ApiConsumes, ApiBody, ApiCreatedResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiResponse } from '@nestjs/swagger';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { memoryStorage } from 'multer';
 import { CategoriesService } from './categories.service';
 import { CategoryDto } from '../dto/category.dto';
-import { PaginationDto } from '../dto/pagination.dto';
 import { UploadImageDto } from '../dto/upload-image.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles/roles.guard';
@@ -24,13 +25,13 @@ export class CategoriesController {
     @ApiOperation({
         summary: 'Obtener categorías paginadas',
     })
-    @ApiOkResponse({
+    @ApiOkResponse({ type: CategoryPageDto,
         description: 'Listado paginado de categorías',
     })
     @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de paginación inválidos',
     })
-    findAll(@Query() pagination: PaginationDto) {
+    findAll(@Query() pagination: CategoryQueryDto): Promise<CategoryPageDto> {
 
         return this.categoriesService.findAll(pagination);
     }
@@ -92,16 +93,8 @@ export class CategoriesController {
         status: 413, type: ErrorResponseDto,
         description: 'El archivo supera el tamaño permitido.'
     })
-    @UseInterceptors(FileInterceptor('file', {
-        storage: memoryStorage(),
-        limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-    }))
-    uploadImage(@Param('categoryId', ParseIdPipe) categoryId: number, @UploadedFile(new ParseFilePipe({
-        validators: [
-            new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
-            new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
-        ],
-    })) archivo: Express.Multer.File): Promise<CategoryDto> {
+    @ImageUpload()
+    uploadImage(@Param('categoryId', ParseIdPipe) categoryId: number, @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File): Promise<CategoryDto> {
 
         return this.categoriesService.uploadImage(categoryId, archivo);
     }

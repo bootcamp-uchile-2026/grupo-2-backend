@@ -3,7 +3,7 @@ import { IsInt, Min, Max, ValidateIf } from 'class-validator';
 
 export class AddCartItemDto {
 
-    @ApiProperty({
+    @ApiProperty({ maximum: 2147483647,
         description: 'Identificador del producto.',
         example: 65,
         minimum: 1})
@@ -22,7 +22,7 @@ export class AddCartItemDto {
     @Max(3)
     quantity: number;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,
         example: 1,
         description: 'Identificador de la variante seleccionada.',
     })

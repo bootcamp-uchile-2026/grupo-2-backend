@@ -10,8 +10,8 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UserRole } from '../models/user.entity';
 import { CheckoutPreviewDto } from '../dto/checkout-preview.dto';
 import { CheckoutPreviewResponseDto } from '../dto/checkout-preview-response.dto';
-import { OrderResponseDto } from 'src/dto/order-response.dto';
-import { CreateOrderDto } from 'src/dto/create-order.dto';
+import { OrderResponseDto } from '../dto/order-response.dto';
+import { CreateOrderDto } from '../dto/create-order.dto';
 
 @ApiTags('Orders')
 @ApiBearerAuth()

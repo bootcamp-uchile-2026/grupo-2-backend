@@ -3,7 +3,7 @@ import { IsOptional, IsString, IsNumber, IsDateString, Min, Max, MaxLength, Matc
 
 export class ProductSpecializedDetailsDto {
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 0.01, maximum: 99999999.99, type: Number,
         example: 500,
         nullable: true,
     })
@@ -13,7 +13,7 @@ export class ProductSpecializedDetailsDto {
     @Max(99999999.99)
     weightG?: number | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 0.01, maximum: 99999999.99, type: Number,
         example: 250,
         nullable: true,
     })
@@ -23,7 +23,7 @@ export class ProductSpecializedDetailsDto {
     @Max(99999999.99)
     volumeMl?: number | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ type: String,
         example: 'Ingredientes naturales',
         nullable: true,
     })
@@ -31,7 +31,7 @@ export class ProductSpecializedDetailsDto {
     @IsString()
     ingredients?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ type: String,
         example: 'Puede contener frutos secos',
         nullable: true,
     })
@@ -39,7 +39,7 @@ export class ProductSpecializedDetailsDto {
     @IsString()
     allergens?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ format: 'date', type: String,
         example: '2027-12-31',
         nullable: true,
     })
@@ -48,7 +48,7 @@ export class ProductSpecializedDetailsDto {
     @Matches(/^\d{4}-\d{2}-\d{2}$/)
     expirationDate?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 100, type: String,
         example: 'Todo tipo de piel',
         nullable: true,
     })
@@ -57,7 +57,7 @@ export class ProductSpecializedDetailsDto {
     @MaxLength(100)
     skinType?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 150, type: String,
         example: 'Algodón',
         nullable: true,
     })
@@ -66,7 +66,7 @@ export class ProductSpecializedDetailsDto {
     @MaxLength(150)
     material?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 0.01, maximum: 99999999.99, type: Number,
         example: 15,
         nullable: true,
     })
@@ -76,7 +76,7 @@ export class ProductSpecializedDetailsDto {
     @Max(99999999.99)
     heightCm?: number | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 0.01, maximum: 99999999.99, type: Number,
         example: 20,
         nullable: true,
     })
@@ -86,7 +86,7 @@ export class ProductSpecializedDetailsDto {
     @Max(99999999.99)
     widthCm?: number | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 0.01, maximum: 99999999.99, type: Number,
         example: 10,
         nullable: true,
     })
@@ -96,7 +96,7 @@ export class ProductSpecializedDetailsDto {
     @Max(99999999.99)
     depthCm?: number | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 100, type: String,
         example: 'Exterior',
         nullable: true,
     })
@@ -105,7 +105,7 @@ export class ProductSpecializedDetailsDto {
     @MaxLength(100)
     usageType?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ type: String,
         example: 'Componentes biodegradables',
         nullable: true,
     })
@@ -113,7 +113,7 @@ export class ProductSpecializedDetailsDto {
     @IsString()
     composition?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 150, type: String,
         example: 'Madera y cerámica',
         nullable: true,
     })
@@ -122,7 +122,7 @@ export class ProductSpecializedDetailsDto {
     @MaxLength(150)
     applicationSurface?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 100, type: String,
         example: 'Lavanda',
         nullable: true,
     })
@@ -131,7 +131,7 @@ export class ProductSpecializedDetailsDto {
     @MaxLength(100)
     fragrance?: string | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ minimum: 0.01, maximum: 999999.99, type: Number,
         example: 30,
         nullable: true,
     })
@@ -141,7 +141,7 @@ export class ProductSpecializedDetailsDto {
     @Max(999999.99)
     durationHours?: number | null;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 100, type: String,
         example: 'Vela',
         nullable: true,
     })
@@ -152,7 +152,7 @@ export class ProductSpecializedDetailsDto {
 
 
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 50, type: String,
         example: 'Perro',
         nullable: true,
     })

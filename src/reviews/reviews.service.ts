@@ -1,3 +1,4 @@
+import { toPage } from '../common/utils/to-page';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
@@ -39,18 +40,6 @@ export class ReviewsService {
             sortDirection,
         } = pagination;
 
-        const allowedSortFields = [
-            'id',
-            'rating',
-            'createdAt',
-            'updatedAt',
-        ];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException(
-                'Campo de ordenamiento inválido.',
-            );
-        }
 
         const queryBuilder = this.dataSource.manager
             .createQueryBuilder(ReviewEntity, 'review')
@@ -79,15 +68,7 @@ export class ReviewsService {
             ReviewMapper.toResponseDto(review),
         );
 
-        return {
-            content,
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+        return toPage(content, totalElements, { page, size, sortBy, sortDirection });
     }
 
     async create(customerId: number, dto: CreateReviewDto, userId: number): Promise<CustomerReviewDto> {

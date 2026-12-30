@@ -31,6 +31,9 @@ export class ArticleSummaryDto {
     })
     coverFileId: string | null;
 
+    @ApiProperty({ type: String, nullable: true })
+    coverUrl: string | null;
+
     @ApiProperty({
         example: '2026-10-25T21:50:34.408Z',
         description: 'Fecha de publicación en formato ISO 8601.',

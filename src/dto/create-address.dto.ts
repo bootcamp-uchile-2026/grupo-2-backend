@@ -3,7 +3,7 @@ import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } fr
 
 export class CreateAddressDto {
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 50, type: String,
         description: 'Nombre identificativo de la dirección.',
         example: 'Casa',
         nullable: true})
@@ -12,7 +12,7 @@ export class CreateAddressDto {
     @MaxLength(50)
     label?: string | null;
 
-    @ApiProperty({
+    @ApiProperty({ maxLength: 150,
         description: 'Nombre de la persona que recibirá el pedido.',
         example: 'María González'})
     @IsString()
@@ -20,7 +20,7 @@ export class CreateAddressDto {
     @MaxLength(150)
     recipientName: string;
 
-    @ApiProperty({
+    @ApiProperty({ maxLength: 20,
         description: 'Teléfono de contacto del destinatario.',
         example: '+56912345678'})
     @IsString()
@@ -28,7 +28,7 @@ export class CreateAddressDto {
     @MaxLength(20)
     recipientPhone: string;
 
-    @ApiProperty({
+    @ApiProperty({ maxLength: 150,
         description: 'Nombre de la calle o avenida.',
         example: 'Avenida Providencia'})
     @IsString()
@@ -36,7 +36,7 @@ export class CreateAddressDto {
     @MaxLength(150)
     street: string;
 
-    @ApiProperty({
+    @ApiProperty({ maxLength: 20,
         description: 'Número de la dirección.',
         example: '1234'})
     @IsString()
@@ -44,7 +44,7 @@ export class CreateAddressDto {
     @MaxLength(20)
     streetNumber: string;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 30, type: String,
         description: 'Departamento u oficina.',
         example: '502',
         nullable: true})
@@ -53,7 +53,7 @@ export class CreateAddressDto {
     @MaxLength(30)
     apartment?: string | null;
 
-    @ApiProperty({
+    @ApiProperty({ maxLength: 100,
         description: 'Comuna de despacho.',
         example: 'Providencia'})
     @IsString()
@@ -61,7 +61,7 @@ export class CreateAddressDto {
     @MaxLength(100)
     commune: string;
 
-    @ApiProperty({
+    @ApiProperty({ maxLength: 100,
         description: 'Región de despacho.',
         example: 'Metropolitana de Santiago'})
     @IsString()
@@ -69,7 +69,7 @@ export class CreateAddressDto {
     @MaxLength(100)
     region: string;
 
-    @ApiPropertyOptional({
+    @ApiPropertyOptional({ maxLength: 255, type: String,
         description: 'Información adicional para facilitar la entrega.',
         example: 'Entregar en conserjería.',
         nullable: true})

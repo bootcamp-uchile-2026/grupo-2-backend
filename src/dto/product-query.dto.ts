@@ -1,17 +1,17 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsOptional, IsString, IsInt, Min, MaxLength, IsBoolean, IsArray, ArrayUnique, IsNumber, Max } from 'class-validator';
+import { IsOptional, IsString, IsInt, Min, MaxLength, IsBoolean, IsArray, ArrayUnique, IsNumber, Max, IsIn } from 'class-validator';
 import { PaginationDto } from './pagination.dto';
 
 export class ProductQueryDto extends PaginationDto {
 
-    @ApiPropertyOptional({ description: 'Texto para buscar productos por nombre', example: 'polera' })
+    @ApiPropertyOptional({ maxLength: 200,  description: 'Texto para buscar productos por nombre', example: 'polera' })
     @IsOptional()
     @IsString()
     @MaxLength(200)
     search?: string;
 
-    @ApiPropertyOptional({ description: 'Identificador de la categoría', example: 9, type: Number })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  description: 'Identificador de la categoría', example: 9, type: Number })
     @IsOptional()
     @Type(() => Number)
     @IsInt()
@@ -19,7 +19,7 @@ export class ProductQueryDto extends PaginationDto {
     @Max(2147483647)
     categoryId?: number;
 
-    @ApiPropertyOptional({ description: 'Identificador del productor', example: 9, type: Number })
+    @ApiPropertyOptional({ minimum: 1, maximum: 2147483647,  description: 'Identificador del productor', example: 9, type: Number })
     @IsOptional()
     @Type(() => Number)
     @IsInt()
@@ -27,7 +27,7 @@ export class ProductQueryDto extends PaginationDto {
     @Max(2147483647)
     producerId?: number;
 
-    @ApiPropertyOptional({ description: 'Precio efectivo mínimo', example: 3000, type: Number })
+    @ApiPropertyOptional({ minimum: 0, maximum: 2147483647,  description: 'Precio efectivo mínimo', example: 3000, type: Number })
     @IsOptional()
     @Type(() => Number)
     @IsInt()
@@ -35,7 +35,7 @@ export class ProductQueryDto extends PaginationDto {
     @Max(2147483647)
     minPrice?: number;
 
-    @ApiPropertyOptional({ description: 'Precio efectivo máximo', example: 15000, type: Number })
+    @ApiPropertyOptional({ minimum: 0, maximum: 2147483647,  description: 'Precio efectivo máximo', example: 15000, type: Number })
     @IsOptional()
     @Type(() => Number)
     @IsInt()
@@ -55,7 +55,7 @@ export class ProductQueryDto extends PaginationDto {
     @IsBoolean()
     onSale?: boolean;
 
-    @ApiPropertyOptional({ description: 'Identificadores de atributos de sustentabilidad separados por comas', example: '11,12', type: String })
+    @ApiPropertyOptional({  description: 'Identificadores de atributos de sustentabilidad separados por comas', example: '11,12', type: String })
     @IsOptional()
     @Transform(({ value }) => {
         const values = Array.isArray(value) ? value : [value];
@@ -68,85 +68,90 @@ export class ProductQueryDto extends PaginationDto {
     @Max(2147483647, { each: true })
     sustainabilityAttributeIds?: number[];
 
-    @ApiPropertyOptional({ description: 'Peso mínimo en gramos', example: 100 })
+    @ApiPropertyOptional({ minimum: 0,  description: 'Peso mínimo en gramos', example: 100 })
     @IsOptional()
     @Type(() => Number)
     @IsNumber({ maxDecimalPlaces: 2 })
     @Min(0)
     minWeightG?: number;
 
-    @ApiPropertyOptional({ description: 'Peso máximo en gramos', example: 1000 })
+    @ApiPropertyOptional({ minimum: 0,  description: 'Peso máximo en gramos', example: 1000 })
     @IsOptional()
     @Type(() => Number)
     @IsNumber({ maxDecimalPlaces: 2 })
     @Min(0)
     maxWeightG?: number;
 
-    @ApiPropertyOptional({ description: 'Volumen mínimo en mililitros', example: 100 })
+    @ApiPropertyOptional({ minimum: 0,  description: 'Volumen mínimo en mililitros', example: 100 })
     @IsOptional()
     @Type(() => Number)
     @IsNumber({ maxDecimalPlaces: 2 })
     @Min(0)
     minVolumeMl?: number;
 
-    @ApiPropertyOptional({ description: 'Volumen máximo en mililitros', example: 500 })
+    @ApiPropertyOptional({ minimum: 0,  description: 'Volumen máximo en mililitros', example: 500 })
     @IsOptional()
     @Type(() => Number)
     @IsNumber({ maxDecimalPlaces: 2 })
     @Min(0)
     maxVolumeMl?: number;
 
-    @ApiPropertyOptional({ description: 'Tipo de piel', example: 'Sensible' })
+    @ApiPropertyOptional({ maxLength: 100,  description: 'Tipo de piel', example: 'Sensible' })
     @IsOptional()
     @IsString()
     @MaxLength(100)
     skinType?: string;
 
-    @ApiPropertyOptional({ description: 'Material del producto', example: 'Algodón' })
+    @ApiPropertyOptional({ maxLength: 150,  description: 'Material del producto', example: 'Algodón' })
     @IsOptional()
     @IsString()
     @MaxLength(150)
     material?: string;
 
-    @ApiPropertyOptional({ description: 'Tipo de uso', example: 'Exterior' })
+    @ApiPropertyOptional({ maxLength: 100,  description: 'Tipo de uso', example: 'Exterior' })
     @IsOptional()
     @IsString()
     @MaxLength(100)
     usageType?: string;
 
-    @ApiPropertyOptional({ description: 'Superficie de aplicación', example: 'Madera' })
+    @ApiPropertyOptional({ maxLength: 150,  description: 'Superficie de aplicación', example: 'Madera' })
     @IsOptional()
     @IsString()
     @MaxLength(150)
     applicationSurface?: string;
 
-    @ApiPropertyOptional({ description: 'Fragancia', example: 'Lavanda' })
+    @ApiPropertyOptional({ maxLength: 100,  description: 'Fragancia', example: 'Lavanda' })
     @IsOptional()
     @IsString()
     @MaxLength(100)
     fragrance?: string;
 
-    @ApiPropertyOptional({ description: 'Formato del producto', example: 'Vela' })
+    @ApiPropertyOptional({ maxLength: 100,  description: 'Formato del producto', example: 'Vela' })
     @IsOptional()
     @IsString()
     @MaxLength(100)
     format?: string;
 
-    @ApiPropertyOptional({ description: 'Talla del producto', example: 'M' })
+    @ApiPropertyOptional({ maxLength: 50,  description: 'Talla del producto', example: 'M' })
     @IsOptional()
     @IsString()
     @MaxLength(50)
     productSize?: string;
 
-    @ApiPropertyOptional({ description: 'Color del producto', example: 'Verde' })
+    @ApiPropertyOptional({ maxLength: 50,  description: 'Color del producto', example: 'Verde' })
     @IsOptional()
     @IsString()
     @MaxLength(50)
     color?: string;
 
-    @ApiPropertyOptional({ description: 'Tipo de mascota', example: 'Perro' })
+    @ApiPropertyOptional({ maxLength: 50,  description: 'Tipo de mascota', example: 'Perro' })
     @IsOptional()
     @IsString()
     @MaxLength(50)
     petType?: string;
+
+    @ApiPropertyOptional({ enum: ['id', 'name', 'price', 'finalPrice', 'stock', 'co2Avoided', 'createdAt'], default: 'id' })
+    @IsOptional()
+    @IsIn(['id', 'name', 'price', 'finalPrice', 'stock', 'co2Avoided', 'createdAt'])
+    sortBy: string = 'id';
 }

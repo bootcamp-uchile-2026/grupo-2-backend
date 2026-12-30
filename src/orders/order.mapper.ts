@@ -4,9 +4,9 @@ import { OrderItemEntity } from '../models/order-item.entity';
 import { OrderResponseDto } from '../dto/order-response.dto';
 import { OrderItemResponseDto } from '../dto/order-item-response.dto';
 import { OrderAddressResponseDto } from '../dto/order-address-response.dto';
-import { OrderSummaryDto } from 'src/dto/order-summary.dto';
-import { ProducerOrderSummaryDto } from 'src/dto/producer-order-summary.dto';
-import { ProducerOrderDetailDto } from 'src/dto/producer-order-detail.dto';
+import { OrderSummaryDto } from '../dto/order-summary.dto';
+import { ProducerOrderSummaryDto } from '../dto/producer-order-summary.dto';
+import { ProducerOrderDetailDto } from '../dto/producer-order-detail.dto';
 
 export class OrderMapper {
 

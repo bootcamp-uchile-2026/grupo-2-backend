@@ -9,7 +9,7 @@ export class CreateArticleDto {
     @MaxLength(200)
     title: string;
 
-    @ApiPropertyOptional({ example: 'Recomendaciones para reducir residuos.', maxLength: 500, nullable: true })
+    @ApiPropertyOptional({ type: String,  example: 'Recomendaciones para reducir residuos.', maxLength: 500, nullable: true })
     @IsOptional()
     @IsString()
     @MaxLength(500)
