@@ -11,7 +11,6 @@ export enum ProductPublicationStatus {
 
 @Entity({ name: 'products' })
 @Check('products_price_check', '"price" > 0')
-@Check('products_stock_check', '"stock" >= 0')
 @Check('products_co2_avoided_check', '"co2_avoided" >= 0')
 @Check(
     'chk_products_offer',
@@ -40,7 +39,6 @@ export enum ProductPublicationStatus {
         AND description IS NOT NULL
         AND length(btrim(description)) > 0
         AND price IS NOT NULL
-        AND stock IS NOT NULL
         AND co2_avoided IS NOT NULL
     )`,
 )
@@ -88,8 +86,8 @@ export class ProductEntity {
     })
     offerEndAt: Date | null;
 
-    @Column({ type: 'integer', nullable: true })
-    stock: number | null;
+    // Stock calculado a partir de las variantes activas.
+    stock: number | null = null;
 
     @Column({
         name: 'co2_avoided',
@@ -152,7 +150,6 @@ export type CompleteProduct = ProductEntity & {
     name: string;
     description: string;
     price: number;
-    stock: number;
     co2Avoided: string;
 };
 
@@ -167,9 +164,6 @@ export function isCompleteProduct(product: ProductEntity): product is CompletePr
         product.price !== null &&
         Number.isInteger(product.price) &&
         product.price > 0 &&
-        product.stock !== null &&
-        Number.isInteger(product.stock) &&
-        product.stock >= 0 &&
         product.co2Avoided !== null &&
         Number.isFinite(Number(product.co2Avoided)) &&
         Number(product.co2Avoided) >= 0;

@@ -1,3 +1,4 @@
+import { ProductVariantsService } from '../products/product-variants.service';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
@@ -26,6 +27,7 @@ export class ReturnsService {
 
     constructor(
         private readonly customersService: CustomersService,
+        private readonly productVariantsService: ProductVariantsService,
         private readonly dataSource: DataSource) { }
 
     async create(customerId: number, dto: CreateReturnDto, userId: number): Promise<ReturnResponseDto> {
@@ -597,21 +599,12 @@ export class ReturnsService {
 
             if (item.restock) {
 
-                await manager.increment(
-                    ProductEntity,
-                    {
-                        id: orderItem.productId,
-                    },
-                    'stock',
-                    item.quantity,
-                );
-
-                await manager.update(
-                    ProductEntity,
+                await this.productVariantsService.restock(
                     orderItem.productId,
-                    {
-                        updatedAt: now,
-                    },
+                    orderItem.productVariantId,
+                    item.quantity,
+                    manager,
+                    now,
                 );
             }
         }

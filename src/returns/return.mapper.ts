@@ -18,6 +18,9 @@ export class ReturnMapper {
                 return {
                     orderItemId: item.orderItemId,
                     productId: orderItem.productId,
+                    variantId: orderItem.productVariantId,
+                    productSize: orderItem.productSize,
+                    productColor: orderItem.productColor,
                     productName: orderItem.productName,
                     quantity: item.quantity,
                     unitPrice: orderItem.unitPrice,

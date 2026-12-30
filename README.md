@@ -34,10 +34,10 @@ El Backend incorpora servicios para las siguientes funcionalidades:
 |---|---|
 | Autenticación | Inicio de sesión mediante correo y contraseña o Google para clientes, utilizando cookie HttpOnly en Web y JWT Bearer en Mobile. |
 | Clientes | Registro, consulta y actualización de información de clientes. |
-| Productos | Catálogo, búsqueda, filtros y administración de productos. |
+| Productos | Catálogo, búsqueda, filtros, variantes y administración de inventario. |
 | Categorías | Organización de productos por categorías. |
 | Productores | Gestión de información y productos de emprendedores. |
-| Carrito | Administración de productos seleccionados para comprar. |
+| Carrito | Administración de productos y variantes seleccionadas para comprar. |
 | Checkout | Validación del carrito y generación de pedidos. |
 | Pedidos | Consulta y gestión de pedidos según los permisos del usuario. |
 | Devoluciones | Solicitudes y administración de devoluciones. |
@@ -174,7 +174,7 @@ Las migraciones se encuentran en:
 
 `src/database/migrations`
 
-El estado actual del proyecto contiene 18 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
+El estado actual del proyecto contiene 19 migraciones de TypeORM, incluyendo la creación de las tablas, la incorporación de datos iniciales y ajustes posteriores del modelo.
 
 Para consultar el estado de las migraciones:
 
@@ -196,7 +196,7 @@ La ejecución sobre una base de datos existente debe considerar la conservación
 
 El modelo de datos de BuenOrigen se encuentra implementado mediante entidades TypeORM y migraciones de PostgreSQL.
 
-Las migraciones estructurales actuales contemplan **31 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
+Las migraciones estructurales actuales contemplan **32 tablas**, organizadas para gestionar usuarios, productos, compras, devoluciones, valoraciones y sustentabilidad.
 
 El siguiente diagrama Mermaid presenta una vista general de las tablas y sus principales relaciones, utilizando cardinalidades simplificadas para facilitar la lectura.
 
@@ -229,6 +229,7 @@ erDiagram
 
     products ||--o{ product_sustainability_attributes : tiene
     products ||--o{ product_materials : contiene
+    products ||--o{ product_variants : tiene
 
     products {
         int id PK
@@ -237,11 +238,39 @@ erDiagram
         varchar name
         text description
         int price
-        int stock
         numeric co2_avoided
         text production_process
         enum publication_status
         timestamptz deleted_at
+    }
+
+    product_variants {
+        int id PK
+        int product_id FK
+        varchar size
+        varchar color
+        int stock
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    cart_items {
+        int id PK
+        int cart_id FK
+        int product_id FK
+        int product_variant_id FK
+        int quantity
+    }
+
+    order_items {
+        int id PK
+        int order_id FK
+        int product_id FK
+        int product_variant_id FK
+        varchar product_size
+        varchar product_color
+        int quantity
     }
 
     product_materials {
@@ -275,10 +304,12 @@ erDiagram
 
     carts ||--o{ cart_items : contiene
     products ||--o{ cart_items : seleccionado
+    product_variants ||--o{ cart_items : seleccionada
 
     addresses ||--o{ orders : utilizada
     orders ||--o{ order_items : contiene
     products ||--o{ order_items : vendido
+    product_variants ||--o{ order_items : adquirida
 
     orders ||--o{ returns : genera
     returns ||--o{ return_items : contiene
@@ -906,7 +937,7 @@ Un borrador puede crearse enviando únicamente el cuerpo `{"publicationStatus":"
 
 Los campos omitidos se representan mediante valores nulos, sin introducir datos ficticios. Si no se especifica el estado inicial, se utiliza PUBLISHED.
 
-Para publicar se requiere categoría, nombre, descripción, precio positivo, stock no negativo y CO2 evitado no negativo.
+Para publicar se requiere categoría, nombre, descripción, precio positivo, CO2 evitado no negativo y al menos una variante activa. Se permite publicar productos agotados.
 
 La categoría solo puede cambiarse durante el estado DRAFT. Los atributos especializados anteriores se eliminan dentro de la misma transacción cuando cambia la categoría.
 
@@ -932,7 +963,7 @@ Los productos eliminados lógicamente no se incluyen en los indicadores del cat�
 
 La migración UpdateProductPublicationStatus1798598069474 reemplaza is_active por publication_status en products, incorpora deleted_at y permite campos comerciales nulos en borradores.
 
-Las restricciones CHECK de PostgreSQL exigen información comercial completa para estados distintos de DRAFT y mantienen la consistencia de precios, stock, CO2 evitado y ofertas.
+Las restricciones CHECK de PostgreSQL exigen información comercial completa para estados distintos de DRAFT. El stock se administra mediante product_variants.
 
 Los productos no publicados o eliminados quedan excluidos del catálogo público y no pueden adquirirse mediante checkout.
 
@@ -953,3 +984,95 @@ El modelo conserva 31 tablas de negocio y alcanza 18 migraciones.
 - Conservación de los registros existentes tras la migración.
 
 Durante el despliegue final deberá verificarse que Nginx no exponga directamente el almacenamiento de productos.
+
+## Variantes de productos y gestión de inventario
+
+Los productos pueden incorporar variantes de talla y color con existencias independientes.
+
+### Reglas de negocio
+
+- Cada producto publicado requiere al menos una variante activa.
+- Los productos sin opciones utilizan una variante predeterminada con talla y color nulos.
+- Los borradores pueden existir sin variantes.
+- Se permiten hasta 100 variantes por producto.
+- El stock total corresponde a la suma del stock de las variantes activas.
+- El stock individual y el stock total de variantes activas admiten un máximo de 2147483647 unidades.
+- Las reposiciones que superen estos límites se rechazan con HTTP 409 y revierten la transacción.
+- Las variantes agotadas permanecen visibles.
+- Las variantes desactivadas se excluyen del detalle público.
+- No se permiten combinaciones duplicadas de talla y color.
+- Las variantes utilizadas en carritos o pedidos no pueden modificar su talla o color.
+- Los precios, ofertas e imágenes se mantienen a nivel de producto.
+
+### Administración de variantes
+
+| Método | Endpoint | Funcionalidad |
+|---|---|---|
+| POST | /producers/:producerId/products | Crear productos con variantes. |
+| PATCH | /producers/:producerId/products/:productId | Crear, editar, activar o desactivar variantes. |
+| GET | /producers/:producerId/products/:productId | Consultar todas las variantes propias. |
+| GET | /products/:productId | Consultar variantes activas. |
+
+Los DTO de creación y actualización incorporan el arreglo variants.
+
+En una actualización, incluir el id de una variante permite modificarla. Omitirlo permite crear una nueva. Las variantes no incluidas conservan sus valores.
+
+El campo stock se mantiene como alternativa para productos con una única variante predeterminada. No se permite enviar stock y variants simultáneamente.
+
+Los filtros productSize y color consultan las variantes activas. Cuando se combinan, ambos atributos deben coincidir en una misma variante.
+
+### Integración Web y Mobile
+
+| Método | Endpoint | Cambio |
+|---|---|---|
+| POST | /customers/:customerId/cart/items | Incorpora variantId. |
+| PATCH | /customers/:customerId/cart/items/:itemId | Modifica cantidad o variante. |
+| DELETE | /customers/:customerId/cart/items/:itemId | Elimina una línea específica. |
+
+Cuando existen múltiples variantes activas, el cliente debe seleccionar variantId. Si existe una única variante activa, la selección puede realizarse automáticamente.
+
+El carrito incorpora itemId, variantId, size y color, además del stock de la variante seleccionada.
+
+El límite de compra es de tres unidades por línea de variante.
+
+totalProducts representa productos diferentes y totalItems representa unidades totales.
+
+### Checkout, pedidos y devoluciones
+
+- El checkout valida y descuenta existencias por variante dentro de una transacción.
+- Los bloqueos pesimistas protegen las operaciones concurrentes de inventario.
+- Los pedidos conservan la variante, talla y color adquiridos.
+- Las cancelaciones restituyen existencias a las variantes originales.
+- Las devoluciones permiten reponer exclusivamente las unidades autorizadas.
+- La reposición no reactiva variantes deshabilitadas.
+
+### Persistencia
+
+La migración AddProductVariants1798601124465 incorpora product_variants, modifica las relaciones de carrito y pedidos y elimina la duplicidad de stock, talla y color.
+
+Se incorporan claves foráneas compuestas, índices y restricciones de integridad y unicidad, incluyendo combinaciones con valores nulos.
+
+La reversión se bloquea cuando el modelo anterior no permite representar los datos existentes.
+
+El modelo alcanza 32 tablas de negocio y 19 migraciones.
+
+### Validaciones funcionales - Issue #154
+
+| Grupo | Verificaciones aprobadas |
+|---|---:|
+| Consultas iniciales y regresión | 20 |
+| Administración de variantes | 23 |
+| Carrito de compras | 23 |
+| Checkout, cancelación y concurrencia | 22 |
+| Preparación, entrega y devoluciones | 7 |
+| Total | 95 |
+
+Adicionalmente, se verificaron siete restricciones PostgreSQL y el ciclo de ejecución, reversión y reaplicación de la migración.
+
+La prueba concurrente confirmó que solamente una de dos solicitudes pudo adquirir la última unidad disponible.
+
+Se eliminaron los datos temporales y se conservaron los 64 productos originales, 940 unidades de stock, 10 líneas de carrito y 20 líneas de pedidos.
+
+Las validaciones corresponden a escenarios funcionales locales y no constituyen pruebas de carga exhaustivas.
+
+Se aprobaron adicionalmente 14 comprobaciones de contratos OpenAPI y cinco pruebas del servicio de reposición, incluyendo variantes inactivas, límites individuales y agregados, variantes inexistentes y conservación del inventario mediante rollback.

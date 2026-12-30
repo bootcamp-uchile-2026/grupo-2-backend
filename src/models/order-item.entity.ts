@@ -1,9 +1,10 @@
+import { ProductVariantEntity } from './product-variant.entity';
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Check, Unique } from 'typeorm';
 import { OrderEntity } from './order.entity';
 import { ProductEntity } from './product.entity';
 
 @Entity({ name: 'order_items' })
-@Unique('uq_order_items_product', ['orderId', 'productId'])
+@Unique('uq_order_items_variant', ['orderId', 'productVariantId'])
 @Check(
     'order_items_quantity_check',
     '"quantity" >= 1 AND "quantity" <= 3',
@@ -26,6 +27,9 @@ export class OrderItemEntity {
 
     @Column({ name: 'product_id' })
     productId: number;
+
+    @Column({ name: 'product_variant_id', type: 'integer' })
+    productVariantId: number;
 
     @Column({ name: 'product_name', length: 200 })
     productName: string;
@@ -122,4 +126,15 @@ export class OrderItemEntity {
         foreignKeyConstraintName: 'fk_order_items_product',
     })
     product: ProductEntity;
+
+    @ManyToOne(() => ProductVariantEntity, {
+        nullable: false,
+        onDelete: 'RESTRICT',
+    })
+    @JoinColumn([
+        { name: 'product_id', referencedColumnName: 'productId',
+          foreignKeyConstraintName: 'fk_order_items_variant' },
+        { name: 'product_variant_id', referencedColumnName: 'id' },
+    ])
+    productVariant: ProductVariantEntity;
 }

@@ -37,7 +37,7 @@ export class ProductMapper {
 
     static toSummaryDto(product: ProductEntity, activeOfferPrice: number | null, greenPoints: number | null, rating: number | null, reviewCount: number, primaryImageFileId: string | null, sustainabilityAttributes: SustainabilityAttributeDto[]): ProductSummaryDto {
 
-        if (!isCompleteProduct(product) || greenPoints === null) {
+        if (!isCompleteProduct(product) || greenPoints === null || product.stock === null) {
             throw new InternalServerErrorException('El producto contiene información comercial incompleta.');
         }
 

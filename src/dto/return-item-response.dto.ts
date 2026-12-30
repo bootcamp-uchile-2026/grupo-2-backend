@@ -33,4 +33,13 @@ export class ReturnItemResponseDto {
 
     @ApiProperty({ example: true })
     restock: boolean;
+
+    @ApiProperty({ example: 1 })
+    variantId: number;
+
+    @ApiProperty({ type: String, nullable: true, example: 'M' })
+    productSize: string | null;
+
+    @ApiProperty({ type: String, nullable: true, example: 'Verde' })
+    productColor: string | null;
 }

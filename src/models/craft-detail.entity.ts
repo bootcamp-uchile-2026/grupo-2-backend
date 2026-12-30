@@ -46,13 +46,6 @@ export class CraftDetailEntity {
     depthCm: string | null;
 
     @Column({
-        type: 'varchar',
-        length: 50,
-        nullable: true,
-    })
-    color: string | null;
-
-    @Column({
         name: 'weight_g',
         type: 'numeric',
         precision: 10,

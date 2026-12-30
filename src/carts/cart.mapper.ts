@@ -23,6 +23,10 @@ export class CartMapper {
         const unitCo2Avoided = Number(product.co2Avoided);
 
         return {
+            itemId: item.id,
+            variantId: item.productVariantId,
+            size: item.productVariant.size,
+            color: item.productVariant.color,
             productId: product.id,
             name: product.name,
             producerId: product.producerId,
@@ -33,7 +37,7 @@ export class CartMapper {
             finalPrice,
             discountPercentage,
             quantity: item.quantity,
-            stock: product.stock,
+            stock: item.productVariant.stock,
             available,
             subtotal: finalPrice * item.quantity,
             unitCo2Avoided,
@@ -51,7 +55,7 @@ export class CartMapper {
             id: cart.id,
             customerId: cart.customerId,
             items,
-            totalProducts: items.length,
+            totalProducts: new Set(items.map(item => item.productId)).size,
             totalItems: items.reduce(
                 (total, item) => total + item.quantity,
                 0,
