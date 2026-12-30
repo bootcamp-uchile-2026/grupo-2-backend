@@ -1,3 +1,4 @@
+import { StockNotificationsModule } from '../stock-notifications/stock-notifications.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ProductsController } from './products.controller';
@@ -24,6 +25,7 @@ import { SustainabilityAttributeEntity } from '../models/sustainability-attribut
 
 @Module({
     imports: [
+        StockNotificationsModule,
         TypeOrmModule.forFeature([
             ProductEntity,
             ProductVariantEntity,

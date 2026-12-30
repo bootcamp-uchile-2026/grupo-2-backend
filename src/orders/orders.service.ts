@@ -1,3 +1,4 @@
+import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { ProductVariantEntity } from '../models/product-variant.entity';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
@@ -46,6 +47,7 @@ export class OrdersService {
     private readonly maxRedemptionPercentage = 20;
 
     constructor(
+        private readonly stockNotificationDeliveryService: StockNotificationDeliveryService,
         private readonly customersService: CustomersService,
         private readonly productsService: ProductsService,
         private readonly productVariantsService: ProductVariantsService,
@@ -417,7 +419,7 @@ export class OrdersService {
             );
         }
 
-        return this.dataSource.transaction(async manager => {
+        const result = await this.dataSource.transaction(async manager => {
 
             await this.customersService.validateOwnership(
                 customerId,
@@ -462,6 +464,12 @@ export class OrdersService {
                 manager,
             );
         });
+
+        void this.stockNotificationDeliveryService.processPending(
+            [...new Set(result.items.map(item => item.productId))]
+        );
+
+        return result;
     }
 
     async updateOrderStatus(orderId: number, dto: UpdateOrderStatusDto): Promise<OrderResponseDto> {
@@ -472,7 +480,7 @@ export class OrdersService {
             );
         }
 
-        return this.dataSource.transaction(async manager => {
+        const result = await this.dataSource.transaction(async manager => {
 
             const existingOrder = await manager.findOne(OrderEntity, {
                 where: {
@@ -540,6 +548,14 @@ export class OrdersService {
                     );
             }
         });
+
+        if (dto.status === OrderStatus.CANCELLED) {
+            void this.stockNotificationDeliveryService.processPending(
+                [...new Set(result.items.map(item => item.productId))]
+            );
+        }
+
+        return result;
     }
 
     async getStatistics(query: StatisticsQueryDto): Promise<OrderStatisticsDto> {
