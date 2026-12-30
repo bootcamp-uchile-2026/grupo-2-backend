@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsInt, IsOptional, ValidateIf, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, ValidateIf, Min, Max } from 'class-validator';
 import { PaymentMethod, DeliveryMethod } from '../models/order.entity';
 
 export class CreateOrderDto {
@@ -10,6 +10,7 @@ export class CreateOrderDto {
         minimum: 1})
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     addressId: number;
 
     @ApiProperty({
@@ -38,6 +39,7 @@ export class CreateOrderDto {
     @IsOptional()
     @IsInt()
     @Min(0)
+    @Max(2147483647)
     greenPointsToRedeem: number = 0;
 
     @ApiProperty({
@@ -47,5 +49,6 @@ export class CreateOrderDto {
     })
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     expectedTotal: number;
 }

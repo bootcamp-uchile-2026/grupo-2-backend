@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Patch, Param, ParseIntPipe, Query, UseGuards } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Get, Patch, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiCookieAuth, ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiConflictResponse, ApiParam } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
@@ -30,13 +32,13 @@ export class AdminOrdersController {
     @ApiOkResponse({
         description: 'Listado paginado de pedidos.',
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de consulta inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
     findAll(@Query() query: OrderQueryDto) {
@@ -50,13 +52,13 @@ export class AdminOrdersController {
     @ApiOkResponse({
         type: OrderStatisticsDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Periodo de consulta inválido.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso exclusivo para administradores.',
     })
     getStatistics(@Query() query: StatisticsQueryDto): Promise<OrderStatisticsDto> {
@@ -75,19 +77,19 @@ export class AdminOrdersController {
     @ApiOkResponse({
         type: AdminOrderResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Pedido no encontrado.',
     })
-    findOne(@Param('orderId', ParseIntPipe) orderId: number): Promise<AdminOrderResponseDto> {
+    findOne(@Param('orderId', ParseIdPipe) orderId: number): Promise<AdminOrderResponseDto> {
         return this.ordersService.findOrderByAdmin(orderId);
     }
 
@@ -105,22 +107,22 @@ export class AdminOrdersController {
     @ApiOkResponse({
         type: AdminOrderResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador o estado inválido.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Pedido no encontrado.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'Transición de estado no permitida.',
     })
-    updateStatus(@Param('orderId', ParseIntPipe) orderId: number, @Body() dto: UpdateOrderStatusDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<AdminOrderResponseDto> {
+    updateStatus(@Param('orderId', ParseIdPipe) orderId: number, @Body() dto: UpdateOrderStatusDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<AdminOrderResponseDto> {
         return this.ordersService.updateOrderStatus(orderId, dto, user.id);
     }
 }

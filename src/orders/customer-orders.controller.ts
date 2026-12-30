@@ -1,4 +1,6 @@
-import { Controller, Get, Param, ParseIntPipe, Patch, Query, UseGuards } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiCookieAuth, ApiOperation, ApiOkResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiParam, ApiConflictResponse } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
@@ -32,19 +34,19 @@ export class CustomerOrdersController {
     @ApiOkResponse({
         description: 'Historial paginado de pedidos.',
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de consulta inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    findAll(@Param('customerId', ParseIntPipe) customerId: number, @Query() query: OrderQueryDto, @CurrentUser() user: { id: number; role: UserRole }) {
+    findAll(@Param('customerId', ParseIdPipe) customerId: number, @Query() query: OrderQueryDto, @CurrentUser() user: { id: number; role: UserRole }) {
         return this.ordersService.findOrdersByCustomer(
             customerId,
             query,
@@ -70,19 +72,19 @@ export class CustomerOrdersController {
         description: 'Detalle del pedido.',
         type: OrderResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o pedido no encontrado.',
     })
-    findOne(@Param('customerId', ParseIntPipe) customerId: number, @Param('orderId', ParseIntPipe) orderId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<OrderResponseDto> {
+    findOne(@Param('customerId', ParseIdPipe) customerId: number, @Param('orderId', ParseIdPipe) orderId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<OrderResponseDto> {
 
         return this.ordersService.findOrderByCustomer(
             customerId,
@@ -110,23 +112,23 @@ export class CustomerOrdersController {
     @ApiOkResponse({
         type: OrderResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o pedido no encontrado.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'El estado del pedido no permite su cancelación.',
     })
-    cancel(@Param('customerId', ParseIntPipe) customerId: number,
-        @Param('orderId', ParseIntPipe) orderId: number,
+    cancel(@Param('customerId', ParseIdPipe) customerId: number,
+        @Param('orderId', ParseIdPipe) orderId: number,
         @CurrentUser() user: { id: number; role: UserRole }): Promise<OrderResponseDto> {
         return this.ordersService.cancelOrderByCustomer(customerId,orderId, user.id);
     }

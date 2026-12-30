@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, UseGuards } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBearerAuth, ApiCookieAuth, ApiBody, ApiCreatedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiCookieAuth, ApiBody, ApiCreatedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse, ApiNoContentResponse } from '@nestjs/swagger';
 import { AddressesService } from './addresses.service';
 import { CreateAddressDto } from '../dto/create-address.dto';
 import { UpdateAddressDto } from '../dto/update-address.dto';
@@ -33,11 +35,11 @@ export class AddressesController {
         type: AddressResponseDto,
         isArray: true,
     })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
-    findAll(@Param('customerId', ParseIntPipe) customerId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<AddressResponseDto[]> {
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente no encontrado.' })
+    findAll(@Param('customerId', ParseIdPipe) customerId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<AddressResponseDto[]> {
 
         return this.addressesService.findAll(customerId, user.id);
     }
@@ -60,13 +62,13 @@ export class AddressesController {
         description: 'Dirección del cliente.',
         type: AddressResponseDto,
     })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o dirección no encontrada.',
     })
-    findOne(@Param('customerId', ParseIntPipe) customerId: number, @Param('addressId', ParseIntPipe) addressId: number,@CurrentUser() user: { id: number; role: UserRole }): Promise<AddressResponseDto> {
+    findOne(@Param('customerId', ParseIdPipe) customerId: number, @Param('addressId', ParseIdPipe) addressId: number,@CurrentUser() user: { id: number; role: UserRole }): Promise<AddressResponseDto> {
         return this.addressesService.findOne(customerId, addressId, user.id);
     }
 
@@ -83,11 +85,11 @@ export class AddressesController {
         description: 'Dirección registrada correctamente.',
         type: AddressResponseDto,
     })
-    @ApiBadRequestResponse({ description: 'Identificador o datos inválidos.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
-    create(@Param('customerId', ParseIntPipe) customerId: number, @Body() dto: CreateAddressDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<AddressResponseDto> {
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador o datos inválidos.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente no encontrado.' })
+    create(@Param('customerId', ParseIdPipe) customerId: number, @Body() dto: CreateAddressDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<AddressResponseDto> {
 
         return this.addressesService.create(customerId, dto, user.id);
     }
@@ -111,13 +113,13 @@ export class AddressesController {
         description: 'Dirección actualizada correctamente.',
         type: AddressResponseDto,
     })
-    @ApiBadRequestResponse({ description: 'Identificador o datos inválidos.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador o datos inválidos.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o dirección no encontrada.',
     })
-    update(@Param('customerId', ParseIntPipe) customerId: number,@Param('addressId', ParseIntPipe) addressId: number,@Body() dto: UpdateAddressDto,@CurrentUser() user: { id: number; role: UserRole })
+    update(@Param('customerId', ParseIdPipe) customerId: number,@Param('addressId', ParseIdPipe) addressId: number,@Body() dto: UpdateAddressDto,@CurrentUser() user: { id: number; role: UserRole })
     : Promise<AddressResponseDto> {
 
         return this.addressesService.update(customerId, addressId, dto, user.id);
@@ -141,18 +143,19 @@ export class AddressesController {
         description: 'Dirección predeterminada actualizada correctamente.',
         type: AddressResponseDto,
     })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o dirección no encontrada.',
     })
-    setDefault(@Param('customerId', ParseIntPipe) customerId: number, @Param('addressId', ParseIntPipe) addressId: number,@CurrentUser() user: { id: number; role: UserRole }): Promise<AddressResponseDto> {
+    setDefault(@Param('customerId', ParseIdPipe) customerId: number, @Param('addressId', ParseIdPipe) addressId: number,@CurrentUser() user: { id: number; role: UserRole }): Promise<AddressResponseDto> {
 
         return this.addressesService.setDefault(customerId, addressId, user.id);
     }
 
     @Delete(':addressId')
+    @HttpCode(HttpStatus.NO_CONTENT)
     @ApiParam({
         name: 'customerId',
         type: Number,
@@ -166,16 +169,16 @@ export class AddressesController {
         description: 'Identificador de la dirección.',
     })
     @ApiOperation({ summary: 'Eliminar una dirección' })
-    @ApiOkResponse({
+    @ApiNoContentResponse({
         description: 'Dirección eliminada correctamente.',
     })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o dirección no encontrada.',
     })
-    remove(@Param('customerId', ParseIntPipe) customerId: number, @Param('addressId', ParseIntPipe) addressId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+    remove(@Param('customerId', ParseIdPipe) customerId: number, @Param('addressId', ParseIdPipe) addressId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
         return this.addressesService.remove(customerId, addressId, user.id);
     }
 }

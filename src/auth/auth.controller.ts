@@ -1,3 +1,4 @@
+import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ForgotPasswordDto } from '../dto/forgot-password.dto';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { ApiNoContentResponse } from '@nestjs/swagger';
@@ -41,7 +42,7 @@ export class AuthController {
   @Post('login/web')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.' })
+  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.' })
   @HttpCode(200)
   @ApiOperation({
     summary: 'Iniciar sesión Web',
@@ -52,9 +53,9 @@ export class AuthController {
     description: 'Autenticación Web exitosa.',
     type: LoginWebResponseDto,
   })
-  @ApiBadRequestResponse({ description: 'Datos de autenticación inválidos.' })
-  @ApiUnauthorizedResponse({ description: 'Credenciales inválidas o cuenta desactivada.' })
-  @ApiForbiddenResponse({ description: "Origen de solicitud no autorizado." })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos de autenticación inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Credenciales inválidas o cuenta desactivada.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: "Origen de solicitud no autorizado." })
   async loginWeb(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<LoginWebResponseDto> {
 
     const result = await this.authService.login(dto, SessionClientType.WEB);
@@ -70,7 +71,7 @@ export class AuthController {
   @Post('login/mobile')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.' })
+  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de autenticación. Intente nuevamente más tarde.' })
   @HttpCode(200)
   @ApiOperation({
     summary: 'Iniciar sesión Mobile',
@@ -81,8 +82,8 @@ export class AuthController {
     description: 'Autenticación Mobile exitosa.',
     type: LoginMobileResponseDto,
   })
-  @ApiBadRequestResponse({ description: 'Datos de autenticación inválidos.' })
-  @ApiUnauthorizedResponse({ description: 'Credenciales inválidas o cuenta desactivada.' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos de autenticación inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Credenciales inválidas o cuenta desactivada.' })
   loginMobile(@Body() dto: LoginDto): Promise<LoginMobileResponseDto> {
 
     return this.authService.login(dto, SessionClientType.MOBILE);
@@ -98,12 +99,12 @@ export class AuthController {
   })
   @ApiBody({ type: GoogleLoginDto })
   @ApiOkResponse({ description: 'Autenticación Web exitosa.', type: LoginWebResponseDto })
-  @ApiBadRequestResponse({ description: 'Datos inválidos o política de privacidad no aceptada.' })
-  @ApiUnauthorizedResponse({ description: 'Identidad de Google inválida o usuario no autorizado.' })
-  @ApiForbiddenResponse({ description: 'Origen de solicitud no autorizado.' })
-  @ApiConflictResponse({ description: 'Conflicto con una cuenta existente.' })
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de autenticación.' })
-  @ApiServiceUnavailableResponse({ description: 'Autenticación con Google no configurada.' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos inválidos o política de privacidad no aceptada.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Identidad de Google inválida o usuario no autorizado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado.' })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'Conflicto con una cuenta existente.' })
+  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de autenticación.' })
+  @ApiServiceUnavailableResponse({ type: ErrorResponseDto, description: 'Autenticación con Google no configurada.' })
   async loginGoogleWeb(@Body() dto: GoogleLoginDto, @Res({ passthrough: true }) res: Response): Promise<LoginWebResponseDto> {
 
     const result = await this.authService.loginGoogle(dto, SessionClientType.WEB);
@@ -126,12 +127,12 @@ export class AuthController {
   })
   @ApiBody({ type: GoogleLoginDto })
   @ApiOkResponse({ description: 'Autenticación Mobile exitosa.', type: LoginMobileResponseDto })
-  @ApiBadRequestResponse({ description: 'Datos inválidos o política de privacidad no aceptada.' })
-  @ApiUnauthorizedResponse({ description: 'Identidad de Google inválida o usuario no autorizado.' })
-  @ApiForbiddenResponse({ description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
-  @ApiConflictResponse({ description: 'Conflicto con una cuenta existente.' })
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de autenticación.' })
-  @ApiServiceUnavailableResponse({ description: 'Autenticación con Google no configurada.' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos inválidos o política de privacidad no aceptada.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Identidad de Google inválida o usuario no autorizado.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'Conflicto con una cuenta existente.' })
+  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de autenticación.' })
+  @ApiServiceUnavailableResponse({ type: ErrorResponseDto, description: 'Autenticación con Google no configurada.' })
   loginGoogleMobile(@Body() dto: GoogleLoginDto): Promise<LoginMobileResponseDto> {
 
     return this.authService.loginGoogle(dto, SessionClientType.MOBILE);
@@ -144,10 +145,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Solicitar recuperación de contraseña' })
   @ApiBody({ type: ForgotPasswordDto })
   @ApiOkResponse({ description: 'Solicitud procesada sin revelar la existencia de la cuenta.' })
-  @ApiBadRequestResponse({ description: 'Correo electrónico inválido.' })
-  @ApiForbiddenResponse({ description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
-  @ApiTooManyRequestsResponse({ description: 'Demasiadas solicitudes de recuperación.' })
-  @ApiServiceUnavailableResponse({ description: 'Servicio de recuperación no configurado.' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Correo electrónico inválido.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiadas solicitudes de recuperación.' })
+  @ApiServiceUnavailableResponse({ type: ErrorResponseDto, description: 'Servicio de recuperación no configurado.' })
   forgotPassword(@Body() dto: ForgotPasswordDto): Promise<{ message: string }> {
 
     return this.authService.forgotPassword(dto);
@@ -160,9 +161,9 @@ export class AuthController {
   @ApiOperation({ summary: 'Restablecer contraseña mediante un token de recuperación' })
   @ApiBody({ type: ResetPasswordDto })
   @ApiNoContentResponse({ description: 'Contraseña actualizada y sesiones anteriores revocadas.' })
-  @ApiBadRequestResponse({ description: 'Token inválido, expirado, utilizado o datos incorrectos.' })
-  @ApiForbiddenResponse({ description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
-  @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de restablecimiento.' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Token inválido, expirado, utilizado o datos incorrectos.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado cuando se utilizan cookies.' })
+  @ApiTooManyRequestsResponse({ type: ErrorResponseDto, description: 'Demasiados intentos de restablecimiento.' })
   resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
 
     return this.authService.resetPassword(dto);
@@ -178,8 +179,8 @@ export class AuthController {
     description: 'Revoca la sesión actual y elimina la cookie de autenticación cuando corresponda.',
   })
   @ApiOkResponse({ description: 'Sesión cerrada correctamente.' })
-  @ApiForbiddenResponse({ description: "Origen de solicitud no autorizado." })
-  @ApiUnauthorizedResponse({ description: 'Sesión no válida o expirada.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: "Origen de solicitud no autorizado." })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Sesión no válida o expirada.' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
 
     const user = req.user as { id: number; sessionId: string };

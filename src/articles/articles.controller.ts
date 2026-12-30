@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards, UseInterceptors, UploadedFile, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse, ApiParam, ApiBadRequestResponse, ApiNotFoundResponse, ApiBearerAuth, ApiCookieAuth, ApiCreatedResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiBody, ApiConsumes, ApiResponse } from '@nestjs/swagger';
 import { ArticlesService } from './articles.service';
 import { ArticleDetailDto } from '../dto/article-detail.dto';
@@ -30,7 +32,7 @@ export class ArticlesController {
     @ApiOkResponse({
         description: 'Listado paginado de artículos publicados.'
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de paginación u ordenamiento inválidos.'
     })
     findAll(@Query() pagination: PaginationDto) {
@@ -51,13 +53,13 @@ export class ArticlesController {
     @ApiCreatedResponse({
         type: ManagedArticleDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos del artículo inválidos.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
     create(@Body() dto: CreateArticleDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<ManagedArticleDto> {
@@ -82,27 +84,27 @@ export class ArticlesController {
     @ApiCreatedResponse({
         type: ManagedArticleDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Archivo o identificador inválido.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Artículo no encontrado.'
     })
     @ApiResponse({
-        status: 413,
+        status: 413, type: ErrorResponseDto,
         description: 'El archivo supera el tamaño permitido.'
     })
     @UseInterceptors(FileInterceptor('file', {
         storage: memoryStorage(),
         limits: { fileSize: 5 * 1024 * 1024, files: 1 },
     }))
-    uploadCover(@Param('articleId', ParseIntPipe) articleId: number, @UploadedFile(new ParseFilePipe({
+    uploadCover(@Param('articleId', ParseIdPipe) articleId: number, @UploadedFile(new ParseFilePipe({
         validators: [
             new MaxFileSizeValidator({ maxSize: 5 * 1024 * 1024 + 1 }),
             new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
@@ -123,13 +125,13 @@ export class ArticlesController {
     @ApiOkResponse({
         description: 'Listado paginado de artículos de todos los estados.'
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de consulta inválidos.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
     findManagedArticles(@Query() pagination: PaginationDto) {
@@ -152,19 +154,19 @@ export class ArticlesController {
     @ApiOkResponse({
         type: ManagedArticleDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador inválido.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Artículo no encontrado.'
     })
-    findManagedArticle(@Param('articleId', ParseIntPipe) articleId: number): Promise<ManagedArticleDto> {
+    findManagedArticle(@Param('articleId', ParseIdPipe) articleId: number): Promise<ManagedArticleDto> {
         return this.articlesService.findManagedArticle(articleId);
     }
 
@@ -183,11 +185,11 @@ export class ArticlesController {
         description: 'Artículo obtenido correctamente.',
         type: ArticleDetailDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'El identificador debe ser un número entero positivo.'
     })
-    @ApiNotFoundResponse({ description: 'Artículo no encontrado.' })
-    findOne(@Param('articleId', ParseIntPipe) articleId: number): Promise<ArticleDetailDto> {
+    @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Artículo no encontrado.' })
+    findOne(@Param('articleId', ParseIdPipe) articleId: number): Promise<ArticleDetailDto> {
         return this.articlesService.findOne(articleId);
     }
 
@@ -210,19 +212,19 @@ export class ArticlesController {
     @ApiOkResponse({
         type: ManagedArticleDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos de actualización inválidos.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Artículo no encontrado.'
     })
-    update(@Param('articleId', ParseIntPipe) articleId: number, @Body() dto: UpdateArticleDto): Promise<ManagedArticleDto> {
+    update(@Param('articleId', ParseIdPipe) articleId: number, @Body() dto: UpdateArticleDto): Promise<ManagedArticleDto> {
         return this.articlesService.update(articleId, dto);
     }
 
@@ -245,19 +247,19 @@ export class ArticlesController {
     @ApiOkResponse({
         type: ManagedArticleDto
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Estado inválido o transición no permitida.'
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Usuario no autenticado.'
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Acceso no autorizado.'
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Artículo no encontrado.'
     })
-    updateStatus(@Param('articleId', ParseIntPipe) articleId: number, @Body() dto: UpdateArticleStatusDto): Promise<ManagedArticleDto> {
+    updateStatus(@Param('articleId', ParseIdPipe) articleId: number, @Body() dto: UpdateArticleStatusDto): Promise<ManagedArticleDto> {
         return this.articlesService.updateStatus(articleId, dto);
     }
 }

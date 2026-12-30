@@ -6,6 +6,7 @@ export class CreateReviewDto {
     @ApiProperty({ example: 65 })
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     productId: number;
 
     @ApiProperty({

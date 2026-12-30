@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, UseGuards } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBearerAuth, ApiCookieAuth, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiCookieAuth, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse, ApiNoContentResponse } from '@nestjs/swagger';
 import { CartsService } from './carts.service';
 import { AddCartItemDto } from '../dto/add-cart-item.dto';
 import { UpdateCartItemDto } from '../dto/update-cart-item.dto';
@@ -32,13 +34,13 @@ export class CartsController {
         description: 'Carrito del cliente.',
         type: CartResponseDto,
     })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o carrito no encontrado.',
     })
-    findOne(@Param('customerId', ParseIntPipe) customerId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<CartResponseDto> {
+    findOne(@Param('customerId', ParseIdPipe) customerId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<CartResponseDto> {
 
         return this.cartsService.findOne(customerId, user.id);
     }
@@ -56,16 +58,16 @@ export class CartsController {
         description: 'Producto agregado correctamente.',
         type: CartResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador o datos inválidos.',
     })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente, carrito o producto no encontrado.',
     })
-    @ApiConflictResponse({ description: 'Stock insuficiente.' })
-    add(@Param('customerId', ParseIntPipe) customerId: number, @Body() dto: AddCartItemDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CartResponseDto> {
+    @ApiConflictResponse({ type: ErrorResponseDto, description: 'Stock insuficiente.' })
+    add(@Param('customerId', ParseIdPipe) customerId: number, @Body() dto: AddCartItemDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CartResponseDto> {
         return this.cartsService.add(customerId, dto, user.id);
     }
 
@@ -88,22 +90,23 @@ export class CartsController {
         description: 'Cantidad actualizada correctamente.',
         type: CartResponseDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Identificador o datos inválidos.',
     })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente, carrito o producto no encontrado.',
     })
-    @ApiConflictResponse({ description: 'Stock insuficiente.' })
-    update(@Param('customerId', ParseIntPipe) customerId: number, @Param('itemId', ParseIntPipe) itemId: number, @Body() dto: UpdateCartItemDto,@CurrentUser() user: { id: number; role: UserRole },
+    @ApiConflictResponse({ type: ErrorResponseDto, description: 'Stock insuficiente.' })
+    update(@Param('customerId', ParseIdPipe) customerId: number, @Param('itemId', ParseIdPipe) itemId: number, @Body() dto: UpdateCartItemDto,@CurrentUser() user: { id: number; role: UserRole },
     ): Promise<CartResponseDto> {
 
         return this.cartsService.update(customerId, itemId, dto, user.id);
     }
 
     @Delete('items/:itemId')
+    @HttpCode(HttpStatus.NO_CONTENT)
     @ApiParam({
         name: 'customerId',
         type: Number,
@@ -117,21 +120,22 @@ export class CartsController {
         description: 'Identificador del ítem del carrito.',
     })
     @ApiOperation({ summary: 'Eliminar un ítem del carrito' })
-    @ApiOkResponse({
+    @ApiNoContentResponse({
         description: 'Producto eliminado correctamente.',
     })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente, carrito o producto no encontrado.',
     })
-    remove(@Param('customerId', ParseIntPipe) customerId: number, @Param('itemId', ParseIntPipe) itemId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+    remove(@Param('customerId', ParseIdPipe) customerId: number, @Param('itemId', ParseIdPipe) itemId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
 
         return this.cartsService.remove(customerId, itemId, user.id);
     }
 
     @Delete('items')
+    @HttpCode(HttpStatus.NO_CONTENT)
     @ApiParam({
         name: 'customerId',
         type: Number,
@@ -139,16 +143,16 @@ export class CartsController {
         description: 'Identificador del cliente.',
     })
     @ApiOperation({ summary: 'Vaciar el carrito de compras' })
-    @ApiOkResponse({
+    @ApiNoContentResponse({
         description: 'Carrito vaciado correctamente.',
     })
-    @ApiBadRequestResponse({ description: 'Identificador inválido.' })
-    @ApiUnauthorizedResponse({ description: 'Token inválido o inexistente.' })
-    @ApiForbiddenResponse({ description: 'Cliente inactivo o acceso denegado.' })
-    @ApiNotFoundResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+    @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o carrito no encontrado.',
     })
-    clear(@Param('customerId', ParseIntPipe) customerId: number,@CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
+    clear(@Param('customerId', ParseIdPipe) customerId: number,@CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
         return this.cartsService.clear(customerId, user.id);
     }
 }

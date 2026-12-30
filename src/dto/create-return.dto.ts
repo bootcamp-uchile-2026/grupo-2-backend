@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, Min, IsString, IsNotEmpty, IsArray, ArrayNotEmpty, ValidateNested } from 'class-validator';
+import { IsInt, Min, IsString, IsNotEmpty, IsArray, ArrayNotEmpty, ValidateNested, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CreateReturnItemDto } from './create-return-item.dto';
 
@@ -8,6 +8,7 @@ export class CreateReturnDto {
     @ApiProperty({ example: 21 })
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     orderId: number;
 
     @ApiProperty({

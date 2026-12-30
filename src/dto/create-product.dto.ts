@@ -1,7 +1,7 @@
 import { CreateProductVariantDto } from './create-product-variant.dto';
 import { ProductPublicationStatus } from '../models/product.entity';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import {IsString,IsNotEmpty,MaxLength,IsInt,IsNumber,Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,ValidateNested} from 'class-validator';
+import { IsString,IsNotEmpty,MaxLength,IsInt,IsNumber,Min,Max,IsEnum,IsOptional,IsArray,ArrayUnique,IsObject,ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, Matches } from 'class-validator';
 import { ProductSpecializedDetailsDto }
@@ -15,6 +15,7 @@ export class CreateProductDto {
     @ValidateIf((object, value) => value !== undefined || object.publicationStatus !== ProductPublicationStatus.DRAFT)
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     categoryId?: number;
 
     @ApiPropertyOptional({ example: 'Miel artesanal 500 g' })
@@ -75,6 +76,7 @@ export class CreateProductDto {
     @ArrayUnique()
     @IsInt({ each: true })
     @Min(1, { each: true })
+    @Max(2147483647, { each: true })
     sustainabilityAttributeIds?: number[];
 
     @ApiPropertyOptional({ type: [String], example: ['Yute', 'Madera reciclada'], maxItems: 30 })

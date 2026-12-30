@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiCookieAuth, ApiOperation, ApiOkResponse, ApiCreatedResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiConflictResponse, ApiParam } from '@nestjs/swagger';
 import { ReviewsService } from './reviews.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
@@ -34,19 +36,19 @@ export class ReviewsController {
     @ApiOkResponse({
         description: 'Listado paginado de valoraciones.',
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Parámetros de consulta inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente no encontrado.',
     })
-    findAll(@Param('customerId', ParseIntPipe) customerId: number, @Query() pagination: PaginationDto, @CurrentUser() user: { id: number; role: UserRole }) {
+    findAll(@Param('customerId', ParseIdPipe) customerId: number, @Query() pagination: PaginationDto, @CurrentUser() user: { id: number; role: UserRole }) {
 
         return this.reviewsService.findAll(
             customerId,
@@ -69,22 +71,22 @@ export class ReviewsController {
         description: 'Valoración creada correctamente.',
         type: CustomerReviewDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos de valoración inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o producto no encontrado.',
     })
-    @ApiConflictResponse({
+    @ApiConflictResponse({ type: ErrorResponseDto,
         description: 'Valoración duplicada o producto sin compra entregada.',
     })
-    create(@Param('customerId', ParseIntPipe) customerId: number, @Body() dto: CreateReviewDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerReviewDto> {
+    create(@Param('customerId', ParseIdPipe) customerId: number, @Body() dto: CreateReviewDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerReviewDto> {
 
         return this.reviewsService.create(
             customerId,
@@ -112,19 +114,19 @@ export class ReviewsController {
         description: 'Valoración actualizada correctamente.',
         type: CustomerReviewDto,
     })
-    @ApiBadRequestResponse({
+    @ApiBadRequestResponse({ type: ErrorResponseDto,
         description: 'Datos de valoración inválidos.',
     })
-    @ApiUnauthorizedResponse({
+    @ApiUnauthorizedResponse({ type: ErrorResponseDto,
         description: 'Autenticación requerida.',
     })
-    @ApiForbiddenResponse({
+    @ApiForbiddenResponse({ type: ErrorResponseDto,
         description: 'Usuario no autorizado.',
     })
-    @ApiNotFoundResponse({
+    @ApiNotFoundResponse({ type: ErrorResponseDto,
         description: 'Cliente o valoración no encontrada.',
     })
-    update(@Param('customerId', ParseIntPipe) customerId: number, @Param('reviewId', ParseIntPipe) reviewId: number, @Body() dto: UpdateReviewDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerReviewDto> {
+    update(@Param('customerId', ParseIdPipe) customerId: number, @Param('reviewId', ParseIdPipe) reviewId: number, @Body() dto: UpdateReviewDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<CustomerReviewDto> {
 
         return this.reviewsService.update(
             customerId,

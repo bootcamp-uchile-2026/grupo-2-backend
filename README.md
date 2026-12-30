@@ -1368,3 +1368,52 @@ reembolsos, devoluciones ni modificaciones de stock o puntos.
 
 El administrador gestiona las transiciones de estado y se
 registra el usuario responsable y la fecha de resolución.
+
+## Validaciones y manejo de errores
+
+### Validación de entradas
+
+- Identificadores enteros positivos entre 1 y 2147483647.
+- Validación estricta de identificadores en parámetros de ruta.
+- Límites numéricos en DTO y arreglos de identificadores.
+- Validación de propiedades permitidas mediante ValidationPipe.
+- Paginación desde la página 0, con un máximo de 100 registros.
+- Ordenamiento mediante campos explícitamente permitidos.
+
+### Manejo centralizado de excepciones
+
+GlobalExceptionFilter centraliza las excepciones de dominio,
+validación, autenticación, autorización y base de datos.
+
+Las respuestas de error utilizan ErrorResponseDto:
+
+| Campo | Descripción |
+|---|---|
+| statusCode | Código de estado HTTP. |
+| message | Mensaje o arreglo de mensajes de error. |
+| error | Descripción del estado HTTP. |
+| requestId | Identificador de la solicitud. |
+| timestamp | Fecha y hora del error en formato ISO 8601. |
+| path | Ruta solicitada, sin parámetros de consulta. |
+
+El identificador requestId permite correlacionar los errores
+con los registros de Pino y se entrega también mediante
+el encabezado x-request-id, expuesto a través de CORS.
+
+Los errores internos no exponen consultas SQL, credenciales
+ni detalles de implementación.
+
+### Semántica HTTP
+
+- 400: solicitud o datos inválidos.
+- 401: autenticación requerida o inválida.
+- 403: acceso no autorizado.
+- 404: recurso no encontrado.
+- 409: conflicto con el estado actual del recurso.
+- 413: archivo demasiado grande.
+- 429: límite de solicitudes excedido.
+- 500: error interno del servidor.
+
+Las operaciones DELETE de carrito, favoritos, direcciones,
+productos, imágenes y notificaciones de stock devuelven
+HTTP 204 No Content cuando son exitosas.

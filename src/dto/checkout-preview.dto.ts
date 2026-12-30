@@ -1,7 +1,7 @@
 import { DeliveryMethod } from '../models/order.entity';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, ValidateIf, Min, IsEnum } from 'class-validator';
+import { IsInt, IsOptional, ValidateIf, Min, IsEnum, Max } from 'class-validator';
 
 export class CheckoutPreviewDto {
 
@@ -12,6 +12,7 @@ export class CheckoutPreviewDto {
     @Type(() => Number)
     @IsInt()
     @Min(1)
+    @Max(2147483647)
     addressId: number;
 
     @ApiPropertyOptional({
@@ -31,5 +32,6 @@ export class CheckoutPreviewDto {
     @IsOptional()
     @IsInt()
     @Min(0)
+    @Max(2147483647)
     greenPointsToRedeem: number = 0;
 }
