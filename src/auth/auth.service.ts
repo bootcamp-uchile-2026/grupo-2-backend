@@ -1,3 +1,9 @@
+import {
+  AuthenticationError,
+  DependencyUnavailableError,
+  InvalidRequestError,
+  ResourceConflictError,
+} from '../common/errors/domain.error';
 import { Logger } from '@nestjs/common';
 import { MailService } from '../common/mail/mail.service';
 import { PasswordResetTokenEntity } from '../models/password-reset-token.entity';
@@ -6,13 +12,7 @@ import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { SessionsService, SessionCredential } from './sessions.service';
 import { SessionClientType } from '../models/user-session.entity';
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -59,13 +59,13 @@ export class AuthService {
     });
 
     if (!user || !user.isActive || !user.passwordHash) {
-      throw new UnauthorizedException('Credenciales inválidas');
+      throw new AuthenticationError('Credenciales inválidas');
     }
 
     const passwordIsValid = await argon2.verify(user.passwordHash, dto.password);
 
     if (!passwordIsValid) {
-      throw new UnauthorizedException('Credenciales inválidas');
+      throw new AuthenticationError('Credenciales inválidas');
     }
 
     return this.createAuthenticatedSession(user, clientType, {
@@ -88,20 +88,20 @@ export class AuthService {
 
       if (existingUser) {
         if (!existingUser.isActive || existingUser.role !== UserRole.CUSTOMER) {
-          throw new UnauthorizedException('Usuario no autorizado');
+          throw new AuthenticationError('Usuario no autorizado');
         }
 
-        throw new ConflictException(
+        throw new ResourceConflictError(
           'El correo electrónico ya está registrado. Inicie sesión con su correo y contraseña.',
         );
       }
 
       if (dto.privacyAccepted !== true) {
-        throw new BadRequestException('Debe aceptar la política de privacidad.');
+        throw new InvalidRequestError('Debe aceptar la política de privacidad.');
       }
 
       if (!identity.firstName) {
-        throw new BadRequestException('El nombre del cliente es obligatorio.');
+        throw new InvalidRequestError('El nombre del cliente es obligatorio.');
       }
 
       const firstName = identity.firstName;
@@ -129,13 +129,13 @@ export class AuthService {
         });
 
         if (!user) {
-          throw new ConflictException('No fue posible registrar la cuenta de Google');
+          throw new ResourceConflictError('No fue posible registrar la cuenta de Google');
         }
       }
     }
 
     if (!user.isActive || user.role !== UserRole.CUSTOMER) {
-      throw new UnauthorizedException('Usuario no autorizado');
+      throw new AuthenticationError('Usuario no autorizado');
     }
 
     return this.createAuthenticatedSession(user, clientType, {
@@ -155,7 +155,7 @@ export class AuthService {
             .filter(Boolean);
 
     if (clientIds.length === 0) {
-      throw new ServiceUnavailableException('La autenticación con Google no está configurada');
+      throw new DependencyUnavailableError('La autenticación con Google no está configurada');
     }
 
     try {
@@ -167,13 +167,13 @@ export class AuthService {
       const payload = ticket.getPayload();
 
       if (!payload?.sub || !payload.email || payload.email_verified !== true) {
-        throw new UnauthorizedException('Identidad de Google no válida');
+        throw new AuthenticationError('Identidad de Google no válida');
       }
 
       const email = payload.email.trim().toLowerCase();
 
       if (!email || email.length > 255 || payload.sub.length > 255) {
-        throw new UnauthorizedException('Identidad de Google no válida');
+        throw new AuthenticationError('Identidad de Google no válida');
       }
 
       return {
@@ -183,7 +183,7 @@ export class AuthService {
         lastName: payload.family_name?.trim().slice(0, 100) || null,
       };
     } catch {
-      throw new UnauthorizedException('Identidad de Google no válida');
+      throw new AuthenticationError('Identidad de Google no válida');
     }
   }
 
@@ -203,7 +203,7 @@ export class AuthService {
       });
 
       if (!customer) {
-        throw new UnauthorizedException('Credenciales inválidas');
+        throw new AuthenticationError('Credenciales inválidas');
       }
 
       customerId = customer.id;
@@ -217,7 +217,7 @@ export class AuthService {
       });
 
       if (!producer) {
-        throw new UnauthorizedException('Credenciales inválidas');
+        throw new AuthenticationError('Credenciales inválidas');
       }
 
       producerId = producer.id;
@@ -260,7 +260,7 @@ export class AuthService {
     const resetUrl = this.configService.get<string>('PASSWORD_RESET_URL');
 
     if (!this.mailService.isConfigured() || !resetUrl) {
-      throw new ServiceUnavailableException('La recuperación de contraseña no está configurada');
+      throw new DependencyUnavailableError('La recuperación de contraseña no está configurada');
     }
 
     let url: URL;
@@ -275,7 +275,7 @@ export class AuthService {
         throw new Error('URL inválida');
       }
     } catch {
-      throw new ServiceUnavailableException('La URL de recuperación no está configurada correctamente');
+      throw new DependencyUnavailableError('La URL de recuperación no está configurada correctamente');
     }
 
     const token = randomBytes(32).toString('hex');
@@ -334,7 +334,7 @@ export class AuthService {
     });
 
     if (!candidate || candidate.expiresAt.getTime() <= Date.now()) {
-      throw new BadRequestException(invalidToken);
+      throw new InvalidRequestError(invalidToken);
     }
 
     await this.dataSource.transaction(async (manager) => {
@@ -355,7 +355,7 @@ export class AuthService {
         reset.email !== user.email ||
         reset.expiresAt.getTime() <= Date.now()
       ) {
-        throw new BadRequestException(invalidToken);
+        throw new InvalidRequestError(invalidToken);
       }
 
       const passwordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
@@ -381,7 +381,7 @@ export class AuthService {
       });
 
       if (!user) {
-        throw new UnauthorizedException('Usuario no autorizado');
+        throw new AuthenticationError('Usuario no autorizado');
       }
 
       if (!user.passwordHash || !(await argon2.verify(user.passwordHash, dto.currentPassword))) {

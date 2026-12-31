@@ -12,33 +12,33 @@ export class ReturnItemEntity {
     name: 'return_id',
     type: 'integer',
   })
-  returnId: number;
+  returnId!: number;
 
   @PrimaryColumn({
     name: 'order_item_id',
     type: 'integer',
   })
-  orderItemId: number;
+  orderItemId!: number;
 
   @Column({ type: 'integer' })
-  quantity: number;
+  quantity!: number;
 
   @Column({
     name: 'refund_amount',
     type: 'integer',
     default: 0,
   })
-  refundAmount: number;
+  refundAmount!: number;
 
   @Column({
     name: 'green_points_restored',
     type: 'integer',
     default: 0,
   })
-  greenPointsRestored: number;
+  greenPointsRestored!: number;
 
   @Column({ default: false })
-  restock: boolean;
+  restock!: boolean;
 
   @ManyToOne(() => ReturnEntity, {
     nullable: false,
@@ -48,7 +48,7 @@ export class ReturnItemEntity {
     name: 'return_id',
     foreignKeyConstraintName: 'fk_return_items_return',
   })
-  returnRequest: ReturnEntity;
+  returnRequest!: ReturnEntity;
 
   @ManyToOne(() => OrderItemEntity, {
     nullable: false,
@@ -58,5 +58,5 @@ export class ReturnItemEntity {
     name: 'order_item_id',
     foreignKeyConstraintName: 'fk_return_items_order_item',
   })
-  orderItem: OrderItemEntity;
+  orderItem!: OrderItemEntity;
 }

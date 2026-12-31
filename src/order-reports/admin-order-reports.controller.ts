@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
@@ -65,7 +66,7 @@ export class AdminOrderReportsController {
   updateStatus(
     @Param('reportId', ParseIdPipe) reportId: number,
     @Body() dto: UpdateOrderReportStatusDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<AdminOrderReportResponseDto> {
     return this.orderReportsService.updateStatus(reportId, user.id, dto);
   }

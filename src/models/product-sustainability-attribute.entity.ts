@@ -6,13 +6,13 @@ import { SustainabilityAttributeEntity } from './sustainability-attribute.entity
 @Index('idx_product_sustainability_attribute', ['sustainabilityAttributeId'])
 export class ProductSustainabilityAttributeEntity {
   @PrimaryColumn({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @PrimaryColumn({
     name: 'sustainability_attribute_id',
     type: 'integer',
   })
-  sustainabilityAttributeId: number;
+  sustainabilityAttributeId!: number;
 
   @ManyToOne(() => ProductEntity, {
     nullable: false,
@@ -22,7 +22,7 @@ export class ProductSustainabilityAttributeEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_product_sustainability_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 
   @ManyToOne(() => SustainabilityAttributeEntity, {
     nullable: false,
@@ -32,5 +32,5 @@ export class ProductSustainabilityAttributeEntity {
     name: 'sustainability_attribute_id',
     foreignKeyConstraintName: 'fk_product_sustainability_attribute',
   })
-  sustainabilityAttribute: SustainabilityAttributeEntity;
+  sustainabilityAttribute!: SustainabilityAttributeEntity;
 }

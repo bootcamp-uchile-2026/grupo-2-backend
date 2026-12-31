@@ -8,14 +8,14 @@ export class CreateReturnDto {
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  orderId: number;
+  orderId!: number;
 
   @ApiProperty({
     example: 'El producto no cumple con mis expectativas.',
   })
   @IsString()
   @IsNotEmpty()
-  reason: string;
+  reason!: string;
 
   @ApiProperty({
     type: [CreateReturnItemDto],
@@ -24,5 +24,5 @@ export class CreateReturnDto {
   @ArrayNotEmpty()
   @ValidateNested({ each: true })
   @Type(() => CreateReturnItemDto)
-  items: CreateReturnItemDto[];
+  items!: CreateReturnItemDto[];
 }

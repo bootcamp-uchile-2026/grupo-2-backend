@@ -13,22 +13,22 @@ export enum UserRole {
 @Check('chk_users_google_role', '"google_sub" IS NULL OR "role" = \'CUSTOMER\'')
 export class UserEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ length: 255, unique: true })
-  email: string;
+  email!: string;
 
   @Column({ name: 'password_hash', type: 'varchar', length: 255, nullable: true })
-  passwordHash: string | null;
+  passwordHash!: string | null;
 
   @Column({ name: 'google_sub', type: 'varchar', length: 255, unique: true, nullable: true })
-  googleSub: string | null;
+  googleSub!: string | null;
 
   @Column({ name: 'password_changed_at', type: 'timestamptz', nullable: true })
-  passwordChangedAt: Date | null;
+  passwordChangedAt!: Date | null;
 
   @Column({ name: 'first_name', length: 100 })
-  firstName: string;
+  firstName!: string;
 
   @Column({
     name: 'last_name',
@@ -36,57 +36,57 @@ export class UserEntity {
     length: 100,
     nullable: true,
   })
-  lastName: string | null;
+  lastName!: string | null;
 
   @Column({
     type: 'varchar',
     length: 20,
     nullable: true,
   })
-  phone: string | null;
+  phone!: string | null;
 
   @Column({
     name: 'profile_file_id',
     type: 'uuid',
     nullable: true,
   })
-  profileFileId: string | null;
+  profileFileId!: string | null;
 
   @Column({
     type: 'enum',
     enum: UserRole,
     enumName: 'user_role',
   })
-  role: UserRole;
+  role!: UserRole;
 
   @Column({
     name: 'is_active',
     default: true,
   })
-  isActive: boolean;
+  isActive!: boolean;
 
   @Column({
     name: 'privacy_accepted_at',
     type: 'timestamptz',
   })
-  privacyAcceptedAt: Date;
+  privacyAcceptedAt!: Date;
 
   @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
-  lastLoginAt: Date | null;
+  lastLoginAt!: Date | null;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ManyToOne(() => FileEntity, {
     nullable: true,
@@ -96,5 +96,5 @@ export class UserEntity {
     name: 'profile_file_id',
     foreignKeyConstraintName: 'fk_users_profile_file',
   })
-  profileFile: FileEntity | null;
+  profileFile!: FileEntity | null;
 }

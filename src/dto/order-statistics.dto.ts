@@ -2,32 +2,32 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class OrderStatisticsDto {
   @ApiProperty({ example: 15 })
-  totalOrders: number;
+  totalOrders!: number;
 
   @ApiProperty({ example: 2 })
-  confirmedOrders: number;
+  confirmedOrders!: number;
 
   @ApiProperty({ example: 2 })
-  preparingOrders: number;
+  preparingOrders!: number;
 
   @ApiProperty({ example: 2 })
-  readyToShipOrders: number;
+  readyToShipOrders!: number;
 
   @ApiProperty({ example: 1 })
-  shippedOrders: number;
+  shippedOrders!: number;
 
   @ApiProperty({ example: 7 })
-  deliveredOrders: number;
+  deliveredOrders!: number;
 
   @ApiProperty({ example: 2 })
-  cancelledOrders: number;
+  cancelledOrders!: number;
 
   @ApiProperty({ example: 35 })
-  netUnitsSold: number;
+  netUnitsSold!: number;
 
   @ApiProperty({ example: 350000 })
-  netSales: number;
+  netSales!: number;
 
   @ApiProperty({ example: 105.4562 })
-  co2Avoided: number;
+  co2Avoided!: number;
 }

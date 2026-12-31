@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { AuthenticationError } from '../common/errors/domain.error';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, IsNull, MoreThan, Repository } from 'typeorm';
 import { UserEntity } from '../models/user.entity';
@@ -28,7 +29,7 @@ export class SessionsService {
       });
 
       if (!user) {
-        throw new UnauthorizedException('Usuario no autorizado');
+        throw new AuthenticationError('Usuario no autorizado');
       }
 
       const credentialIsValid =
@@ -37,7 +38,7 @@ export class SessionsService {
           : user.googleSub === credential.googleSub;
 
       if (!credentialIsValid) {
-        throw new UnauthorizedException('Usuario no autorizado');
+        throw new AuthenticationError('Usuario no autorizado');
       }
 
       const session = manager.create(UserSessionEntity, {

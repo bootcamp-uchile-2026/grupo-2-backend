@@ -1,6 +1,7 @@
+import { InvalidRequestError, ResourceConflictError } from '../common/errors/domain.error';
 import { ProductVariantsService } from '../products/product-variants.service';
 import { ProductVariantEntity } from '../models/product-variant.entity';
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { CartEntity } from '../models/cart.entity';
@@ -91,7 +92,7 @@ export class CartsService {
 
   async update(customerId: number, itemId: number, dto: UpdateCartItemDto, userId: number): Promise<CartResponseDto> {
     if (dto.quantity === undefined && dto.variantId === undefined) {
-      throw new BadRequestException('Debe proporcionar una cantidad o variante.');
+      throw new InvalidRequestError('Debe proporcionar una cantidad o variante.');
     }
 
     await this.customersService.validateOwnership(customerId, userId, true);
@@ -124,7 +125,7 @@ export class CartsService {
         });
 
         if (existing) {
-          throw new ConflictException('La variante seleccionada ya existe en el carrito.');
+          throw new ResourceConflictError('La variante seleccionada ya existe en el carrito.');
         }
       }
 
@@ -172,7 +173,7 @@ export class CartsService {
     });
 
     if (!product) {
-      throw new ConflictException('El producto no está disponible.');
+      throw new ResourceConflictError('El producto no está disponible.');
     }
 
     const currentProduct = await manager.findOne(ProductEntity, {
@@ -190,7 +191,7 @@ export class CartsService {
       !currentProduct.producer.user.isActive ||
       currentProduct.producer.user.role !== UserRole.PRODUCER
     ) {
-      throw new ConflictException('El producto no está disponible.');
+      throw new ResourceConflictError('El producto no está disponible.');
     }
 
     return currentProduct;
@@ -267,7 +268,7 @@ export class CartsService {
       const producerUser = product.producer.user;
 
       if (!isCompleteProduct(product)) {
-        throw new BadRequestException('El carrito contiene un producto incompleto.');
+        throw new InvalidRequestError('El carrito contiene un producto incompleto.');
       }
 
       const available =
@@ -292,11 +293,11 @@ export class CartsService {
 
   private validateQuantity(variant: ProductVariantEntity, quantity: number): void {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 3) {
-      throw new BadRequestException('La cantidad debe ser un número entero entre 1 y 3.');
+      throw new InvalidRequestError('La cantidad debe ser un número entero entre 1 y 3.');
     }
 
     if (quantity > variant.stock) {
-      throw new ConflictException('La cantidad solicitada supera el stock disponible.');
+      throw new ResourceConflictError('La cantidad solicitada supera el stock disponible.');
     }
   }
 }

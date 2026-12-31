@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ImageUpload } from '../common/decorators/image-upload.decorator';
 import { ImageFilePipe } from '../common/pipes/image-file.pipe';
 import { GreenPointMovementQueryDto } from '../dto/green-point-movement-query.dto';
@@ -109,7 +110,7 @@ export class CustomersController {
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente no encontrado.' })
   getGreenFootprint(
     @Param('customerId', ParseIdPipe) customerId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CustomerGreenFootprintDto> {
     return this.customersService.getGreenFootprint(customerId, user.id);
   }
@@ -134,7 +135,7 @@ export class CustomersController {
   findGreenPointMovements(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Query() pagination: GreenPointMovementQueryDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<GreenPointMovementPageDto> {
     return this.customersService.findGreenPointMovements(customerId, pagination, user.id);
   }
@@ -162,7 +163,7 @@ export class CustomersController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
   async findOne(
     @Param('customerId', ParseIdPipe) id: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CustomerResponseDto> {
     if (user.role === UserRole.CUSTOMER) {
       await this.customersService.validateOwnership(id, user.id);
@@ -197,7 +198,7 @@ export class CustomersController {
   async update(
     @Param('customerId', ParseIdPipe) id: number,
     @Body() dto: UpdateCustomerDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CustomerResponseDto> {
     if (user.role === UserRole.CUSTOMER) {
       await this.customersService.validateOwnership(id, user.id);
@@ -223,7 +224,7 @@ export class CustomersController {
   changePassword(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Body() dto: ChangePasswordDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<void> {
     return this.customersService.changePassword(customerId, dto, user.id);
   }
@@ -260,7 +261,7 @@ export class CustomersController {
   uploadProfileImage(
     @Param('customerId', ParseIdPipe) customerId: number,
     @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CustomerResponseDto> {
     return this.customersService.uploadProfileImage(customerId, archivo, user.id);
   }

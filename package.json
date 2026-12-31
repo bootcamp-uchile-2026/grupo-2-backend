@@ -20,6 +20,8 @@
     "migration:run": "npm run typeorm -- migration:run",
     "migration:run:prod": "typeorm migration:run -d dist/typeorm.config.js",
     "migration:revert": "npm run typeorm -- migration:revert",
+    "admin:create": "ts-node src/database/admin/create-admin.ts",
+    "admin:create:prod": "node dist/database/admin/create-admin.js",
     "seed:demo": "ts-node src/database/seeds/seed-demo.ts",
     "seed:demo:prod": "node dist/database/seeds/seed-demo.js",
     "lint:fix": "eslint \"src/**/*.ts\" --fix --max-warnings 0"

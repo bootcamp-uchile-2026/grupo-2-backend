@@ -4,5 +4,5 @@ import { ProducerOrderSummaryDto } from './producer-order-summary.dto';
 
 export class ProducerOrderPageDto extends PageMetaDto {
   @ApiProperty({ type: [ProducerOrderSummaryDto] })
-  content: ProducerOrderSummaryDto[];
+  content!: ProducerOrderSummaryDto[];
 }

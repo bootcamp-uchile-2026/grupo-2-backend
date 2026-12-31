@@ -8,7 +8,7 @@ export class UpdateReturnStatusDto {
     example: ReturnStatus.APPROVED,
   })
   @IsEnum(ReturnStatus)
-  status: ReturnStatus;
+  status!: ReturnStatus;
 
   @ApiPropertyOptional({
     type: String,

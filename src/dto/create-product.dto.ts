@@ -124,6 +124,7 @@ export class CreateProductDto {
     type: String,
     nullable: true,
     maxLength: 5000,
+    pattern: '\\S',
     example: 'Elaborado artesanalmente.',
   })
   @IsOptional()

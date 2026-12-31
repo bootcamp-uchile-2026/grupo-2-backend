@@ -5,5 +5,5 @@ import { ArticleStatus } from '../models/article.entity';
 export class UpdateArticleStatusDto {
   @ApiProperty({ enum: ArticleStatus, example: ArticleStatus.PUBLISHED })
   @IsEnum(ArticleStatus)
-  status: ArticleStatus;
+  status!: ArticleStatus;
 }

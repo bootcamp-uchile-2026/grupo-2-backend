@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
@@ -56,7 +57,7 @@ export class CheckoutController {
   async preview(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Query() dto: CheckoutPreviewDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CheckoutPreviewResponseDto> {
     return this.ordersService.preview(customerId, dto, user.id);
   }
@@ -80,7 +81,7 @@ export class CheckoutController {
   async confirm(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Body() dto: CreateOrderDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<OrderResponseDto> {
     return this.ordersService.confirm(customerId, dto, user.id);
   }

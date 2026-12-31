@@ -1,5 +1,6 @@
+import { ResourceConflictError, ResourceNotFoundError } from '../common/errors/domain.error';
 import { toPage } from '../common/utils/to-page';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull, QueryFailedError } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { ProductEntity, ProductPublicationStatus } from '../models/product.entity';
@@ -38,13 +39,13 @@ export class StockNotificationsService {
         const variant = dto.variantId === undefined ? null : variants.find((item) => item.id === dto.variantId);
 
         if (dto.variantId !== undefined && !variant) {
-          throw new NotFoundException('Variante activa no encontrada.');
+          throw new ResourceNotFoundError('Variante activa no encontrada.');
         }
 
         const stock = variant ? variant.stock : variants.reduce((total, item) => total + item.stock, 0);
 
         if (stock > 0) {
-          throw new ConflictException('El producto o variante tiene stock disponible.');
+          throw new ResourceConflictError('El producto o variante tiene stock disponible.');
         }
 
         const existing = await manager.findOne(StockNotificationEntity, {
@@ -57,7 +58,7 @@ export class StockNotificationsService {
         });
 
         if (existing) {
-          throw new ConflictException('Ya existe una solicitud de notificación pendiente.');
+          throw new ResourceConflictError('Ya existe una solicitud de notificación pendiente.');
         }
 
         const notification = await manager.save(StockNotificationEntity, {
@@ -78,7 +79,7 @@ export class StockNotificationsService {
         (error.driverError as { code?: string }).code === '23505' &&
         (error.driverError as { constraint?: string }).constraint === 'uq_stock_notifications_pending'
       ) {
-        throw new ConflictException('Ya existe una solicitud de notificación pendiente.');
+        throw new ResourceConflictError('Ya existe una solicitud de notificación pendiente.');
       }
 
       throw error;
@@ -138,11 +139,11 @@ export class StockNotificationsService {
       });
 
       if (!notification) {
-        throw new NotFoundException('Solicitud de notificación no encontrada.');
+        throw new ResourceNotFoundError('Solicitud de notificación no encontrada.');
       }
 
       if (notification.status !== StockNotificationStatus.PENDING) {
-        throw new ConflictException('Solo se pueden cancelar solicitudes pendientes.');
+        throw new ResourceConflictError('Solo se pueden cancelar solicitudes pendientes.');
       }
 
       notification.status = StockNotificationStatus.CANCELLED;
@@ -159,7 +160,7 @@ export class StockNotificationsService {
     });
 
     if (!product || product.deletedAt !== null || product.publicationStatus !== ProductPublicationStatus.PUBLISHED) {
-      throw new NotFoundException('Producto publicado no encontrado.');
+      throw new ResourceNotFoundError('Producto publicado no encontrado.');
     }
 
     const publicProduct = await manager.findOne(ProductEntity, {
@@ -168,7 +169,7 @@ export class StockNotificationsService {
     });
 
     if (!publicProduct?.producer?.user?.isActive || publicProduct.producer.user.role !== UserRole.PRODUCER) {
-      throw new NotFoundException('Producto publicado no encontrado.');
+      throw new ResourceNotFoundError('Producto publicado no encontrado.');
     }
 
     return publicProduct;

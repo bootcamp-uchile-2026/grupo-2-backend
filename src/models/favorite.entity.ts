@@ -9,20 +9,20 @@ export class FavoriteEntity {
     name: 'customer_id',
     type: 'integer',
   })
-  customerId: number;
+  customerId!: number;
 
   @PrimaryColumn({
     name: 'product_id',
     type: 'integer',
   })
-  productId: number;
+  productId!: number;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @ManyToOne(() => CustomerEntity, {
     nullable: false,
@@ -32,7 +32,7 @@ export class FavoriteEntity {
     name: 'customer_id',
     foreignKeyConstraintName: 'fk_favorites_customer',
   })
-  customer: CustomerEntity;
+  customer!: CustomerEntity;
 
   @ManyToOne(() => ProductEntity, {
     nullable: false,
@@ -42,5 +42,5 @@ export class FavoriteEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_favorites_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

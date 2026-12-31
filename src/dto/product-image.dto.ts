@@ -2,20 +2,20 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ProductImageDto {
   @ApiProperty({ example: 1 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 65 })
-  productId: number;
+  productId!: number;
 
   @ApiProperty({ format: 'uuid' })
-  fileId: string;
+  fileId!: string;
 
   @ApiProperty({ type: String })
-  imageUrl: string;
+  imageUrl!: string;
 
   @ApiProperty({ example: 1 })
-  displayOrder: number;
+  displayOrder!: number;
 
   @ApiProperty({ example: true })
-  isPrimary: boolean;
+  isPrimary!: boolean;
 }

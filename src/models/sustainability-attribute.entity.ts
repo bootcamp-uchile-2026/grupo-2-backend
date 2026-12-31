@@ -15,23 +15,23 @@ export enum SustainabilityScope {
 @Entity({ name: 'sustainability_attributes' })
 export class SustainabilityAttributeEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ length: 100, unique: true })
-  name: string;
+  name!: string;
 
   @Column({
     type: 'text',
     nullable: true,
   })
-  description: string | null;
+  description!: string | null;
 
   @Column({
     type: 'enum',
     enum: SustainabilityClassification,
     enumName: 'sustainability_classification_enum',
   })
-  classification: SustainabilityClassification;
+  classification!: SustainabilityClassification;
 
   @Column({
     type: 'enum',
@@ -39,8 +39,8 @@ export class SustainabilityAttributeEntity {
     enumName: 'sustainability_scope_enum',
     default: SustainabilityScope.PRODUCT,
   })
-  scope: SustainabilityScope;
+  scope!: SustainabilityScope;
 
   @Column({ name: 'is_active', default: true })
-  isActive: boolean;
+  isActive!: boolean;
 }

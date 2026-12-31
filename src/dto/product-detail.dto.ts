@@ -6,32 +6,32 @@ export class ProductDetailDto extends ProductSummaryDto {
   @ApiProperty({
     example: 'Producto elaborado artesanalmente.',
   })
-  description: string;
+  description!: string;
 
   @ApiProperty({ type: [String], example: ['Yute', 'Madera reciclada'] })
-  materials: string[];
+  materials!: string[];
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: 'Elaborado artesanalmente.',
   })
-  productionProcess: string | null;
+  productionProcess!: string | null;
 
   @ApiProperty({
     example: 'Alimentos',
   })
-  categoryName: string;
+  categoryName!: string;
 
   @ApiProperty({
     type: [String],
     description: 'Identificadores de archivos de imágenes',
     example: [],
   })
-  imageFileIds: string[];
+  imageFileIds!: string[];
 
   @ApiProperty({ type: [String] })
-  imageUrls: string[];
+  imageUrls!: string[];
 
   @ApiProperty({
     type: Object,
@@ -42,8 +42,8 @@ export class ProductDetailDto extends ProductSummaryDto {
     },
     description: 'Características específicas de la categoría',
   })
-  details: Record<string, string | number | null> | null;
+  details!: Record<string, string | number | null> | null;
 
   @ApiProperty({ type: [ProductVariantDto] })
-  variants: ProductVariantDto[];
+  variants!: ProductVariantDto[];
 }

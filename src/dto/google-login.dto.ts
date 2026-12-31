@@ -10,7 +10,7 @@ export class GoogleLoginDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(8192)
-  idToken: string;
+  idToken!: string;
 
   @ApiPropertyOptional({
     example: true,

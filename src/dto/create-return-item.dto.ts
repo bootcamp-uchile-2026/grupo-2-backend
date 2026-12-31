@@ -6,7 +6,7 @@ export class CreateReturnItemDto {
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  orderItemId: number;
+  orderItemId!: number;
 
   @ApiProperty({
     minimum: 1,
@@ -16,5 +16,5 @@ export class CreateReturnItemDto {
   @IsInt()
   @Min(1)
   @Max(3)
-  quantity: number;
+  quantity!: number;
 }

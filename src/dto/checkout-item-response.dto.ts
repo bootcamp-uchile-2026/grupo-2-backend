@@ -2,75 +2,75 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class CheckoutItemResponseDto {
   @ApiProperty({ example: 65 })
-  productId: number;
+  productId!: number;
 
   @ApiProperty({ example: 'Miel de Ulmo Artesanal 500 g' })
-  productName: string;
+  productName!: string;
 
   @ApiProperty({ example: 12 })
-  producerId: number;
+  producerId!: number;
 
   @ApiProperty({ example: 'Sabores de la Tierra' })
-  producerName: string;
+  producerName!: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: null,
   })
-  primaryImageFileId: string | null;
+  primaryImageFileId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  primaryImageUrl: string | null;
+  primaryImageUrl!: string | null;
 
   @ApiProperty({ example: 2 })
-  quantity: number;
+  quantity!: number;
 
   @ApiProperty({
     description: 'Precio unitario vigente, considerando ofertas.',
     example: 6291,
   })
-  unitPrice: number;
+  unitPrice!: number;
 
   @ApiProperty({ example: 7990 })
-  originalUnitPrice: number;
+  originalUnitPrice!: number;
 
   @ApiProperty({ example: 12582 })
-  subtotal: number;
+  subtotal!: number;
 
   @ApiProperty({
     description: 'Descuento asignado por canje de puntos verdes.',
     example: 300,
   })
-  greenPointDiscount: number;
+  greenPointDiscount!: number;
 
   @ApiProperty({
     description: 'Subtotal menos descuento por puntos verdes.',
     example: 12282,
   })
-  total: number;
+  total!: number;
 
   @ApiProperty({ example: 3.0562 })
-  unitCo2Avoided: number;
+  unitCo2Avoided!: number;
 
   @ApiProperty({ example: 305 })
-  unitGreenPoints: number;
+  unitGreenPoints!: number;
 
   @ApiProperty({ example: 6.1124 })
-  co2Avoided: number;
+  co2Avoided!: number;
 
   @ApiProperty({ example: 610 })
-  greenPoints: number;
+  greenPoints!: number;
 
   @ApiProperty({ example: 1 })
-  itemId: number;
+  itemId!: number;
 
   @ApiProperty({ example: 1 })
-  variantId: number;
+  variantId!: number;
 
   @ApiProperty({ type: String, nullable: true, example: 'M' })
-  size: string | null;
+  size!: string | null;
 
   @ApiProperty({ type: String, nullable: true, example: 'Verde' })
-  color: string | null;
+  color!: string | null;
 }

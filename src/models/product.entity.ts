@@ -46,46 +46,46 @@ export enum ProductPublicationStatus {
 )
 export class ProductEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'producer_id' })
-  producerId: number;
+  producerId!: number;
 
   @Column({ name: 'category_id', type: 'integer', nullable: true })
-  categoryId: number | null;
+  categoryId!: number | null;
 
   @Column({ type: 'varchar', length: 200, nullable: true })
-  name: string | null;
+  name!: string | null;
 
   @Column({ type: 'text', nullable: true })
-  description: string | null;
+  description!: string | null;
 
   @Column({ name: 'production_process', type: 'text', nullable: true })
-  productionProcess: string | null;
+  productionProcess!: string | null;
 
   @Column({ type: 'integer', nullable: true })
-  price: number | null;
+  price!: number | null;
 
   @Column({
     name: 'offer_price',
     type: 'integer',
     nullable: true,
   })
-  offerPrice: number | null;
+  offerPrice!: number | null;
 
   @Column({
     name: 'offer_start_at',
     type: 'timestamptz',
     nullable: true,
   })
-  offerStartAt: Date | null;
+  offerStartAt!: Date | null;
 
   @Column({
     name: 'offer_end_at',
     type: 'timestamptz',
     nullable: true,
   })
-  offerEndAt: Date | null;
+  offerEndAt!: Date | null;
 
   // Stock calculado a partir de las variantes activas.
   stock: number | null = null;
@@ -97,7 +97,7 @@ export class ProductEntity {
     scale: 4,
     nullable: true,
   })
-  co2Avoided: string | null;
+  co2Avoided!: string | null;
 
   @Column({
     name: 'publication_status',
@@ -106,27 +106,27 @@ export class ProductEntity {
     enumName: 'product_publication_status_enum',
     default: ProductPublicationStatus.PUBLISHED,
   })
-  publicationStatus: ProductPublicationStatus;
+  publicationStatus!: ProductPublicationStatus;
 
   @Column({ name: 'is_featured', default: false })
-  isFeatured: boolean;
+  isFeatured!: boolean;
 
   @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
-  deletedAt: Date | null;
+  deletedAt!: Date | null;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ManyToOne(() => ProducerEntity, {
     nullable: false,
@@ -136,7 +136,7 @@ export class ProductEntity {
     name: 'producer_id',
     foreignKeyConstraintName: 'fk_products_producer',
   })
-  producer: ProducerEntity;
+  producer!: ProducerEntity;
 
   @ManyToOne(() => CategoryEntity, {
     nullable: true,
@@ -146,7 +146,7 @@ export class ProductEntity {
     name: 'category_id',
     foreignKeyConstraintName: 'fk_products_category',
   })
-  category: CategoryEntity | null;
+  category!: CategoryEntity | null;
 }
 
 export type CompleteProduct = ProductEntity & {

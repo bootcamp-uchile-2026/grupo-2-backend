@@ -3,20 +3,20 @@ import { ProducerDetailDto } from './producer-detail.dto';
 
 export class ProducerProfileDto extends ProducerDetailDto {
   @ApiProperty({ example: 30 })
-  userId: number;
+  userId!: number;
 
   @ApiProperty({ example: 'emprendedor@buenorigen.test' })
-  email: string;
+  email!: string;
 
   @ApiProperty({ example: '+56912345678', type: String, nullable: true })
-  phone: string | null;
+  phone!: string | null;
 
   @ApiProperty({ example: true })
-  isActive: boolean;
+  isActive!: boolean;
 
   @ApiProperty({ type: String, format: 'date-time' })
-  privacyAcceptedAt: string;
+  privacyAcceptedAt!: string;
 
   @ApiProperty({ type: String, format: 'date-time' })
-  createdAt: string;
+  createdAt!: string;
 }

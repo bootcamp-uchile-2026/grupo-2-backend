@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ImageUpload } from '../common/decorators/image-upload.decorator';
 import { ImageFilePipe } from '../common/pipes/image-file.pipe';
 import { ManagedArticleQueryDto } from '../dto/managed-article-query.dto';
@@ -69,10 +70,7 @@ export class ArticlesController {
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Datos del artículo inválidos.' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Usuario no autenticado.' })
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Acceso no autorizado.' })
-  create(
-    @Body() dto: CreateArticleDto,
-    @CurrentUser() user: { id: number; role: UserRole },
-  ): Promise<ManagedArticleDto> {
+  create(@Body() dto: CreateArticleDto, @CurrentUser() user: AuthUser): Promise<ManagedArticleDto> {
     return this.articlesService.create(dto, user.id);
   }
 

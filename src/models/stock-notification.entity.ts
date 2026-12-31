@@ -25,16 +25,16 @@ export enum StockNotificationStatus {
 @Index('idx_stock_notifications_product', ['productId'])
 export class StockNotificationEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'customer_id', type: 'integer' })
-  customerId: number;
+  customerId!: number;
 
   @Column({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({ name: 'product_variant_id', type: 'integer', nullable: true })
-  productVariantId: number | null;
+  productVariantId!: number | null;
 
   @Column({
     type: 'enum',
@@ -42,30 +42,30 @@ export class StockNotificationEntity {
     enumName: 'stock_notification_status',
     default: StockNotificationStatus.PENDING,
   })
-  status: StockNotificationStatus;
+  status!: StockNotificationStatus;
 
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'NOW()' })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({ name: 'notified_at', type: 'timestamptz', nullable: true })
-  notifiedAt: Date | null;
+  notifiedAt!: Date | null;
 
   @Column({ name: 'cancelled_at', type: 'timestamptz', nullable: true })
-  cancelledAt: Date | null;
+  cancelledAt!: Date | null;
 
   @ManyToOne(() => CustomerEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({
     name: 'customer_id',
     foreignKeyConstraintName: 'fk_stock_notifications_customer',
   })
-  customer: CustomerEntity;
+  customer!: CustomerEntity;
 
   @ManyToOne(() => ProductEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({
     name: 'product_id',
     foreignKeyConstraintName: 'fk_stock_notifications_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 
   @ManyToOne(() => ProductVariantEntity, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn([
@@ -79,5 +79,5 @@ export class StockNotificationEntity {
       referencedColumnName: 'id',
     },
   ])
-  productVariant: ProductVariantEntity | null;
+  productVariant!: ProductVariantEntity | null;
 }

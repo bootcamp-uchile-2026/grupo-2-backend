@@ -14,10 +14,10 @@ export enum ReturnStatus {
 @Index('idx_returns_order', ['orderId'])
 export class ReturnEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'order_id' })
-  orderId: number;
+  orderId!: number;
 
   @Column({
     type: 'enum',
@@ -25,45 +25,45 @@ export class ReturnEntity {
     enumName: 'return_status',
     default: ReturnStatus.REQUESTED,
   })
-  status: ReturnStatus;
+  status!: ReturnStatus;
 
   @Column({ type: 'text' })
-  reason: string;
+  reason!: string;
 
   @Column({
     name: 'admin_notes',
     type: 'text',
     nullable: true,
   })
-  adminNotes: string | null;
+  adminNotes!: string | null;
 
   @Column({
     name: 'processed_by',
     type: 'integer',
     nullable: true,
   })
-  processedBy: number | null;
+  processedBy!: number | null;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @Column({
     name: 'completed_at',
     type: 'timestamptz',
     nullable: true,
   })
-  completedAt: Date | null;
+  completedAt!: Date | null;
 
   @ManyToOne(() => OrderEntity, {
     nullable: false,
@@ -73,7 +73,7 @@ export class ReturnEntity {
     name: 'order_id',
     foreignKeyConstraintName: 'fk_returns_order',
   })
-  order: OrderEntity;
+  order!: OrderEntity;
 
   @ManyToOne(() => UserEntity, {
     nullable: true,
@@ -83,5 +83,5 @@ export class ReturnEntity {
     name: 'processed_by',
     foreignKeyConstraintName: 'fk_returns_processed_by',
   })
-  processedByUser: UserEntity | null;
+  processedByUser!: UserEntity | null;
 }

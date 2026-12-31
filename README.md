@@ -132,7 +132,7 @@ cp .env.example .env
 | `PASSWORD_RESET_URL` | URL de la pantalla de restablecimiento. |
 | `DEMO_SEED_ENABLED`, `DEMO_USERS_PASSWORD` | Habilitación explícita y contraseña del seed de demostración. |
 
-`ADMIN_EMAIL` y `ADMIN_PASSWORD` aparecen en el ejemplo de entorno, pero este snapshot no contiene un comando independiente que las utilice para crear un administrador. No deben interpretarse como un mecanismo de aprovisionamiento implementado.
+`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME` y `ADMIN_PRIVACY_ACCEPTED` se utilizan exclusivamente para el aprovisionamiento manual de administradores. No son necesarias para iniciar la API.
 
 Para producción, utilizar `.env.production.example` como plantilla para crear el archivo `.env` en el servidor. Completar los secretos, credenciales y parámetros correspondientes al ambiente de despliegue.
 
@@ -221,6 +221,8 @@ Los siguientes scripts están definidos en `package.json`.
 | `npm run migration:run` | Aplicar migraciones pendientes. |
 | `npm run migration:run:prod` | Aplicar migraciones compiladas. |
 | `npm run migration:revert` | Revertir la última migración. |
+| `npm run admin:create` | Crear una cuenta ADMIN desde TypeScript. |
+| `npm run admin:create:prod` | Crear una cuenta ADMIN desde JavaScript compilado. |
 | `npm run seed:demo` | Cargar datos ficticios desde TypeScript. |
 | `npm run seed:demo:prod` | Cargar datos ficticios desde JavaScript compilado. |
 | `npm run lint:fix` | Aplicar correcciones ESLint. |
@@ -245,6 +247,18 @@ PostgreSQL 18.6 y TypeORM. La sincronización automática del esquema está desh
 | `1798660211843-InsertMasterData` | Ocho categorías y once atributos de sustentabilidad. |
 
 Consultar con `npm run migration:show` y aplicar con `npm run migration:run`. Las restricciones CHECK, UNIQUE, claves foráneas e índices especializados (incluido UNIQUE NULLS NOT DISTINCT para variantes) se mantienen mediante las migraciones. No aplicar cambios sugeridos por sincronización automática sin revisar su efecto sobre estas restricciones.
+
+### Aprovisionamiento de administradores
+
+El comando manual `npm run admin:create` requiere migraciones aplicadas y las variables `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12 a 128 caracteres), `ADMIN_FIRST_NAME` y, opcionalmente, `ADMIN_LAST_NAME`. Establecer `ADMIN_PRIVACY_ACCEPTED=true` únicamente tras confirmar la aceptación de la política de privacidad por el titular de la cuenta. El correo se normaliza, la contraseña se almacena con Argon2id y el comando rechaza cuentas existentes sin modificar su rol, contraseña ni estado. No se ejecuta automáticamente al iniciar el Backend y no depende del seed de demostración.
+
+En Oracle, suministrar las variables de forma temporal mediante un mecanismo seguro, sin registrar contraseñas en el historial ni almacenarlas en el archivo de entorno permanente. Con las variables exportadas en la sesión del operador, ejecutar:
+
+```bash
+docker compose -f docker-compose.oracle.yml exec -e ADMIN_EMAIL -e ADMIN_PASSWORD -e ADMIN_FIRST_NAME -e ADMIN_LAST_NAME -e ADMIN_PRIVACY_ACCEPTED backend npm run admin:create:prod
+```
+
+Eliminar las variables temporales después de ejecutar el comando. El seed de demostración requiere una base sin usuarios, por lo que no debe ejecutarse después de aprovisionar un administrador real. Usar bases separadas para demostración y operación real.
 
 ### Datos maestros y seed de demostración
 

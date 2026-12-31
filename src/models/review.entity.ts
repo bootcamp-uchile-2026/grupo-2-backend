@@ -8,36 +8,36 @@ import { ProductEntity } from './product.entity';
 @Unique('uq_reviews_customer_product', ['customerId', 'productId'])
 export class ReviewEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'customer_id' })
-  customerId: number;
+  customerId!: number;
 
   @Column({ name: 'product_id' })
-  productId: number;
+  productId!: number;
 
   @Column({ type: 'integer' })
-  rating: number;
+  rating!: number;
 
   @Column({
     type: 'text',
     nullable: true,
   })
-  comment: string | null;
+  comment!: string | null;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ManyToOne(() => CustomerEntity, {
     nullable: false,
@@ -47,7 +47,7 @@ export class ReviewEntity {
     name: 'customer_id',
     foreignKeyConstraintName: 'fk_reviews_customer',
   })
-  customer: CustomerEntity;
+  customer!: CustomerEntity;
 
   @ManyToOne(() => ProductEntity, {
     nullable: false,
@@ -57,5 +57,5 @@ export class ReviewEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_reviews_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

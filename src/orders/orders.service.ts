@@ -1,3 +1,4 @@
+import { InvalidRequestError, ProductUnavailableError, ResourceConflictError } from '../common/errors/domain.error';
 import { AdminOrderQueryDto } from '../dto/admin-order-query.dto';
 import { AdminOrderPageDto } from '../dto/admin-order-page.dto';
 import { imageUrl } from '../common/utils/image-url';
@@ -5,7 +6,7 @@ import { toPage } from '../common/utils/to-page';
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { OrderStatusHistoryEntity } from '../models/order-status-history.entity';
 import { ProductVariantEntity } from '../models/product-variant.entity';
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { ProductsService } from '../products/products.service';
@@ -134,35 +135,46 @@ export class OrdersService {
 
   private async lockProducts(productIds: number[], manager: EntityManager): Promise<void> {
     const sortedProductIds = [...new Set(productIds)].sort((a, b) => a - b);
+    if (sortedProductIds.length === 0) return;
 
-    for (const productId of sortedProductIds) {
-      const product = await manager.findOne(ProductEntity, {
-        where: {
-          id: productId,
-        },
-        lock: {
-          mode: 'pessimistic_write',
-        },
-      });
+    const products = await manager.find(ProductEntity, {
+      where: { id: In(sortedProductIds) },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
 
-      if (!product) {
-        throw new ConflictException('Uno de los productos ya no está disponible.');
-      }
+    if (products.length !== sortedProductIds.length) {
+      throw new ProductUnavailableError('Uno de los productos ya no está disponible.');
     }
   }
 
   private async lockProducerUsers(items: CartItemEntity[], manager: EntityManager): Promise<void> {
     const userIds = [...new Set(items.map((item) => item.product.producer.userId))].sort((a, b) => a - b);
+    if (userIds.length === 0) return;
 
-    for (const userId of userIds) {
-      const user = await manager.findOne(UserEntity, {
-        where: { id: userId, role: UserRole.PRODUCER, isActive: true },
-        lock: { mode: 'pessimistic_write' },
-      });
+    const users = await manager.find(UserEntity, {
+      where: { id: In(userIds), role: UserRole.PRODUCER, isActive: true },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
 
-      if (!user) {
-        throw new ConflictException('Uno de los productores ya no está disponible.');
-      }
+    if (users.length !== userIds.length) {
+      throw new ResourceConflictError('Uno de los productores ya no está disponible.');
+    }
+  }
+
+  private async lockVariants(items: CartItemEntity[], manager: EntityManager): Promise<void> {
+    const variantIds = [...new Set(items.map((item) => item.productVariantId))].sort((a, b) => a - b);
+    if (variantIds.length === 0) return;
+
+    const variants = await manager.find(ProductVariantEntity, {
+      where: { id: In(variantIds) },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (variants.length !== variantIds.length) {
+      throw new ResourceConflictError('La variante seleccionada ya no está disponible.');
     }
   }
 
@@ -189,8 +201,6 @@ export class OrdersService {
 
   async confirm(customerId: number, dto: CreateOrderDto, userId: number): Promise<OrderResponseDto> {
     return this.dataSource.transaction(async (manager) => {
-      await this.customersService.validateOwnership(customerId, userId, true, manager);
-
       await this.lockCustomer(customerId, manager);
 
       await this.customersService.validateOwnership(customerId, userId, true, manager);
@@ -206,6 +216,7 @@ export class OrdersService {
         manager,
       );
       await this.lockProducerUsers(cartItems, manager);
+      await this.lockVariants(cartItems, manager);
 
       const updatedCartItems = await this.findCartItems(cart.id, manager);
 
@@ -260,13 +271,18 @@ export class OrdersService {
 
       await this.registerStatusHistory(order, null, userId, manager);
 
-      const orderItems: OrderItemEntity[] = [];
+      const cartItemsById = new Map(updatedCartItems.map((item) => [item.id, item]));
+      const productsById = new Map(updatedCartItems.map((item) => [item.productId, item.product]));
+      const products = [...productsById.values()];
+      const detailsByProduct = await this.productsService.findSpecializedDetailsByProducts(products, manager);
+      const materialsByProduct = await this.productsService.findMaterialsByProducts([...productsById.keys()], manager);
+      const pendingOrderItems: OrderItemEntity[] = [];
 
       for (const item of checkout.items) {
-        const cartItem = updatedCartItems.find((cartItem) => cartItem.id === item.itemId);
+        const cartItem = cartItemsById.get(item.itemId);
 
         if (!cartItem) {
-          throw new ConflictException('El carrito fue modificado durante la compra.');
+          throw new ResourceConflictError('El carrito fue modificado durante la compra.');
         }
 
         const product = cartItem.product;
@@ -274,9 +290,7 @@ export class OrdersService {
 
         this.validateProductAvailability(product, variant, item.quantity);
 
-        const details = await this.productsService.findSpecializedDetails(product, manager);
-
-        const orderItem = await manager.save(OrderItemEntity, {
+        const orderItem = manager.create(OrderItemEntity, {
           orderId: order.id,
           productId: product.id,
           productVariantId: variant.id,
@@ -284,10 +298,10 @@ export class OrdersService {
           productDescription: product.description,
           primaryImageFileId: item.primaryImageFileId,
           productCategoryName: product.category?.name ?? null,
-          productDetails: details ?? null,
+          productDetails: detailsByProduct.get(product.id) ?? null,
           productSize: variant.size,
           productColor: variant.color,
-          productMaterials: await this.productsService.findMaterials(product.id, manager),
+          productMaterials: materialsByProduct.get(product.id) ?? [],
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           originalUnitPrice: item.originalUnitPrice,
@@ -296,17 +310,23 @@ export class OrdersService {
           greenPointDiscount: item.greenPointDiscount,
         });
 
-        orderItems.push(orderItem);
+        pendingOrderItems.push(orderItem);
 
-        await manager.update(ProductVariantEntity, variant.id, {
-          stock: variant.stock - item.quantity,
-          updatedAt: now,
-        });
+        const stockUpdate = await manager
+          .createQueryBuilder()
+          .update(ProductVariantEntity)
+          .set({ stock: () => '"stock" - :quantity', updatedAt: now })
+          .where({ id: variant.id })
+          .andWhere('"stock" >= :quantity', { quantity: item.quantity })
+          .execute();
 
-        await manager.update(ProductEntity, product.id, {
-          updatedAt: now,
-        });
+        if (stockUpdate.affected !== 1) {
+          throw new InsufficientStockError(product.name);
+        }
       }
+
+      const orderItems = await manager.save(OrderItemEntity, pendingOrderItems);
+      await manager.update(ProductEntity, { id: In([...productsById.keys()]) }, { updatedAt: now });
 
       if (checkout.greenPointsRedeemed > 0) {
         await manager.save(GreenPointMovementEntity, {
@@ -371,7 +391,7 @@ export class OrdersService {
     const { search, startDate, endDate } = query;
 
     if (startDate && endDate && startDate > endDate) {
-      throw new BadRequestException('La fecha inicial no puede ser posterior a la fecha final.');
+      throw new InvalidRequestError('La fecha inicial no puede ser posterior a la fecha final.');
     }
 
     const queryBuilder = this.dataSource.manager
@@ -604,7 +624,7 @@ export class OrdersService {
         dto.status !== OrderStatus.SHIPPED &&
         (dto.shippingCarrier !== undefined || dto.trackingNumber !== undefined)
       ) {
-        throw new BadRequestException('Los datos de despacho solo pueden registrarse al despachar el pedido.');
+        throw new InvalidRequestError('Los datos de despacho solo pueden registrarse al despachar el pedido.');
       }
 
       switch (dto.status) {
@@ -816,7 +836,7 @@ export class OrdersService {
     }
 
     if (!dto.shippingCarrier?.trim() || !dto.trackingNumber?.trim()) {
-      throw new BadRequestException('El transportista y el numero de seguimiento son obligatorios.');
+      throw new InvalidRequestError('El transportista y el numero de seguimiento son obligatorios.');
     }
 
     const now = new Date();
@@ -1103,7 +1123,7 @@ export class OrdersService {
     quantity: number,
   ): asserts product is CompleteProduct {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 3) {
-      throw new BadRequestException('La cantidad debe ser un número entero entre 1 y 3.');
+      throw new InvalidRequestError('La cantidad debe ser un número entero entre 1 y 3.');
     }
 
     const producerUser = product.producer.user;
@@ -1116,11 +1136,11 @@ export class OrdersService {
       !producerUser.isActive ||
       producerUser.role !== UserRole.PRODUCER
     ) {
-      throw new ConflictException(`El producto ${product.name} no está disponible.`);
+      throw new ProductUnavailableError(`El producto ${product.name} no está disponible.`);
     }
 
     if (!variant || !variant.isActive || variant.productId !== product.id) {
-      throw new ConflictException('La variante seleccionada ya no está disponible.');
+      throw new ResourceConflictError('La variante seleccionada ya no está disponible.');
     }
 
     if (quantity > variant.stock) {
@@ -1130,7 +1150,7 @@ export class OrdersService {
 
   private validateRedemption(greenPointsToRedeem: number, availableGreenPoints: number, maxDiscount: number): void {
     if (!Number.isInteger(greenPointsToRedeem) || greenPointsToRedeem < 0) {
-      throw new BadRequestException('La cantidad de puntos verdes debe ser un número entero mayor o igual a cero.');
+      throw new InvalidRequestError('La cantidad de puntos verdes debe ser un número entero mayor o igual a cero.');
     }
 
     if (greenPointsToRedeem === 0) {
@@ -1138,7 +1158,7 @@ export class OrdersService {
     }
 
     if (greenPointsToRedeem > maxDiscount) {
-      throw new BadRequestException('El canje de puntos verdes no puede superar el 20% del subtotal.');
+      throw new InvalidRequestError('El canje de puntos verdes no puede superar el 20% del subtotal.');
     }
 
     if (greenPointsToRedeem > availableGreenPoints) {

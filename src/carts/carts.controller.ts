@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
@@ -54,7 +55,7 @@ export class CartsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o carrito no encontrado.' })
   findOne(
     @Param('customerId', ParseIdPipe) customerId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CartResponseDto> {
     return this.cartsService.findOne(customerId, user.id);
   }
@@ -80,7 +81,7 @@ export class CartsController {
   add(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Body() dto: AddCartItemDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CartResponseDto> {
     return this.cartsService.add(customerId, dto, user.id);
   }
@@ -113,7 +114,7 @@ export class CartsController {
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('itemId', ParseIdPipe) itemId: number,
     @Body() dto: UpdateCartItemDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CartResponseDto> {
     return this.cartsService.update(customerId, itemId, dto, user.id);
   }
@@ -143,7 +144,7 @@ export class CartsController {
   remove(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('itemId', ParseIdPipe) itemId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<void> {
     return this.cartsService.remove(customerId, itemId, user.id);
   }
@@ -164,10 +165,7 @@ export class CartsController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o carrito no encontrado.' })
-  clear(
-    @Param('customerId', ParseIdPipe) customerId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
-  ): Promise<void> {
+  clear(@Param('customerId', ParseIdPipe) customerId: number, @CurrentUser() user: AuthUser): Promise<void> {
     return this.cartsService.clear(customerId, user.id);
   }
 }

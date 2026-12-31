@@ -91,7 +91,7 @@ export class ProductQueryDto extends PaginationDto {
   onSale?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Identificadores de atributos de sustentabilidad separados por comas',
+    description: 'Identificadores enteros únicos de atributos de sustentabilidad (1 a 2147483647), separados por comas',
     example: '11,12',
     type: String,
   })

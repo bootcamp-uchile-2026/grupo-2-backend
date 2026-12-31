@@ -13,30 +13,30 @@ export enum ArticleStatus {
 @Index('idx_articles_author', ['authorId'])
 export class ArticleEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'author_id' })
-  authorId: number;
+  authorId!: number;
 
   @Column({
     name: 'cover_file_id',
     type: 'uuid',
     nullable: true,
   })
-  coverFileId: string | null;
+  coverFileId!: string | null;
 
   @Column({ length: 200 })
-  title: string;
+  title!: string;
 
   @Column({
     type: 'varchar',
     length: 500,
     nullable: true,
   })
-  summary: string | null;
+  summary!: string | null;
 
   @Column({ type: 'text' })
-  content: string;
+  content!: string;
 
   @Column({
     type: 'enum',
@@ -44,28 +44,28 @@ export class ArticleEntity {
     enumName: 'article_status',
     default: ArticleStatus.DRAFT,
   })
-  status: ArticleStatus;
+  status!: ArticleStatus;
 
   @Column({
     name: 'published_at',
     type: 'timestamptz',
     nullable: true,
   })
-  publishedAt: Date | null;
+  publishedAt!: Date | null;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ManyToOne(() => UserEntity, {
     nullable: false,
@@ -75,7 +75,7 @@ export class ArticleEntity {
     name: 'author_id',
     foreignKeyConstraintName: 'fk_articles_author',
   })
-  author: UserEntity;
+  author!: UserEntity;
 
   @ManyToOne(() => FileEntity, {
     nullable: true,
@@ -85,5 +85,5 @@ export class ArticleEntity {
     name: 'cover_file_id',
     foreignKeyConstraintName: 'fk_articles_cover_file',
   })
-  coverFile: FileEntity | null;
+  coverFile!: FileEntity | null;
 }

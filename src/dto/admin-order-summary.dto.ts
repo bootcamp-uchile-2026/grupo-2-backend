@@ -4,8 +4,8 @@ import { OrderProducerSummaryDto } from './order-producer-summary.dto';
 
 export class AdminOrderSummaryDto extends OrderSummaryDto {
   @ApiProperty({ example: 'María González' })
-  customerName: string;
+  customerName!: string;
 
   @ApiProperty({ type: [OrderProducerSummaryDto] })
-  producers: OrderProducerSummaryDto[];
+  producers!: OrderProducerSummaryDto[];
 }

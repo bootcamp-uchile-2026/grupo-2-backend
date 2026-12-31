@@ -6,5 +6,5 @@ export class UploadImageDto {
     format: 'binary',
     description: 'Imagen en formato JPEG, PNG o WebP. Máximo 5 MiB.',
   })
-  file: any;
+  file!: string;
 }

@@ -1,5 +1,6 @@
+import { InvalidRequestError } from '../common/errors/domain.error';
 import { toPage } from '../common/utils/to-page';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { ReviewEntity } from '../models/review.entity';
@@ -120,7 +121,7 @@ export class ReviewsService {
 
   async update(customerId: number, reviewId: number, dto: UpdateReviewDto, userId: number): Promise<CustomerReviewDto> {
     if (dto.rating === undefined && dto.comment === undefined) {
-      throw new BadRequestException('Debe proporcionar una calificación o un comentario.');
+      throw new InvalidRequestError('Debe proporcionar una calificación o un comentario.');
     }
 
     return this.dataSource.transaction(async (manager) => {

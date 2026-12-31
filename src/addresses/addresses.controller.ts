@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
@@ -54,7 +55,7 @@ export class AddressesController {
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente no encontrado.' })
   findAll(
     @Param('customerId', ParseIdPipe) customerId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<AddressResponseDto[]> {
     return this.addressesService.findAll(customerId, user.id);
   }
@@ -84,7 +85,7 @@ export class AddressesController {
   findOne(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('addressId', ParseIdPipe) addressId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<AddressResponseDto> {
     return this.addressesService.findOne(customerId, addressId, user.id);
   }
@@ -109,7 +110,7 @@ export class AddressesController {
   create(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Body() dto: CreateAddressDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<AddressResponseDto> {
     return this.addressesService.create(customerId, dto, user.id);
   }
@@ -141,7 +142,7 @@ export class AddressesController {
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('addressId', ParseIdPipe) addressId: number,
     @Body() dto: UpdateAddressDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<AddressResponseDto> {
     return this.addressesService.update(customerId, addressId, dto, user.id);
   }
@@ -171,7 +172,7 @@ export class AddressesController {
   setDefault(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('addressId', ParseIdPipe) addressId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<AddressResponseDto> {
     return this.addressesService.setDefault(customerId, addressId, user.id);
   }
@@ -201,7 +202,7 @@ export class AddressesController {
   remove(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('addressId', ParseIdPipe) addressId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<void> {
     return this.addressesService.remove(customerId, addressId, user.id);
   }

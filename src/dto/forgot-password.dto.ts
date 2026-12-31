@@ -6,5 +6,5 @@ export class ForgotPasswordDto {
   @IsEmail()
   @IsNotEmpty()
   @MaxLength(255)
-  email: string;
+  email!: string;
 }

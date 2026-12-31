@@ -23,47 +23,47 @@ export enum OrderReportStatus {
 @Unique('uq_order_reports_evidence', ['evidenceFileId'])
 export class OrderReportEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'order_id' })
-  orderId: number;
+  orderId!: number;
 
   @Column({ type: 'enum', enum: OrderReportReason, enumName: 'order_report_reason' })
-  reason: OrderReportReason;
+  reason!: OrderReportReason;
 
   @Column({ type: 'text', nullable: true })
-  description: string | null;
+  description!: string | null;
 
   @Column({ name: 'evidence_file_id', type: 'uuid', nullable: true })
-  evidenceFileId: string | null;
+  evidenceFileId!: string | null;
 
   @Column({ type: 'enum', enum: OrderReportStatus, enumName: 'order_report_status', default: OrderReportStatus.OPEN })
-  status: OrderReportStatus;
+  status!: OrderReportStatus;
 
   @Column({ name: 'admin_notes', type: 'text', nullable: true })
-  adminNotes: string | null;
+  adminNotes!: string | null;
 
   @Column({ name: 'resolved_by', type: 'integer', nullable: true })
-  resolvedBy: number | null;
+  resolvedBy!: number | null;
 
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'NOW()' })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({ name: 'updated_at', type: 'timestamptz', default: () => 'NOW()' })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @Column({ name: 'resolved_at', type: 'timestamptz', nullable: true })
-  resolvedAt: Date | null;
+  resolvedAt!: Date | null;
 
   @ManyToOne(() => OrderEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'order_id', foreignKeyConstraintName: 'fk_order_reports_order' })
-  order: OrderEntity;
+  order!: OrderEntity;
 
   @ManyToOne(() => FileEntity, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'evidence_file_id', foreignKeyConstraintName: 'fk_order_reports_evidence' })
-  evidence: FileEntity | null;
+  evidence!: FileEntity | null;
 
   @ManyToOne(() => UserEntity, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'resolved_by', foreignKeyConstraintName: 'fk_order_reports_resolved_by' })
-  resolvedByUser: UserEntity | null;
+  resolvedByUser!: UserEntity | null;
 }

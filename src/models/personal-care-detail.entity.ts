@@ -5,7 +5,7 @@ import { ProductEntity } from './product.entity';
 @Check('personal_care_details_volume_ml_check', '"volume_ml" > 0')
 export class PersonalCareDetailEntity {
   @PrimaryColumn({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({
     name: 'volume_ml',
@@ -14,10 +14,10 @@ export class PersonalCareDetailEntity {
     scale: 2,
     nullable: true,
   })
-  volumeMl: string | null;
+  volumeMl!: string | null;
 
   @Column({ type: 'text', nullable: true })
-  ingredients: string | null;
+  ingredients!: string | null;
 
   @Column({
     name: 'skin_type',
@@ -25,7 +25,7 @@ export class PersonalCareDetailEntity {
     length: 100,
     nullable: true,
   })
-  skinType: string | null;
+  skinType!: string | null;
 
   @OneToOne(() => ProductEntity, {
     nullable: false,
@@ -35,5 +35,5 @@ export class PersonalCareDetailEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_personal_care_details_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

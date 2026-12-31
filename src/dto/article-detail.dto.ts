@@ -6,11 +6,11 @@ export class ArticleDetailDto extends ArticleSummaryDto {
     example: 'La reducción de residuos comienza con pequeños cambios...',
     description: 'Contenido completo del artículo.',
   })
-  content: string;
+  content!: string;
 
   @ApiProperty({
     example: 'Administrador BuenOrigen',
     description: 'Nombre del autor del artículo.',
   })
-  author: string;
+  author!: string;
 }

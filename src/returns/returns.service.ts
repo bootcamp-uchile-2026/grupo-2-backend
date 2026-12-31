@@ -1,7 +1,8 @@
+import { InvalidRequestError } from '../common/errors/domain.error';
 import { toPage } from '../common/utils/to-page';
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { ProductVariantsService } from '../products/product-variants.service';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { CustomerEntity } from '../models/customer.entity';
@@ -37,13 +38,13 @@ export class ReturnsService {
     const reason = dto.reason.trim();
 
     if (!reason) {
-      throw new BadRequestException('El motivo de la devolución es obligatorio.');
+      throw new InvalidRequestError('El motivo de la devolución es obligatorio.');
     }
 
     const orderItemIds = dto.items.map((item) => item.orderItemId);
 
     if (new Set(orderItemIds).size !== orderItemIds.length) {
-      throw new BadRequestException('No se pueden repetir ítems en una solicitud de devolución.');
+      throw new InvalidRequestError('No se pueden repetir ítems en una solicitud de devolución.');
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -254,7 +255,7 @@ export class ReturnsService {
       }
 
       if (dto.status !== ReturnStatus.COMPLETED && dto.restockOrderItemIds !== undefined) {
-        throw new BadRequestException('La reposición de stock solo puede indicarse al completar una devolución.');
+        throw new InvalidRequestError('La reposición de stock solo puede indicarse al completar una devolución.');
       }
 
       switch (dto.status) {

@@ -4,73 +4,23 @@ import { QueryFailedError } from 'typeorm';
 import { STATUS_CODES } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { ErrorResponseDto } from '../../dto/error-response.dto';
+import {
+  BusinessRuleError,
+  UnauthorizedError,
+  ForbiddenError,
+  NotFoundError,
+  ConflictError,
+  ServiceUnavailableError,
+  InternalError,
+} from '../errors/domain.error';
 
-import { InvalidCurrentPasswordError } from '../errors/invalid-current-password.error';
 import { DuplicateEmailError } from '../errors/duplicate-email.error';
 import { FavoriteAlreadyExistsError } from '../errors/favorite-already-exists.error';
-import { EmptyCartError } from '../errors/empty-cart.error';
-import { InsufficientStockError } from '../errors/insufficient-stock.error';
-import { InsufficientGreenPointsError } from '../errors/insufficient-green-points.error';
-import { CheckoutTotalChangedError } from '../errors/checkout-total-changed.error';
-import { InvalidOrderStatusError } from '../errors/invalid-order-status.error';
 import { ReviewAlreadyExistsError } from '../errors/review-already-exists.error';
-import { ReviewNotAllowedError } from '../errors/review-not-allowed.error';
-import { InvalidReturnError } from '../errors/invalid-return.error';
-import { InvalidReturnStatusError } from '../errors/invalid-return-status.error';
-import { InvalidProductError } from '../errors/invalid-product.error';
-
-import { CustomerNotFoundError } from '../errors/customer-not-found.error';
-import { ProducerNotFoundError } from '../errors/producer-not-found.error';
-import { ProductNotFoundError } from '../errors/product-not-found.error';
-import { ArticleNotFoundError } from '../errors/article-not-found.error';
-import { CategoryNotFoundError } from '../errors/category-not-found.error';
-import { FavoriteNotFoundError } from '../errors/favorite-not-found.error';
-import { CartNotFoundError } from '../errors/cart-not-found.error';
-import { CartItemNotFoundError } from '../errors/cart-item-not-found.error';
-import { AddressNotFoundError } from '../errors/address-not-found.error';
-import { OrderNotFoundError } from '../errors/order-not-found.error';
-import { OrderItemNotFoundError } from '../errors/order-item-not-found.error';
-import { ReviewNotFoundError } from '../errors/review-not-found.error';
-import { ReturnNotFoundError } from '../errors/return-not-found.error';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalExceptionFilter.name);
-
-  private readonly notFoundErrors = [
-    CustomerNotFoundError,
-    ProducerNotFoundError,
-    ProductNotFoundError,
-    ArticleNotFoundError,
-    CategoryNotFoundError,
-    FavoriteNotFoundError,
-    CartNotFoundError,
-    CartItemNotFoundError,
-    AddressNotFoundError,
-    OrderNotFoundError,
-    OrderItemNotFoundError,
-    ReviewNotFoundError,
-    ReturnNotFoundError,
-  ];
-
-  private readonly badRequestErrors = [
-    InvalidCurrentPasswordError,
-    ReviewNotAllowedError,
-    InvalidReturnError,
-    InvalidProductError,
-  ];
-
-  private readonly conflictErrors = [
-    DuplicateEmailError,
-    FavoriteAlreadyExistsError,
-    EmptyCartError,
-    InsufficientStockError,
-    InsufficientGreenPointsError,
-    CheckoutTotalChangedError,
-    InvalidOrderStatusError,
-    ReviewAlreadyExistsError,
-    InvalidReturnStatusError,
-  ];
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const context = host.switchToHttp();
@@ -104,15 +54,26 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       } else if (statusCode === 503) {
         message = 'Servicio temporalmente no disponible.';
       }
-    } else if (this.badRequestErrors.some((type) => exception instanceof type)) {
+    } else if (exception instanceof BusinessRuleError) {
       statusCode = 400;
-      message = (exception as Error).message;
-    } else if (this.notFoundErrors.some((type) => exception instanceof type)) {
+      message = exception.message;
+    } else if (exception instanceof NotFoundError) {
       statusCode = 404;
-      message = (exception as Error).message;
-    } else if (this.conflictErrors.some((type) => exception instanceof type)) {
+      message = exception.message;
+    } else if (exception instanceof ConflictError) {
       statusCode = 409;
-      message = (exception as Error).message;
+      message = exception.message;
+    } else if (exception instanceof UnauthorizedError) {
+      statusCode = 401;
+      message = exception.message;
+    } else if (exception instanceof ForbiddenError) {
+      statusCode = 403;
+      message = exception.message;
+    } else if (exception instanceof ServiceUnavailableError) {
+      statusCode = 503;
+      message = 'Servicio temporalmente no disponible.';
+    } else if (exception instanceof InternalError) {
+      statusCode = 500;
     } else if (exception instanceof QueryFailedError) {
       const error = exception.driverError as { code?: string; constraint?: string };
 
@@ -120,9 +81,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         statusCode = 409;
         message = 'El registro ya existe.';
 
-        if (error.constraint === 'users_email_key') {
+        if (error.constraint === 'UQ_97672ac88f789774dd47f7c8be3') {
           message = new DuplicateEmailError().message;
-        } else if (error.constraint === 'favorites_pkey') {
+        } else if (error.constraint === 'PK_a8cc5694535f8b123449385c938') {
           message = new FavoriteAlreadyExistsError().message;
         } else if (error.constraint === 'uq_reviews_customer_product') {
           message = new ReviewAlreadyExistsError().message;

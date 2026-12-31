@@ -1,6 +1,6 @@
+import { UnexpectedDomainError } from '../common/errors/domain.error';
 import { productCode } from '../common/utils/product-code';
 import { imageUrl } from '../common/utils/image-url';
-import { InternalServerErrorException } from '@nestjs/common';
 import { ProductEntity, ProductPublicationStatus, isCompleteProduct } from '../models/product.entity';
 import { ProductSummaryDto } from '../dto/product-summary.dto';
 import { ManagedProductSummaryDto } from '../dto/managed-product-summary.dto';
@@ -61,7 +61,7 @@ export class ProductMapper {
     sustainabilityAttributes: SustainabilityAttributeDto[],
   ): ProductSummaryDto {
     if (!isCompleteProduct(product) || greenPoints === null || product.stock === null) {
-      throw new InternalServerErrorException('El producto contiene información comercial incompleta.');
+      throw new UnexpectedDomainError('El producto contiene información comercial incompleta.');
     }
 
     const { publicationStatus, ...summary } = this.toManagedSummaryDto(

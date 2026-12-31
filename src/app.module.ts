@@ -1,3 +1,4 @@
+import { validateEnvironment } from './common/config/environment.config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
@@ -27,6 +28,7 @@ import { ReturnEntity } from './models/return.entity';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnvironment,
     }),
     LoggerModule.forRootAsync({
       imports: [ConfigModule],
@@ -34,15 +36,18 @@ import { ReturnEntity } from './models/return.entity';
       useFactory: loggerConfig,
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT),
-      username: process.env.DB_USERNAME,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_DATABASE,
-      autoLoadEntities: true,
-      synchronize: false,
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres',
+        host: config.getOrThrow<string>('DB_HOST'),
+        port: Number(config.getOrThrow<string>('DB_PORT')),
+        username: config.getOrThrow<string>('DB_USERNAME'),
+        password: config.getOrThrow<string>('DB_PASSWORD'),
+        database: config.getOrThrow<string>('DB_DATABASE'),
+        autoLoadEntities: true,
+        synchronize: false,
+      }),
     }),
     TypeOrmModule.forFeature([SustainabilityAttributeEntity, ReturnEntity]),
     FavoritesModule,

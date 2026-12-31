@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { OrderPageDto } from '../dto/order-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
@@ -50,7 +51,7 @@ export class CustomerOrdersController {
   findAll(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Query() query: OrderQueryDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<OrderPageDto> {
     return this.ordersService.findOrdersByCustomer(customerId, query, user.id);
   }
@@ -80,7 +81,7 @@ export class CustomerOrdersController {
   findOne(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('orderId', ParseIdPipe) orderId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<OrderResponseDto> {
     return this.ordersService.findOrderByCustomer(customerId, orderId, user.id);
   }
@@ -111,7 +112,7 @@ export class CustomerOrdersController {
   cancel(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('orderId', ParseIdPipe) orderId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<OrderResponseDto> {
     return this.ordersService.cancelOrderByCustomer(customerId, orderId, user.id);
   }

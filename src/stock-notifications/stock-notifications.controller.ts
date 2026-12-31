@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
@@ -50,7 +51,7 @@ export class StockNotificationsController {
   create(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Body() dto: CreateStockNotificationDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<StockNotificationResponseDto> {
     return this.stockNotificationsService.create(customerId, dto, user.id);
   }
@@ -62,7 +63,7 @@ export class StockNotificationsController {
   findAll(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Query() query: StockNotificationQueryDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<StockNotificationPageDto> {
     return this.stockNotificationsService.findAll(customerId, query, user.id);
   }
@@ -77,7 +78,7 @@ export class StockNotificationsController {
   cancel(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('notificationId', ParseIdPipe) notificationId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<void> {
     return this.stockNotificationsService.cancel(customerId, notificationId, user.id);
   }

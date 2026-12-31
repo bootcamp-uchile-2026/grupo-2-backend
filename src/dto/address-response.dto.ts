@@ -2,51 +2,51 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class AddressResponseDto {
   @ApiProperty({ example: 11 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 6 })
-  customerId: number;
+  customerId!: number;
 
   @ApiProperty({ example: 'Casa', nullable: true, type: String })
-  label: string | null;
+  label!: string | null;
 
   @ApiProperty({ example: 'María González' })
-  recipientName: string;
+  recipientName!: string;
 
   @ApiProperty({ example: '+56912345678' })
-  recipientPhone: string;
+  recipientPhone!: string;
 
   @ApiProperty({ example: 'Avenida Providencia' })
-  street: string;
+  street!: string;
 
   @ApiProperty({ example: '1234' })
-  streetNumber: string;
+  streetNumber!: string;
 
   @ApiProperty({ example: '502', nullable: true, type: String })
-  apartment: string | null;
+  apartment!: string | null;
 
   @ApiProperty({ example: 'Providencia' })
-  commune: string;
+  commune!: string;
 
   @ApiProperty({ example: 'Metropolitana de Santiago' })
-  region: string;
+  region!: string;
 
   @ApiProperty({
     example: 'Entregar en conserjería.',
     nullable: true,
     type: String,
   })
-  reference: string | null;
+  reference!: string | null;
 
   @ApiProperty({ example: true })
-  isDefault: boolean;
+  isDefault!: boolean;
 
   @ApiProperty({ example: true })
-  isActive: boolean;
+  isActive!: boolean;
 
   @ApiProperty({ example: '2026-11-15T15:00:00.000Z' })
-  createdAt: Date;
+  createdAt!: Date;
 
   @ApiProperty({ example: '2026-11-15T15:00:00.000Z' })
-  updatedAt: Date;
+  updatedAt!: Date;
 }

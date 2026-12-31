@@ -6,7 +6,7 @@ export class CreateArticleDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  title: string;
+  title!: string;
 
   @ApiPropertyOptional({
     type: String,
@@ -22,5 +22,5 @@ export class CreateArticleDto {
   @ApiProperty({ example: 'La reducción de residuos comienza con pequeños cambios...' })
   @IsString()
   @IsNotEmpty()
-  content: string;
+  content!: string;
 }

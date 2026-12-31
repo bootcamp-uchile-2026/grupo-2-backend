@@ -6,7 +6,7 @@ export class CreateStockNotificationDto {
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  productId: number;
+  productId!: number;
 
   @ApiPropertyOptional({
     minimum: 1,

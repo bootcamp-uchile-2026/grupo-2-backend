@@ -8,16 +8,16 @@ import { ProductEntity } from './product.entity';
 @Unique('uq_product_materials_name', ['productId', 'name'])
 export class ProductMaterialEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'product_id' })
-  productId: number;
+  productId!: number;
 
   @Column({ length: 150 })
-  name: string;
+  name!: string;
 
   @Column({ name: 'display_order', type: 'integer' })
-  displayOrder: number;
+  displayOrder!: number;
 
   @ManyToOne(() => ProductEntity, {
     nullable: false,
@@ -27,5 +27,5 @@ export class ProductMaterialEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_product_materials_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

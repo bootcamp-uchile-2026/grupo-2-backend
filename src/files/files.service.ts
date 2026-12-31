@@ -1,11 +1,6 @@
+import { ImageNotFoundError, InvalidRequestError, UnexpectedDomainError } from '../common/errors/domain.error';
 import { MAX_IMAGE_SIZE } from '../common/decorators/image-upload.decorator';
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository, LessThanOrEqual } from 'typeorm';
 import { FileEntity } from '../models/file.entity';
@@ -37,11 +32,11 @@ export class FilesService {
 
   validateImage(archivo: Express.Multer.File): void {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.mimetype)) {
-      throw new BadRequestException('Formato de imagen no permitido.');
+      throw new InvalidRequestError('Formato de imagen no permitido.');
     }
 
     if (archivo.size <= 0 || archivo.size > MAX_IMAGE_SIZE || archivo.originalname.length > 255) {
-      throw new BadRequestException('Tamaño o nombre de archivo inválido.');
+      throw new InvalidRequestError('Tamaño o nombre de archivo inválido.');
     }
   }
 
@@ -82,7 +77,7 @@ export class FilesService {
       }
     }
 
-    throw new NotFoundException('Imagen no encontrada.');
+    throw new ImageNotFoundError('Imagen no encontrada.');
   }
 
   private async validateProducerImage(fileId: string, domain: 'logos' | 'banners'): Promise<void> {
@@ -98,7 +93,7 @@ export class FilesService {
       .getExists();
 
     if (!exists) {
-      throw new NotFoundException('Imagen no encontrada.');
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
   }
 
@@ -113,7 +108,7 @@ export class FilesService {
       .getExists();
 
     if (!exists) {
-      throw new NotFoundException('Imagen no encontrada.');
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
   }
 
@@ -123,7 +118,7 @@ export class FilesService {
     });
 
     if (!file || !(await this.imagesStorage.existsImage(file.storageKey))) {
-      throw new NotFoundException('Imagen no encontrada.');
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
 
     return file;
@@ -144,7 +139,7 @@ export class FilesService {
       .getOne();
 
     if (!product) {
-      throw new NotFoundException('Imagen no encontrada.');
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
   }
 
@@ -163,7 +158,7 @@ export class FilesService {
       .getOne();
 
     if (!product) {
-      throw new NotFoundException('Imagen no encontrada.');
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
   }
 
@@ -220,7 +215,7 @@ export class FilesService {
     });
 
     if (!article) {
-      throw new NotFoundException('Imagen no encontrada.');
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
   }
 
@@ -249,7 +244,7 @@ export class FilesService {
       const user = await query.getOne();
 
       if (!user) {
-        throw new NotFoundException('Imagen no encontrada.');
+        throw new ImageNotFoundError('Imagen no encontrada.');
       }
     } else if (domain === 'logos' || domain === 'banners') {
       const column = domain === 'logos' ? 'logo_file_id' : 'banner_file_id';
@@ -268,21 +263,21 @@ export class FilesService {
       }
 
       if (!(await query.getExists())) {
-        throw new NotFoundException('Imagen no encontrada.');
+        throw new ImageNotFoundError('Imagen no encontrada.');
       }
     } else if (domain === 'productos') {
       const hasOrderAccess = await this.hasOrderImageAccess(file.id, userId, role);
 
       if (!hasOrderAccess) {
         if (role !== UserRole.PRODUCER) {
-          throw new NotFoundException('Imagen no encontrada.');
+          throw new ImageNotFoundError('Imagen no encontrada.');
         }
 
         await this.validateOwnedProductImage(file.id, userId);
       }
     } else if (domain === 'reportes') {
       if (!(await this.hasReportImageAccess(file.id, userId, role))) {
-        throw new NotFoundException('Imagen no encontrada.');
+        throw new ImageNotFoundError('Imagen no encontrada.');
       }
     } else if (domain === 'articulos' && role === UserRole.ADMIN) {
       const article = await this.articleRepository.findOne({
@@ -290,10 +285,10 @@ export class FilesService {
       });
 
       if (!article) {
-        throw new NotFoundException('Imagen no encontrada.');
+        throw new ImageNotFoundError('Imagen no encontrada.');
       }
     } else {
-      throw new NotFoundException('Imagen no encontrada.');
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
 
     return {
@@ -327,7 +322,7 @@ export class FilesService {
       }
 
       this.logger.error('Error al almacenar la imagen');
-      throw new InternalServerErrorException('No se pudo almacenar la imagen');
+      throw new UnexpectedDomainError('No se pudo almacenar la imagen');
     }
   }
 

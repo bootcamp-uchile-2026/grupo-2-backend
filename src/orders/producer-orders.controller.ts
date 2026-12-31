@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ProducerOrderPageDto } from '../dto/producer-order-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
@@ -49,7 +50,7 @@ export class ProducerOrdersController {
   findAll(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Query() query: OrderQueryDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProducerOrderPageDto> {
     return this.ordersService.findOrdersByProducer(producerId, query, user.id);
   }
@@ -78,7 +79,7 @@ export class ProducerOrdersController {
   findOne(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Param('orderId', ParseIdPipe) orderId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProducerOrderDetailDto> {
     return this.ordersService.findOrderByProducer(producerId, orderId, user.id);
   }

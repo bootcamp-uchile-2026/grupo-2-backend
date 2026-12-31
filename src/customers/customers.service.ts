@@ -1,8 +1,9 @@
+import { InvalidRequestError, ResourceForbiddenError } from '../common/errors/domain.error';
 import { toPage } from '../common/utils/to-page';
 import { SessionsService } from '../auth/sessions.service';
 import { AuthService } from '../auth/auth.service';
 import { ChangePasswordDto } from '../dto/change-password.dto';
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import * as argon2 from 'argon2';
@@ -46,11 +47,11 @@ export class CustomersService {
     const firstName = dto.firstName.trim();
 
     if (!firstName) {
-      throw new BadRequestException('El nombre del cliente es obligatorio.');
+      throw new InvalidRequestError('El nombre del cliente es obligatorio.');
     }
 
     if (dto.privacyAccepted !== true) {
-      throw new BadRequestException('Debe aceptar la política de privacidad.');
+      throw new InvalidRequestError('Debe aceptar la política de privacidad.');
     }
 
     await this.validateEmail(email);
@@ -125,11 +126,11 @@ export class CustomersService {
     const customer = await this.findCustomer(customerId, manager);
 
     if (customer.userId !== userId) {
-      throw new ForbiddenException('No tienes permisos para acceder a este perfil.');
+      throw new ResourceForbiddenError('No tienes permisos para acceder a este perfil.');
     }
 
     if (requireActive && !customer.user.isActive) {
-      throw new ForbiddenException('El cliente se encuentra inactivo.');
+      throw new ResourceForbiddenError('El cliente se encuentra inactivo.');
     }
   }
 
@@ -249,7 +250,7 @@ export class CustomersService {
       const firstName = dto.firstName.trim();
 
       if (!firstName) {
-        throw new BadRequestException('El nombre del cliente es obligatorio.');
+        throw new InvalidRequestError('El nombre del cliente es obligatorio.');
       }
 
       user.firstName = firstName;
@@ -297,7 +298,7 @@ export class CustomersService {
         });
 
         if (!user) {
-          throw new ForbiddenException('Usuario no autorizado.');
+          throw new ResourceForbiddenError('Usuario no autorizado.');
         }
 
         const previousFileId = user.profileFileId;
@@ -342,7 +343,7 @@ export class CustomersService {
 
   private async findCustomer(customerId: number, manager?: EntityManager): Promise<CustomerEntity> {
     if (!Number.isInteger(customerId) || customerId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
 
     const repository = manager ? manager.getRepository(CustomerEntity) : this.customerRepository;
@@ -369,7 +370,7 @@ export class CustomersService {
   private async validateEmail(email: string, userId?: number): Promise<void> {
     const existingUser = await this.userRepository
       .createQueryBuilder('user')
-      .where('LOWER(user.email) = :email', { email })
+      .where('user.email = :email', { email })
       .getOne();
 
     if (existingUser && existingUser.id !== userId) {

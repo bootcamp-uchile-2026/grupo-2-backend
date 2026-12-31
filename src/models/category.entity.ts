@@ -5,23 +5,23 @@ import { FileEntity } from './file.entity';
 @Index('idx_categories_image_file', ['imageFileId'])
 export class CategoryEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ length: 100, unique: true })
-  name: string;
+  name!: string;
 
   @Column({
     type: 'text',
     nullable: true,
   })
-  description: string | null;
+  description!: string | null;
 
   @Column({
     name: 'image_file_id',
     type: 'uuid',
     nullable: true,
   })
-  imageFileId: string | null;
+  imageFileId!: string | null;
 
   @ManyToOne(() => FileEntity, {
     nullable: true,
@@ -31,5 +31,5 @@ export class CategoryEntity {
     name: 'image_file_id',
     foreignKeyConstraintName: 'fk_categories_image_file',
   })
-  imageFile: FileEntity | null;
+  imageFile!: FileEntity | null;
 }

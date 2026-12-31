@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { AdminOrderPageDto } from '../dto/admin-order-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
@@ -103,7 +104,7 @@ export class AdminOrdersController {
   updateStatus(
     @Param('orderId', ParseIdPipe) orderId: number,
     @Body() dto: UpdateOrderStatusDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<AdminOrderResponseDto> {
     return this.ordersService.updateOrderStatus(orderId, dto, user.id);
   }

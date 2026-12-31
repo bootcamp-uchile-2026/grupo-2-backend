@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { InvalidRequestError } from '../common/errors/domain.error';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { AddressEntity } from '../models/address.entity';
@@ -267,7 +268,7 @@ export class AddressesService {
     const text = value.trim();
 
     if (!text) {
-      throw new BadRequestException('Los campos obligatorios no pueden estar vacíos.');
+      throw new InvalidRequestError('Los campos obligatorios no pueden estar vacíos.');
     }
 
     return text;

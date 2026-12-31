@@ -11,5 +11,5 @@ export class AddFavoriteDto {
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  productId: number;
+  productId!: number;
 }
