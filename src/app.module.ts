@@ -1,6 +1,10 @@
+import { validateEnvironment } from './common/config/environment.config';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { LoggerModule } from 'nestjs-pino';
+import { loggerConfig } from './common/logger/logger.config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { CategoriesModule } from './categories/categories.module';
 import { ProductsModule } from './products/products.module';
 import { ProducersModule } from './producers/producers.module';
@@ -13,8 +17,10 @@ import { AuthModule } from './auth/auth.module';
 import { OrdersModule } from './orders/orders.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { ReturnsModule } from './returns/returns.module';
+import { OrderReportsModule } from './order-reports/order-reports.module';
+import { StockNotificationsModule } from './stock-notifications/stock-notifications.module';
 import { FilesModule } from './files/files.module';
-import { RequestTracingMiddleware } from './common/middleware/request-tracing.middleware';
+import { CsrfMiddleware } from './common/middleware/csrf.middleware';
 import { SustainabilityAttributeEntity } from './models/sustainability-attribute.entity';
 import { ReturnEntity } from './models/return.entity';
 
@@ -22,21 +28,28 @@ import { ReturnEntity } from './models/return.entity';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnvironment,
     }),
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT),
-      username: process.env.DB_USERNAME,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_DATABASE,
-      autoLoadEntities: true,
-      synchronize: false,
+    LoggerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: loggerConfig,
     }),
-    TypeOrmModule.forFeature([
-      SustainabilityAttributeEntity,
-      ReturnEntity,
-    ]),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres',
+        host: config.getOrThrow<string>('DB_HOST'),
+        port: Number(config.getOrThrow<string>('DB_PORT')),
+        username: config.getOrThrow<string>('DB_USERNAME'),
+        password: config.getOrThrow<string>('DB_PASSWORD'),
+        database: config.getOrThrow<string>('DB_DATABASE'),
+        autoLoadEntities: true,
+        synchronize: false,
+      }),
+    }),
+    TypeOrmModule.forFeature([SustainabilityAttributeEntity, ReturnEntity]),
     FavoritesModule,
     CategoriesModule,
     ProductsModule,
@@ -49,14 +62,15 @@ import { ReturnEntity } from './models/return.entity';
     OrdersModule,
     ReviewsModule,
     ReturnsModule,
+    OrderReportsModule,
+    StockNotificationsModule,
     FilesModule,
   ],
   controllers: [],
   providers: [],
 })
 export class AppModule implements NestModule {
-
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestTracingMiddleware).forRoutes('*');
+    consumer.apply(CsrfMiddleware).forRoutes('*');
   }
 }

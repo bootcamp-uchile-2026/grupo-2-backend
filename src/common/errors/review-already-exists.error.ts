@@ -1,7 +1,8 @@
-export class ReviewAlreadyExistsError extends Error {
+import { ConflictError } from './domain.error';
 
-    constructor() {
-        super('El cliente ya ha valorado este producto');
-        this.name = 'ReviewAlreadyExistsError';
-    }
+export class ReviewAlreadyExistsError extends ConflictError {
+  constructor() {
+    super('El cliente ya ha valorado este producto');
+    this.name = 'ReviewAlreadyExistsError';
+  }
 }

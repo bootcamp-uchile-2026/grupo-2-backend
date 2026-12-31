@@ -2,14 +2,15 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, IsString, MinLength, MaxLength, IsOptional, IsBoolean, Equals } from 'class-validator';
 
 export class CreateCustomerDto {
-
   @ApiProperty({
+    maxLength: 255,
+    format: 'email',
     example: 'cliente@correo.com',
     description: 'Correo electrónico del cliente.',
   })
   @IsEmail()
   @MaxLength(255)
-  email: string;
+  email!: string;
 
   @ApiProperty({
     example: 'Cliente1234!',
@@ -22,30 +23,21 @@ export class CreateCustomerDto {
   @IsNotEmpty()
   @MinLength(8)
   @MaxLength(128)
-  password: string;
+  password!: string;
 
-  @ApiProperty({
-    example: 'Javiera',
-    description: 'Nombre del cliente.',
-  })
+  @ApiProperty({ maxLength: 100, example: 'Javiera', description: 'Nombre del cliente.' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  firstName: string;
+  firstName!: string;
 
-  @ApiPropertyOptional({
-    example: 'Soto',
-    description: 'Apellido del cliente.',
-  })
+  @ApiPropertyOptional({ maxLength: 100, example: 'Soto', description: 'Apellido del cliente.' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   lastName?: string;
 
-  @ApiPropertyOptional({
-    example: '+56912345678',
-    description: 'Teléfono del cliente.',
-  })
+  @ApiPropertyOptional({ maxLength: 20, example: '+56912345678', description: 'Teléfono del cliente.' })
   @IsOptional()
   @IsString()
   @MaxLength(20)
@@ -59,5 +51,5 @@ export class CreateCustomerDto {
   @Equals(true, {
     message: 'Debe aceptar la política de privacidad.',
   })
-  privacyAccepted: boolean;
+  privacyAccepted!: boolean;
 }

@@ -1,14 +1,23 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { InvalidRequestError, ProductUnavailableError, ResourceConflictError } from '../common/errors/domain.error';
+import { AdminOrderQueryDto } from '../dto/admin-order-query.dto';
+import { AdminOrderPageDto } from '../dto/admin-order-page.dto';
+import { imageUrl } from '../common/utils/image-url';
+import { toPage } from '../common/utils/to-page';
+import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
+import { OrderStatusHistoryEntity } from '../models/order-status-history.entity';
+import { ProductVariantEntity } from '../models/product-variant.entity';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { ProductsService } from '../products/products.service';
+import { ProductVariantsService } from '../products/product-variants.service';
 import { CartsService } from '../carts/carts.service';
 import { CartEntity } from '../models/cart.entity';
 import { CartItemEntity } from '../models/cart-item.entity';
 import { AddressEntity } from '../models/address.entity';
-import { ProductEntity } from '../models/product.entity';
+import { ProductEntity, ProductPublicationStatus, CompleteProduct, isCompleteProduct } from '../models/product.entity';
 import { ProductImageEntity } from '../models/product-image.entity';
-import { UserRole } from '../models/user.entity';
+import { UserEntity, UserRole } from '../models/user.entity';
 import { CheckoutPreviewDto } from '../dto/checkout-preview.dto';
 import { CheckoutPreviewResponseDto } from '../dto/checkout-preview-response.dto';
 import { CheckoutItemResponseDto } from '../dto/checkout-item-response.dto';
@@ -17,530 +26,658 @@ import { AddressNotFoundError } from '../common/errors/address-not-found.error';
 import { EmptyCartError } from '../common/errors/empty-cart.error';
 import { InsufficientStockError } from '../common/errors/insufficient-stock.error';
 import { InsufficientGreenPointsError } from '../common/errors/insufficient-green-points.error';
-import { CreateOrderDto } from 'src/dto/create-order.dto';
-import { OrderResponseDto } from 'src/dto/order-response.dto';
-import { CustomerEntity } from 'src/models/customer.entity';
-import { CustomerNotFoundError } from 'src/common/errors/customer-not-found.error';
-import { CheckoutTotalChangedError } from 'src/common/errors/checkout-total-changed.error';
-import { OrderEntity, OrderStatus, PaymentStatus } from 'src/models/order.entity';
-import { OrderItemEntity } from 'src/models/order-item.entity';
-import { GreenPointMovementEntity, GreenPointMovementType } from 'src/models/green-point-movement.entity';
+import { CreateOrderDto } from '../dto/create-order.dto';
+import { OrderResponseDto } from '../dto/order-response.dto';
+import { AdminOrderResponseDto } from '../dto/admin-order-response.dto';
+import { CustomerEntity } from '../models/customer.entity';
+import { CustomerNotFoundError } from '../common/errors/customer-not-found.error';
+import { CheckoutTotalChangedError } from '../common/errors/checkout-total-changed.error';
+import { OrderEntity, OrderStatus, PaymentStatus, DeliveryMethod } from '../models/order.entity';
+import { OrderItemEntity } from '../models/order-item.entity';
+import { GreenPointMovementEntity, GreenPointMovementType } from '../models/green-point-movement.entity';
 import { OrderMapper } from './order.mapper';
-import { OrderQueryDto } from 'src/dto/order-query.dto';
-import { OrderNotFoundError } from 'src/common/errors/order-not-found.error';
-import { ProducersService } from 'src/producers/producers.service';
-import { ProducerOrderDetailDto } from 'src/dto/producer-order-detail.dto';
-import { OrderItemNotFoundError } from 'src/common/errors/order-item-not-found.error';
-import { InvalidOrderStatusError } from 'src/common/errors/invalid-order-status.error';
-import { UpdateOrderStatusDto } from 'src/dto/update-order-status.dto';
-import { StatisticsQueryDto } from 'src/dto/statistics-query.dto';
-import { OrderStatisticsDto } from 'src/dto/order-statistics.dto';
-
+import { OrderQueryDto } from '../dto/order-query.dto';
+import { OrderNotFoundError } from '../common/errors/order-not-found.error';
+import { ProducersService } from '../producers/producers.service';
+import { ProducerOrderDetailDto } from '../dto/producer-order-detail.dto';
+import { InvalidOrderStatusError } from '../common/errors/invalid-order-status.error';
+import { UpdateOrderStatusDto } from '../dto/update-order-status.dto';
+import { StatisticsQueryDto } from '../dto/statistics-query.dto';
+import { OrderStatisticsDto } from '../dto/order-statistics.dto';
 
 @Injectable()
 export class OrdersService {
+  private readonly shippingCost = 2990;
+  private readonly maxRedemptionPercentage = 20;
 
-    private readonly shippingCost = 2990;
-    private readonly maxRedemptionPercentage = 20;
+  constructor(
+    private readonly stockNotificationDeliveryService: StockNotificationDeliveryService,
+    private readonly customersService: CustomersService,
+    private readonly productsService: ProductsService,
+    private readonly productVariantsService: ProductVariantsService,
+    private readonly cartsService: CartsService,
+    private readonly dataSource: DataSource,
+    private readonly producersService: ProducersService,
+  ) {}
 
-    constructor(
-        private readonly customersService: CustomersService,
-        private readonly productsService: ProductsService,
-        private readonly cartsService: CartsService,
-        private readonly dataSource: DataSource,
-        private readonly producersService: ProducersService,) { }
+  private async buildAdminResponse(
+    order: OrderEntity,
+    orderItems: OrderItemEntity[],
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<AdminOrderResponseDto> {
+    const customer = await manager.findOne(CustomerEntity, {
+      where: { id: order.customerId },
+      relations: { user: true },
+    });
 
-    private async lockCustomer(customerId: number, manager: EntityManager): Promise<void> {
+    if (!customer) {
+      throw new CustomerNotFoundError();
+    }
 
-        const customer = await manager.findOne(CustomerEntity, {
-            where: {
-                id: customerId,
-            },
-            lock: {
-                mode: 'pessimistic_write',
-            },
+    const history = await manager.find(OrderStatusHistoryEntity, {
+      where: { orderId: order.id },
+      relations: { changedByUser: true },
+      order: { id: 'ASC' },
+    });
+
+    return {
+      ...OrderMapper.toResponseDto(order, orderItems, history),
+      customerName: [customer.user.firstName, customer.user.lastName].filter(Boolean).join(' '),
+      statusHistory: history.map((entry) => ({
+        previousStatus: entry.previousStatus,
+        status: entry.newStatus,
+        createdAt: entry.createdAt,
+        changedByUserId: entry.changedByUserId,
+        changedByName: [entry.changedByUser.firstName, entry.changedByUser.lastName].filter(Boolean).join(' '),
+      })),
+    };
+  }
+
+  private async findStatusHistory(
+    orderId: number,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<OrderStatusHistoryEntity[]> {
+    return manager.find(OrderStatusHistoryEntity, {
+      where: { orderId },
+      order: { id: 'ASC' },
+    });
+  }
+
+  private async registerStatusHistory(
+    order: OrderEntity,
+    previousStatus: OrderStatus | null,
+    userId: number,
+    manager: EntityManager,
+  ): Promise<void> {
+    await manager.save(OrderStatusHistoryEntity, {
+      orderId: order.id,
+      previousStatus,
+      newStatus: order.status,
+      changedByUserId: userId,
+      createdAt: order.updatedAt,
+    });
+  }
+
+  private async lockCustomer(customerId: number, manager: EntityManager): Promise<void> {
+    const customer = await manager.findOne(CustomerEntity, {
+      where: {
+        id: customerId,
+      },
+      lock: {
+        mode: 'pessimistic_write',
+      },
+    });
+
+    if (!customer) {
+      throw new CustomerNotFoundError();
+    }
+  }
+
+  private async lockProducts(productIds: number[], manager: EntityManager): Promise<void> {
+    const sortedProductIds = [...new Set(productIds)].sort((a, b) => a - b);
+    if (sortedProductIds.length === 0) return;
+
+    const products = await manager.find(ProductEntity, {
+      where: { id: In(sortedProductIds) },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (products.length !== sortedProductIds.length) {
+      throw new ProductUnavailableError('Uno de los productos ya no está disponible.');
+    }
+  }
+
+  private async lockProducerUsers(items: CartItemEntity[], manager: EntityManager): Promise<void> {
+    const userIds = [...new Set(items.map((item) => item.product.producer.userId))].sort((a, b) => a - b);
+    if (userIds.length === 0) return;
+
+    const users = await manager.find(UserEntity, {
+      where: { id: In(userIds), role: UserRole.PRODUCER, isActive: true },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (users.length !== userIds.length) {
+      throw new ResourceConflictError('Uno de los productores ya no está disponible.');
+    }
+  }
+
+  private async lockVariants(items: CartItemEntity[], manager: EntityManager): Promise<void> {
+    const variantIds = [...new Set(items.map((item) => item.productVariantId))].sort((a, b) => a - b);
+    if (variantIds.length === 0) return;
+
+    const variants = await manager.find(ProductVariantEntity, {
+      where: { id: In(variantIds) },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (variants.length !== variantIds.length) {
+      throw new ResourceConflictError('La variante seleccionada ya no está disponible.');
+    }
+  }
+
+  async preview(customerId: number, dto: CheckoutPreviewDto, userId: number): Promise<CheckoutPreviewResponseDto> {
+    const manager = this.dataSource.manager;
+
+    await this.customersService.validateOwnership(customerId, userId, true, manager);
+
+    const address = await this.findShippingAddress(customerId, dto.addressId, manager);
+
+    const cart = await this.findCart(customerId, manager);
+
+    const items = await this.findCartItems(cart.id, manager);
+
+    return this.calculateCheckout(
+      customerId,
+      address.id,
+      items,
+      dto.greenPointsToRedeem ?? 0,
+      manager,
+      dto.deliveryMethod ?? DeliveryMethod.HOME_DELIVERY,
+    );
+  }
+
+  async confirm(customerId: number, dto: CreateOrderDto, userId: number): Promise<OrderResponseDto> {
+    return this.dataSource.transaction(async (manager) => {
+      await this.lockCustomer(customerId, manager);
+
+      await this.customersService.validateOwnership(customerId, userId, true, manager);
+
+      const cart = await this.cartsService.findCartForUpdate(customerId, manager);
+
+      const address = await this.findShippingAddress(customerId, dto.addressId, manager);
+
+      const cartItems = await this.findCartItems(cart.id, manager);
+
+      await this.lockProducts(
+        cartItems.map((item) => item.productId),
+        manager,
+      );
+      await this.lockProducerUsers(cartItems, manager);
+      await this.lockVariants(cartItems, manager);
+
+      const updatedCartItems = await this.findCartItems(cart.id, manager);
+
+      const checkout = await this.calculateCheckout(
+        customerId,
+        address.id,
+        updatedCartItems,
+        dto.greenPointsToRedeem ?? 0,
+        manager,
+        dto.deliveryMethod ?? DeliveryMethod.HOME_DELIVERY,
+      );
+
+      if (checkout.total !== dto.expectedTotal) {
+        throw new CheckoutTotalChangedError();
+      }
+
+      const now = new Date();
+
+      const customer = await manager.findOne(CustomerEntity, {
+        where: { id: customerId },
+        relations: { user: true },
+      });
+
+      if (!customer) {
+        throw new CustomerNotFoundError();
+      }
+
+      const order = await manager.save(OrderEntity, {
+        customerId,
+        addressId: address.id,
+        status: OrderStatus.CONFIRMED,
+        paymentMethod: dto.paymentMethod,
+        deliveryMethod: checkout.deliveryMethod,
+        paymentStatus: PaymentStatus.PAID,
+        shippingCost: checkout.shippingCost,
+        shippingRecipientName: address.recipientName,
+        customerEmail: customer.user.email,
+        shippingRecipientPhone: address.recipientPhone,
+        shippingStreet: address.street,
+        shippingStreetNumber: address.streetNumber,
+        shippingApartment: address.apartment,
+        shippingCommune: address.commune,
+        shippingRegion: address.region,
+        shippingReference: address.reference,
+        createdAt: now,
+        updatedAt: now,
+        confirmedAt: now,
+        shippedAt: null,
+        deliveredAt: null,
+        cancelledAt: null,
+      });
+
+      await this.registerStatusHistory(order, null, userId, manager);
+
+      const cartItemsById = new Map(updatedCartItems.map((item) => [item.id, item]));
+      const productsById = new Map(updatedCartItems.map((item) => [item.productId, item.product]));
+      const products = [...productsById.values()];
+      const detailsByProduct = await this.productsService.findSpecializedDetailsByProducts(products, manager);
+      const materialsByProduct = await this.productsService.findMaterialsByProducts([...productsById.keys()], manager);
+      const pendingOrderItems: OrderItemEntity[] = [];
+
+      for (const item of checkout.items) {
+        const cartItem = cartItemsById.get(item.itemId);
+
+        if (!cartItem) {
+          throw new ResourceConflictError('El carrito fue modificado durante la compra.');
+        }
+
+        const product = cartItem.product;
+        const variant = cartItem.productVariant;
+
+        this.validateProductAvailability(product, variant, item.quantity);
+
+        const orderItem = manager.create(OrderItemEntity, {
+          orderId: order.id,
+          productId: product.id,
+          productVariantId: variant.id,
+          productName: product.name,
+          productDescription: product.description,
+          primaryImageFileId: item.primaryImageFileId,
+          productCategoryName: product.category?.name ?? null,
+          productDetails: detailsByProduct.get(product.id) ?? null,
+          productSize: variant.size,
+          productColor: variant.color,
+          productMaterials: materialsByProduct.get(product.id) ?? [],
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          originalUnitPrice: item.originalUnitPrice,
+          unitCo2Avoided: product.co2Avoided,
+          unitGreenPoints: item.unitGreenPoints,
+          greenPointDiscount: item.greenPointDiscount,
         });
 
-        if (!customer) {
-            throw new CustomerNotFoundError();
+        pendingOrderItems.push(orderItem);
+
+        const stockUpdate = await manager
+          .createQueryBuilder()
+          .update(ProductVariantEntity)
+          .set({ stock: () => '"stock" - :quantity', updatedAt: now })
+          .where({ id: variant.id })
+          .andWhere('"stock" >= :quantity', { quantity: item.quantity })
+          .execute();
+
+        if (stockUpdate.affected !== 1) {
+          throw new InsufficientStockError(product.name);
         }
-    }
+      }
 
-    private async lockProducts(productIds: number[], manager: EntityManager): Promise<void> {
+      const orderItems = await manager.save(OrderItemEntity, pendingOrderItems);
+      await manager.update(ProductEntity, { id: In([...productsById.keys()]) }, { updatedAt: now });
 
-        const sortedProductIds = [...productIds]
-            .sort((a, b) => a - b);
-
-        for (const productId of sortedProductIds) {
-
-            const product = await manager.findOne(ProductEntity, {
-                where: {
-                    id: productId,
-                },
-                lock: {
-                    mode: 'pessimistic_write',
-                },
-            });
-
-            if (!product) {
-                throw new ConflictException(
-                    'Uno de los productos ya no está disponible.',
-                );
-            }
-        }
-    }
-
-    async preview(customerId: number, dto: CheckoutPreviewDto, userId: number): Promise<CheckoutPreviewResponseDto> {
-        const manager = this.dataSource.manager;
-
-        await this.customersService.validateOwnership(customerId, userId, true, manager);
-
-        const address = await this.findShippingAddress(customerId, dto.addressId, manager);
-
-        const cart = await this.findCart(customerId, manager);
-
-        const items = await this.findCartItems(cart.id, manager);
-
-        return this.calculateCheckout(
-            customerId,
-            address.id,
-            items,
-            dto.greenPointsToRedeem ?? 0,
-            manager,
-        );
-    }
-
-    async confirm(customerId: number, dto: CreateOrderDto, userId: number): Promise<OrderResponseDto> {
-
-        return this.dataSource.transaction(async manager => {
-
-            await this.customersService.validateOwnership(customerId, userId, true, manager);
-
-            await this.lockCustomer(customerId, manager);
-
-            await this.customersService.validateOwnership(customerId, userId, true, manager);
-
-            const cart = await this.cartsService.findCartForUpdate(customerId, manager);
-
-            const address = await this.findShippingAddress(customerId, dto.addressId, manager);
-
-            const cartItems = await this.findCartItems(cart.id, manager);
-
-            await this.lockProducts(
-                cartItems.map(item => item.productId),
-                manager,
-            );
-            const updatedCartItems = await this.findCartItems(cart.id, manager);
-
-            const checkout = await this.calculateCheckout(customerId, address.id, updatedCartItems, dto.greenPointsToRedeem ?? 0, manager);
-
-            if (checkout.total !== dto.expectedTotal) {
-                throw new CheckoutTotalChangedError();
-            }
-
-            const now = new Date();
-
-            const order = await manager.save(OrderEntity, {
-                customerId,
-                addressId: address.id,
-                status: OrderStatus.CONFIRMED,
-                paymentMethod: dto.paymentMethod,
-                paymentStatus: PaymentStatus.PAID,
-                shippingCost: checkout.shippingCost,
-                shippingRecipientName: address.recipientName,
-                shippingRecipientPhone: address.recipientPhone,
-                shippingStreet: address.street,
-                shippingStreetNumber: address.streetNumber,
-                shippingApartment: address.apartment,
-                shippingCommune: address.commune,
-                shippingRegion: address.region,
-                shippingReference: address.reference,
-                createdAt: now,
-                updatedAt: now,
-                confirmedAt: now,
-                shippedAt: null,
-                deliveredAt: null,
-                cancelledAt: null,
-            });
-
-            const orderItems: OrderItemEntity[] = [];
-
-            for (const item of checkout.items) {
-
-                const product = updatedCartItems.find(
-                    cartItem => cartItem.productId === item.productId,
-                )!.product;
-
-                const details =
-                    await this.productsService.findSpecializedDetails(
-                        product,
-                        manager,
-                    );
-
-                const orderItem = await manager.save(OrderItemEntity, {
-                    orderId: order.id,
-                    productId: product.id,
-                    productName: product.name,
-                    productDescription: product.description,
-                    productSize:
-                        typeof details?.size === 'string'
-                            ? details.size
-                            : null,
-                    productColor:
-                        typeof details?.color === 'string'
-                            ? details.color
-                            : null,
-                    productMaterial:
-                        typeof details?.material === 'string'
-                            ? details.material
-                            : null,
-                    quantity: item.quantity,
-                    unitPrice: item.unitPrice,
-                    unitCo2Avoided: product.co2Avoided,
-                    unitGreenPoints: item.unitGreenPoints,
-                    greenPointDiscount: item.greenPointDiscount,
-                    isPrepared: false,
-                    preparedAt: null,
-                });
-
-                orderItems.push(orderItem);
-
-                await manager.update(
-                    ProductEntity,
-                    product.id,
-                    {
-                        stock: product.stock - item.quantity,
-                        updatedAt: now,
-                    },
-                );
-            }
-
-            if (checkout.greenPointsRedeemed > 0) {
-
-                await manager.save(GreenPointMovementEntity, {
-                    customerId,
-                    type: GreenPointMovementType.REDEMPTION,
-                    points: -checkout.greenPointsRedeemed,
-                    orderId: order.id,
-                    returnId: null,
-                    reviewId: null,
-                    description: 'Canje de puntos verdes en compra',
-                    createdAt: now,
-                });
-            }
-
-            await manager.delete(CartItemEntity, {
-                cartId: cart.id,
-            });
-
-            await manager.update(CartEntity, cart.id, {
-                updatedAt: now,
-            });
-            return OrderMapper.toResponseDto(order, orderItems);
+      if (checkout.greenPointsRedeemed > 0) {
+        await manager.save(GreenPointMovementEntity, {
+          customerId,
+          type: GreenPointMovementType.REDEMPTION,
+          points: -checkout.greenPointsRedeemed,
+          orderId: order.id,
+          returnId: null,
+          reviewId: null,
+          description: 'Canje de puntos verdes en compra',
+          createdAt: now,
         });
+      }
+
+      await manager.delete(CartItemEntity, {
+        cartId: cart.id,
+      });
+
+      await manager.update(CartEntity, cart.id, {
+        updatedAt: now,
+      });
+      const history = await this.findStatusHistory(order.id, manager);
+
+      return OrderMapper.toResponseDto(order, orderItems, history);
+    });
+  }
+
+  async findOrdersByCustomer(customerId: number, query: OrderQueryDto, userId: number) {
+    await this.customersService.validateOwnership(customerId, userId, true);
+
+    const queryBuilder = this.dataSource.manager
+      .createQueryBuilder(OrderEntity, 'order')
+      .where('order.customerId = :customerId', {
+        customerId,
+      });
+
+    return this.paginateOrders(queryBuilder, query);
+  }
+
+  async findOrderByCustomer(customerId: number, orderId: number, userId: number): Promise<OrderResponseDto> {
+    await this.customersService.validateOwnership(customerId, userId, true);
+
+    const order = await this.dataSource.manager.findOne(OrderEntity, {
+      where: {
+        id: orderId,
+        customerId,
+      },
+    });
+
+    if (!order) {
+      throw new OrderNotFoundError();
     }
 
-    async findOrdersByCustomer(customerId: number, query: OrderQueryDto, userId: number) {
+    const orderItems = await this.findItemsByOrders([order.id]);
 
-        await this.customersService.validateOwnership(customerId, userId, true);
+    const history = await this.findStatusHistory(order.id);
 
-        const queryBuilder = this.dataSource.manager
-            .createQueryBuilder(OrderEntity, 'order')
-            .where('order.customerId = :customerId', {
-                customerId,
-            });
+    return OrderMapper.toResponseDto(order, orderItems, history);
+  }
 
-        return this.paginateOrders(queryBuilder, query);
+  async findAllOrders(query: AdminOrderQueryDto): Promise<AdminOrderPageDto> {
+    const { search, startDate, endDate } = query;
+
+    if (startDate && endDate && startDate > endDate) {
+      throw new InvalidRequestError('La fecha inicial no puede ser posterior a la fecha final.');
     }
 
-    async findOrderByCustomer(customerId: number, orderId: number, userId: number): Promise<OrderResponseDto> {
-        await this.customersService.validateOwnership(customerId, userId, true);
+    const queryBuilder = this.dataSource.manager
+      .createQueryBuilder(OrderEntity, 'order')
+      .innerJoin('customers', 'customer', 'customer.id = order.customerId')
+      .innerJoin('users', 'customerUser', 'customerUser.id = customer.user_id');
 
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
-
-        const order = await this.dataSource.manager.findOne(
-            OrderEntity,
-            {
-                where: {
-                    id: orderId,
-                    customerId,
-                },
-            },
-        );
-
-        if (!order) {
-            throw new OrderNotFoundError();
-        }
-
-        const orderItems = await this.findItemsByOrders([
-            order.id,
-        ]);
-
-        return OrderMapper.toResponseDto(order, orderItems);
+    if (search?.trim()) {
+      queryBuilder.andWhere(
+        `(
+                ('BO-' || LPAD("order".id::text, GREATEST(6, LENGTH("order".id::text)), '0')) ILIKE :search
+                OR CONCAT_WS(' ', "customerUser".first_name, "customerUser".last_name) ILIKE :search
+                OR EXISTS (
+                    SELECT 1
+                    FROM order_items oi
+                    JOIN products p ON p.id = oi.product_id
+                    JOIN producers pr ON pr.id = p.producer_id
+                    WHERE oi.order_id = "order".id
+                    AND pr.business_name ILIKE :search
+                )
+            )`,
+        { search: `%${search.trim().replace(/^#/, '')}%` },
+      );
     }
 
-    async findAllOrders(query: OrderQueryDto) {
-
-        const queryBuilder = this.dataSource.manager
-            .createQueryBuilder(OrderEntity, 'order');
-
-        return this.paginateOrders(queryBuilder, query);
+    if (startDate) {
+      queryBuilder.andWhere(
+        `order.createdAt >= (CAST(:startDate AS date)::timestamp AT TIME ZONE 'America/Santiago')`,
+        { startDate },
+      );
     }
 
-    async findOrderByAdmin(orderId: number): Promise<OrderResponseDto> {
-
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
-
-        const order = await this.dataSource.manager.findOne(
-            OrderEntity,
-            {
-                where: {
-                    id: orderId,
-                },
-            },
-        );
-
-        if (!order) {
-            throw new OrderNotFoundError();
-        }
-
-        const orderItems = await this.findItemsByOrders([
-            order.id,
-        ]);
-
-        return OrderMapper.toResponseDto(
-            order,
-            orderItems,
-        );
-    }
-    async findOrdersByProducer(producerId: number, query: OrderQueryDto, userId: number) {
-        await this.producersService.validateOwnership(producerId, userId);
-
-        const { page, size, sortBy, sortDirection, status } = query;
-
-        const allowedSortFields = [
-            'id',
-            'status',
-            'createdAt',
-            'updatedAt',
-        ];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException(
-                'Campo de ordenamiento inválido.',
-            );
-        }
-
-        const queryBuilder = this.dataSource.manager
-            .createQueryBuilder(OrderEntity, 'order')
-            .innerJoin(
-                OrderItemEntity,
-                'item',
-                'item.orderId = order.id',
-            )
-            .innerJoin(
-                ProductEntity,
-                'product',
-                'product.id = item.productId',
-            )
-            .where('product.producerId = :producerId', {
-                producerId,
-            })
-            .distinct(true);
-
-        if (status !== undefined) {
-            queryBuilder.andWhere('order.status = :status', {
-                status,
-            });
-        }
-
-        const totalElements = await queryBuilder.getCount();
-
-        queryBuilder.orderBy(`order.${sortBy}`, sortDirection);
-
-        if (sortBy !== 'id') {
-            queryBuilder.addOrderBy('order.id', 'ASC');
-        }
-
-        const orders = await queryBuilder
-            .offset(page * size)
-            .limit(size)
-            .getMany();
-
-        const orderItems = await this.findItemsByProducer(
-            producerId,
-            orders.map(order => order.id),
-        );
-
-        const content = orders.map(order =>
-            OrderMapper.toProducerSummaryDto(
-                order,
-                orderItems.filter(item => item.orderId === order.id),
-            ),
-        );
-
-        return {
-            content,
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+    if (endDate) {
+      queryBuilder.andWhere(
+        `order.createdAt < ((CAST(:endDate AS date) + 1)::timestamp AT TIME ZONE 'America/Santiago')`,
+        { endDate },
+      );
     }
 
-    async cancelOrderByCustomer(customerId: number, orderId: number, userId: number): Promise<OrderResponseDto> {
+    const result = await this.paginateOrders(queryBuilder, query);
 
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
-
-        return this.dataSource.transaction(async manager => {
-
-            await this.customersService.validateOwnership(
-                customerId,
-                userId,
-                true,
-                manager,
-            );
-
-            await this.lockCustomer(
-                customerId,
-                manager,
-            );
-
-            const order = await manager.findOne(OrderEntity, {
-                where: {
-                    id: orderId,
-                    customerId,
-                },
-                lock: {
-                    mode: 'pessimistic_write',
-                },
-            });
-
-            if (!order) {
-                throw new OrderNotFoundError();
-            }
-
-            if (order.status !== OrderStatus.CONFIRMED) {
-                throw new InvalidOrderStatusError(
-                    'El cliente solo puede cancelar pedidos confirmados.',
-                );
-            }
-
-            const orderItems = await this.findItemsByOrders(
-                [order.id],
-                manager,
-            );
-
-            return this.cancelOrder(
-                order,
-                orderItems,
-                manager,
-            );
-        });
+    if (result.content.length === 0) {
+      return { ...result, content: [] };
     }
 
-    async updateOrderStatus(orderId: number, dto: UpdateOrderStatusDto): Promise<OrderResponseDto> {
+    const orderIds = result.content.map((order) => order.id);
+    const customerIds = [...new Set(result.content.map((order) => order.customerId))];
 
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
+    const customers = await this.dataSource.manager.find(CustomerEntity, {
+      where: { id: In(customerIds) },
+      relations: { user: true },
+    });
 
-        return this.dataSource.transaction(async manager => {
+    const producers = await this.dataSource.manager
+      .createQueryBuilder(OrderItemEntity, 'item')
+      .innerJoin(ProductEntity, 'product', 'product.id = item.productId')
+      .innerJoin('producers', 'producer', 'producer.id = product.producerId')
+      .select('item.orderId', 'orderId')
+      .addSelect('producer.id', 'id')
+      .addSelect('producer.business_name', 'businessName')
+      .where('item.orderId IN (:...orderIds)', { orderIds })
+      .distinct(true)
+      .orderBy('producer.id', 'ASC')
+      .getRawMany<{ orderId: number; id: number; businessName: string }>();
 
-            const existingOrder = await manager.findOne(OrderEntity, {
-                where: {
-                    id: orderId,
-                },
-            });
+    const customerMap = new Map(
+      customers.map((customer) => [
+        customer.id,
+        [customer.user.firstName, customer.user.lastName].filter(Boolean).join(' '),
+      ]),
+    );
 
-            if (!existingOrder) {
-                throw new OrderNotFoundError();
-            }
+    const content = result.content.map((order) => ({
+      ...order,
+      customerName: customerMap.get(order.customerId) ?? '',
+      producers: producers
+        .filter((producer) => Number(producer.orderId) === order.id)
+        .map((producer) => ({
+          id: Number(producer.id),
+          businessName: producer.businessName,
+        })),
+    }));
 
-            await this.lockCustomer(
-                existingOrder.customerId,
-                manager,
-            );
+    return { ...result, content };
+  }
 
-            const order = await manager.findOne(OrderEntity, {
-                where: {
-                    id: orderId,
-                },
-                lock: {
-                    mode: 'pessimistic_write',
-                },
-            });
+  async findOrderByAdmin(orderId: number): Promise<AdminOrderResponseDto> {
+    const order = await this.dataSource.manager.findOne(OrderEntity, {
+      where: {
+        id: orderId,
+      },
+    });
 
-            if (!order) {
-                throw new OrderNotFoundError();
-            }
-
-            const orderItems = await this.findItemsByOrders(
-                [order.id],
-                manager,
-            );
-
-            switch (dto.status) {
-
-                case OrderStatus.SHIPPED:
-
-                    return this.shipOrder(
-                        order,
-                        orderItems,
-                        manager,
-                    );
-
-                case OrderStatus.DELIVERED:
-
-                    return this.deliverOrder(
-                        order,
-                        orderItems,
-                        manager,
-                    );
-
-                case OrderStatus.CANCELLED:
-
-                    return this.cancelOrder(
-                        order,
-                        orderItems,
-                        manager,
-                    );
-
-                default:
-
-                    throw new InvalidOrderStatusError(
-                        'La transición solicitada no está permitida.',
-                    );
-            }
-        });
+    if (!order) {
+      throw new OrderNotFoundError();
     }
 
-    async getStatistics(query: StatisticsQueryDto): Promise<OrderStatisticsDto> {
+    const orderItems = await this.findItemsByOrders([order.id]);
 
-        const orders = await this.dataSource.query(
-            `
+    return this.buildAdminResponse(order, orderItems);
+  }
+  async findOrdersByProducer(producerId: number, query: OrderQueryDto, userId: number) {
+    await this.producersService.validateOwnership(producerId, userId);
+
+    const { page, size, sortBy, sortDirection, status } = query;
+
+    const queryBuilder = this.dataSource.manager
+      .createQueryBuilder(OrderEntity, 'order')
+      .innerJoin(OrderItemEntity, 'item', 'item.orderId = order.id')
+      .innerJoin(ProductEntity, 'product', 'product.id = item.productId')
+      .where('product.producerId = :producerId', {
+        producerId,
+      })
+      .distinct(true);
+
+    if (status !== undefined) {
+      queryBuilder.andWhere('order.status = :status', {
+        status,
+      });
+    }
+
+    const totalElements = await queryBuilder.getCount();
+
+    queryBuilder.orderBy(`order.${sortBy}`, sortDirection);
+
+    if (sortBy !== 'id') {
+      queryBuilder.addOrderBy('order.id', 'ASC');
+    }
+
+    const orders = await queryBuilder
+      .offset(page * size)
+      .limit(size)
+      .getMany();
+
+    const orderItems = await this.findItemsByProducer(
+      producerId,
+      orders.map((order) => order.id),
+    );
+
+    const content = orders.map((order) =>
+      OrderMapper.toProducerSummaryDto(
+        order,
+        orderItems.filter((item) => item.orderId === order.id),
+      ),
+    );
+
+    return toPage(content, totalElements, { page, size, sortBy, sortDirection });
+  }
+
+  async cancelOrderByCustomer(customerId: number, orderId: number, userId: number): Promise<OrderResponseDto> {
+    const result = await this.dataSource.transaction(async (manager) => {
+      await this.customersService.validateOwnership(customerId, userId, true, manager);
+
+      await this.lockCustomer(customerId, manager);
+
+      const order = await manager.findOne(OrderEntity, {
+        where: {
+          id: orderId,
+          customerId,
+        },
+        lock: {
+          mode: 'pessimistic_write',
+        },
+      });
+
+      if (!order) {
+        throw new OrderNotFoundError();
+      }
+
+      if (order.status !== OrderStatus.CONFIRMED) {
+        throw new InvalidOrderStatusError('El cliente solo puede cancelar pedidos confirmados.');
+      }
+
+      const orderItems = await this.findItemsByOrders([order.id], manager);
+
+      const previousStatus = order.status;
+
+      const response = await this.cancelOrder(order, orderItems, manager);
+
+      await this.registerStatusHistory(order, previousStatus, userId, manager);
+
+      const history = await this.findStatusHistory(order.id, manager);
+
+      response.statusHistory = history.map((entry) => ({
+        previousStatus: entry.previousStatus,
+        status: entry.newStatus,
+        createdAt: entry.createdAt,
+      }));
+
+      return response;
+    });
+
+    void this.stockNotificationDeliveryService.processPending([...new Set(result.items.map((item) => item.productId))]);
+
+    return result;
+  }
+
+  async updateOrderStatus(orderId: number, dto: UpdateOrderStatusDto, userId: number): Promise<AdminOrderResponseDto> {
+    const result = await this.dataSource.transaction(async (manager) => {
+      const existingOrder = await manager.findOne(OrderEntity, {
+        where: {
+          id: orderId,
+        },
+      });
+
+      if (!existingOrder) {
+        throw new OrderNotFoundError();
+      }
+
+      await this.lockCustomer(existingOrder.customerId, manager);
+
+      const order = await manager.findOne(OrderEntity, {
+        where: {
+          id: orderId,
+        },
+        lock: {
+          mode: 'pessimistic_write',
+        },
+      });
+
+      if (!order) {
+        throw new OrderNotFoundError();
+      }
+
+      const orderItems = await this.findItemsByOrders([order.id], manager);
+
+      const previousStatus = order.status;
+
+      if (
+        dto.status !== OrderStatus.SHIPPED &&
+        (dto.shippingCarrier !== undefined || dto.trackingNumber !== undefined)
+      ) {
+        throw new InvalidRequestError('Los datos de despacho solo pueden registrarse al despachar el pedido.');
+      }
+
+      switch (dto.status) {
+        case OrderStatus.PREPARING:
+        case OrderStatus.READY_TO_SHIP:
+          await this.prepareOrder(order, orderItems, dto.status, manager);
+          break;
+
+        case OrderStatus.SHIPPED:
+          await this.shipOrder(order, orderItems, dto, manager);
+          break;
+
+        case OrderStatus.DELIVERED:
+          await this.deliverOrder(order, orderItems, manager);
+          break;
+
+        case OrderStatus.CANCELLED:
+          await this.cancelOrder(order, orderItems, manager);
+          break;
+
+        default:
+          throw new InvalidOrderStatusError('La transición solicitada no está permitida.');
+      }
+
+      await this.registerStatusHistory(order, previousStatus, userId, manager);
+
+      return this.buildAdminResponse(order, orderItems, manager);
+    });
+
+    if (dto.status === OrderStatus.CANCELLED) {
+      void this.stockNotificationDeliveryService.processPending([
+        ...new Set(result.items.map((item) => item.productId)),
+      ]);
+    }
+
+    return result;
+  }
+
+  async getStatistics(query: StatisticsQueryDto): Promise<OrderStatisticsDto> {
+    const orders = await this.dataSource.query<
+      {
+        totalOrders: string;
+        confirmedOrders: string;
+        preparingOrders: string;
+        readyToShipOrders: string;
+        shippedOrders: string;
+        deliveredOrders: string;
+        cancelledOrders: string;
+      }[]
+    >(
+      `
         SELECT
             COUNT(*) AS "totalOrders",
-
-            COUNT(*) FILTER (
-                WHERE status = 'PENDING'
-            ) AS "pendingOrders",
 
             COUNT(*) FILTER (
                 WHERE status = 'CONFIRMED'
@@ -549,6 +686,10 @@ export class OrdersService {
             COUNT(*) FILTER (
                 WHERE status = 'PREPARING'
             ) AS "preparingOrders",
+
+            COUNT(*) FILTER (
+                WHERE status = 'READY_TO_SHIP'
+            ) AS "readyToShipOrders",
 
             COUNT(*) FILTER (
                 WHERE status = 'SHIPPED'
@@ -564,10 +705,16 @@ export class OrdersService {
 
         FROM orders
         `,
-        );
+    );
 
-        const sales = await this.dataSource.query(
-            `
+    const sales = await this.dataSource.query<
+      {
+        netUnitsSold: string;
+        netSales: string;
+        co2Avoided: string;
+      }[]
+    >(
+      `
         SELECT
             COALESCE(
                 SUM(
@@ -616,707 +763,550 @@ export class OrdersService {
               )
           )
         `,
-            [query.period ?? null],
-        );
+      [query.period ?? null],
+    );
 
-        return {
-            totalOrders:
-                Number(orders[0].totalOrders),
+    return {
+      totalOrders: Number(orders[0].totalOrders),
 
-            pendingOrders:
-                Number(orders[0].pendingOrders),
+      confirmedOrders: Number(orders[0].confirmedOrders),
 
-            confirmedOrders:
-                Number(orders[0].confirmedOrders),
+      preparingOrders: Number(orders[0].preparingOrders),
 
-            preparingOrders:
-                Number(orders[0].preparingOrders),
+      readyToShipOrders: Number(orders[0].readyToShipOrders),
 
-            shippedOrders:
-                Number(orders[0].shippedOrders),
+      shippedOrders: Number(orders[0].shippedOrders),
 
-            deliveredOrders:
-                Number(orders[0].deliveredOrders),
+      deliveredOrders: Number(orders[0].deliveredOrders),
 
-            cancelledOrders:
-                Number(orders[0].cancelledOrders),
+      cancelledOrders: Number(orders[0].cancelledOrders),
 
-            netUnitsSold:
-                Number(sales[0].netUnitsSold),
+      netUnitsSold: Number(sales[0].netUnitsSold),
 
-            netSales:
-                Number(sales[0].netSales),
+      netSales: Number(sales[0].netSales),
 
-            co2Avoided:
-                Number(sales[0].co2Avoided),
-        };
+      co2Avoided: Number(sales[0].co2Avoided),
+    };
+  }
+
+  private async prepareOrder(
+    order: OrderEntity,
+    orderItems: OrderItemEntity[],
+    targetStatus: OrderStatus,
+    manager: EntityManager,
+  ): Promise<OrderResponseDto> {
+    const requiredStatus = targetStatus === OrderStatus.PREPARING ? OrderStatus.CONFIRMED : OrderStatus.PREPARING;
+
+    if (order.status !== requiredStatus) {
+      throw new InvalidOrderStatusError('La transicion de preparacion solicitada no esta permitida.');
     }
 
-    private async shipOrder(order: OrderEntity, orderItems: OrderItemEntity[], manager: EntityManager): Promise<OrderResponseDto> {
-
-        if (order.status !== OrderStatus.PREPARING) {
-            throw new InvalidOrderStatusError(
-                'Solo se pueden despachar pedidos en preparación.',
-            );
-        }
-
-        if (order.paymentStatus !== PaymentStatus.PAID) {
-            throw new InvalidOrderStatusError(
-                'El pedido debe estar pagado para ser despachado.',
-            );
-        }
-
-        if (orderItems.length === 0) {
-            throw new InvalidOrderStatusError(
-                'El pedido no contiene productos.',
-            );
-        }
-
-        if (orderItems.some(item => !item.isPrepared)) {
-            throw new InvalidOrderStatusError(
-                'Todos los productos deben estar preparados antes del despacho.',
-            );
-        }
-
-        const now = new Date();
-
-        order.status = OrderStatus.SHIPPED;
-        order.shippedAt = now;
-        order.updatedAt = now;
-
-        await manager.save(OrderEntity, order);
-
-        return OrderMapper.toResponseDto(
-            order,
-            orderItems,
-        );
+    if (order.paymentStatus !== PaymentStatus.PAID) {
+      throw new InvalidOrderStatusError('El pedido debe estar pagado.');
     }
 
-    private async deliverOrder(order: OrderEntity, orderItems: OrderItemEntity[], manager: EntityManager): Promise<OrderResponseDto> {
-        if (order.status !== OrderStatus.SHIPPED) {
-            throw new InvalidOrderStatusError(
-                'Solo se pueden entregar pedidos despachados.',
-            );
-        }
-
-        if (order.paymentStatus !== PaymentStatus.PAID) {
-            throw new InvalidOrderStatusError(
-                'El pedido debe estar pagado para ser entregado.',
-            );
-        }
-
-        if (orderItems.length === 0) {
-            throw new InvalidOrderStatusError(
-                'El pedido no contiene productos.',
-            );
-        }
-
-        const now = new Date();
-
-        order.status = OrderStatus.DELIVERED;
-        order.deliveredAt = now;
-        order.updatedAt = now;
-
-        const response = OrderMapper.toResponseDto(order, orderItems);
-
-        await manager.save(OrderEntity, order);
-
-        if (response.estimatedGreenPoints > 0) {
-
-            await manager.save(GreenPointMovementEntity, {
-                customerId: order.customerId,
-                type: GreenPointMovementType.PURCHASE,
-                points: response.estimatedGreenPoints,
-                orderId: order.id,
-                returnId: null,
-                reviewId: null,
-                description: 'Puntos verdes por compra entregada',
-                createdAt: now,
-            });
-        }
-        return response;
+    if (orderItems.length === 0) {
+      throw new InvalidOrderStatusError('El pedido no contiene productos.');
     }
-    async prepareOrderItem(producerId: number, orderId: number, itemId: number, userId: number): Promise<ProducerOrderDetailDto> {
 
-        if (!Number.isInteger(orderId) || orderId <= 0 ||
-            !Number.isInteger(itemId) || itemId <= 0) {
+    order.status = targetStatus;
+    order.updatedAt = new Date();
 
-            throw new BadRequestException(
-                'Los identificadores deben ser números enteros positivos.',
-            );
-        }
+    await manager.save(OrderEntity, order);
 
-        return this.dataSource.transaction(async manager => {
+    return OrderMapper.toResponseDto(order, orderItems);
+  }
 
-            await this.producersService.validateOwnership(producerId, userId, manager);
+  private async shipOrder(
+    order: OrderEntity,
+    orderItems: OrderItemEntity[],
+    dto: UpdateOrderStatusDto,
+    manager: EntityManager,
+  ): Promise<OrderResponseDto> {
+    if (order.status !== OrderStatus.READY_TO_SHIP) {
+      throw new InvalidOrderStatusError('Solo se pueden despachar pedidos listos para despacho.');
+    }
 
-            const order = await manager.findOne(OrderEntity, {
-                where: {
-                    id: orderId,
-                },
-                lock: {
-                    mode: 'pessimistic_write',
-                },
-            });
+    if (order.paymentStatus !== PaymentStatus.PAID) {
+      throw new InvalidOrderStatusError('El pedido debe estar pagado para ser despachado.');
+    }
 
-            if (!order) {
-                throw new OrderNotFoundError();
-            }
+    if (orderItems.length === 0) {
+      throw new InvalidOrderStatusError('El pedido no contiene productos.');
+    }
 
-            const orderItems = await this.findItemsByProducer(
-                producerId,
-                [orderId],
-                manager,
-            );
+    if (!dto.shippingCarrier?.trim() || !dto.trackingNumber?.trim()) {
+      throw new InvalidRequestError('El transportista y el numero de seguimiento son obligatorios.');
+    }
 
-            if (orderItems.length === 0) {
-                throw new OrderNotFoundError();
-            }
+    const now = new Date();
 
-            const item = orderItems.find(
-                item => item.id === itemId,
-            );
+    order.status = OrderStatus.SHIPPED;
+    order.shippingCarrier = dto.shippingCarrier.trim();
+    order.trackingNumber = dto.trackingNumber.trim();
+    order.shippedAt = now;
+    order.updatedAt = now;
 
-            if (!item) {
-                throw new OrderItemNotFoundError();
-            }
+    await manager.save(OrderEntity, order);
 
-            const allowedStatuses = [
-                OrderStatus.CONFIRMED,
-                OrderStatus.PREPARING,
-            ];
+    return OrderMapper.toResponseDto(order, orderItems);
+  }
 
-            if (!allowedStatuses.includes(order.status)) {
-                throw new InvalidOrderStatusError(
-                    'El estado actual del pedido no permite preparar sus productos.',
-                );
-            }
+  private async deliverOrder(
+    order: OrderEntity,
+    orderItems: OrderItemEntity[],
+    manager: EntityManager,
+  ): Promise<OrderResponseDto> {
+    if (order.status !== OrderStatus.SHIPPED) {
+      throw new InvalidOrderStatusError('Solo se pueden entregar pedidos despachados.');
+    }
 
-            if (item.isPrepared) {
-                return OrderMapper.toProducerDetailDto(
-                    order,
-                    orderItems,
-                );
-            }
+    if (order.paymentStatus !== PaymentStatus.PAID) {
+      throw new InvalidOrderStatusError('El pedido debe estar pagado para ser entregado.');
+    }
 
-            const now = new Date();
+    if (orderItems.length === 0) {
+      throw new InvalidOrderStatusError('El pedido no contiene productos.');
+    }
 
-            item.isPrepared = true;
-            item.preparedAt = now;
+    const now = new Date();
 
-            await manager.save(OrderItemEntity, item);
+    order.status = OrderStatus.DELIVERED;
+    order.deliveredAt = now;
+    order.updatedAt = now;
 
-            if (order.status === OrderStatus.CONFIRMED) {
-                order.status = OrderStatus.PREPARING;
-            }
+    const response = OrderMapper.toResponseDto(order, orderItems);
 
-            order.updatedAt = now;
+    await manager.save(OrderEntity, order);
 
-            await manager.save(OrderEntity, order);
+    if (response.estimatedGreenPoints > 0) {
+      await manager.save(GreenPointMovementEntity, {
+        customerId: order.customerId,
+        type: GreenPointMovementType.PURCHASE,
+        points: response.estimatedGreenPoints,
+        orderId: order.id,
+        returnId: null,
+        reviewId: null,
+        description: 'Puntos verdes por compra entregada',
+        createdAt: now,
+      });
+    }
+    return response;
+  }
+  async findOrderByProducer(producerId: number, orderId: number, userId: number): Promise<ProducerOrderDetailDto> {
+    await this.producersService.validateOwnership(producerId, userId);
 
-            return OrderMapper.toProducerDetailDto(
-                order,
-                orderItems,
-            );
+    const order = await this.dataSource.manager.findOne(OrderEntity, {
+      where: {
+        id: orderId,
+      },
+    });
+
+    if (!order) {
+      throw new OrderNotFoundError();
+    }
+
+    const orderItems = await this.findItemsByProducer(producerId, [order.id]);
+
+    if (orderItems.length === 0) {
+      throw new OrderNotFoundError();
+    }
+
+    return OrderMapper.toProducerDetailDto(order, orderItems);
+  }
+
+  private async findItemsByProducer(
+    producerId: number,
+    orderIds: number[],
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<OrderItemEntity[]> {
+    if (orderIds.length === 0) {
+      return [];
+    }
+
+    return manager
+      .createQueryBuilder(OrderItemEntity, 'item')
+      .innerJoin(ProductEntity, 'product', 'product.id = item.productId')
+      .where('product.producerId = :producerId', {
+        producerId,
+      })
+      .andWhere('item.orderId IN (:...orderIds)', {
+        orderIds,
+      })
+      .orderBy('item.id', 'ASC')
+      .getMany();
+  }
+
+  private async findShippingAddress(
+    customerId: number,
+    addressId: number,
+    manager: EntityManager,
+  ): Promise<AddressEntity> {
+    const address = await manager.findOne(AddressEntity, {
+      where: {
+        id: addressId,
+        customerId,
+        isActive: true,
+      },
+    });
+
+    if (!address) {
+      throw new AddressNotFoundError();
+    }
+
+    return address;
+  }
+
+  private async findItemsByOrders(
+    orderIds: number[],
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<OrderItemEntity[]> {
+    if (orderIds.length === 0) {
+      return [];
+    }
+
+    return manager.find(OrderItemEntity, {
+      where: {
+        orderId: In(orderIds),
+      },
+      order: {
+        id: 'ASC',
+      },
+    });
+  }
+
+  private async findCart(customerId: number, manager: EntityManager): Promise<CartEntity> {
+    const cart = await manager.findOne(CartEntity, {
+      where: { customerId },
+    });
+
+    if (!cart) {
+      throw new CartNotFoundError();
+    }
+
+    return cart;
+  }
+
+  private async findCartItems(cartId: number, manager: EntityManager): Promise<CartItemEntity[]> {
+    const items = await manager.find(CartItemEntity, {
+      where: {
+        cartId,
+      },
+      relations: {
+        productVariant: true,
+        product: {
+          producer: {
+            user: true,
+          },
+          category: true,
+        },
+      },
+      order: {
+        productId: 'ASC',
+        productVariantId: 'ASC',
+      },
+    });
+
+    if (items.length === 0) {
+      throw new EmptyCartError();
+    }
+
+    return items;
+  }
+
+  private async calculateCheckout(
+    customerId: number,
+    addressId: number,
+    items: CartItemEntity[],
+    greenPointsToRedeem: number,
+    manager: EntityManager,
+    deliveryMethod: DeliveryMethod,
+  ): Promise<CheckoutPreviewResponseDto> {
+    const now = new Date();
+
+    const productIds = items.map((item) => item.productId);
+
+    const images = await manager.find(ProductImageEntity, {
+      where: {
+        productId: In(productIds),
+        isPrimary: true,
+      },
+    });
+
+    const imageMap = new Map(images.map((image) => [image.productId, image.fileId]));
+
+    const responseItems: CheckoutItemResponseDto[] = items.map((item) => {
+      const product = item.product;
+
+      const variant = item.productVariant;
+
+      this.validateProductAvailability(product, variant, item.quantity);
+
+      const unitPrice = this.productsService.getActiveOfferPrice(product, now) ?? product.price;
+
+      const unitGreenPoints = this.productsService.calculateGreenPoints(product.co2Avoided);
+
+      const unitCo2Avoided = Number(product.co2Avoided);
+
+      const subtotal = unitPrice * item.quantity;
+
+      return {
+        itemId: item.id,
+        variantId: variant.id,
+        size: variant.size,
+        color: variant.color,
+        productId: product.id,
+        productName: product.name,
+        producerId: product.producerId,
+        producerName: product.producer.businessName,
+        primaryImageFileId: imageMap.get(product.id) ?? null,
+        primaryImageUrl: imageUrl(imageMap.get(product.id) ?? null),
+        quantity: item.quantity,
+        unitPrice,
+        originalUnitPrice: product.price,
+        subtotal,
+        greenPointDiscount: 0,
+        total: subtotal,
+        unitCo2Avoided,
+        unitGreenPoints,
+        co2Avoided: Number((unitCo2Avoided * item.quantity).toFixed(4)),
+        greenPoints: unitGreenPoints * item.quantity,
+      };
+    });
+
+    const subtotal = responseItems.reduce((total, item) => total + item.subtotal, 0);
+
+    const originalSubtotal = responseItems.reduce((total, item) => total + item.originalUnitPrice * item.quantity, 0);
+
+    const productDiscount = originalSubtotal - subtotal;
+
+    const availableGreenPoints = await this.customersService.getGreenPointsBalance(customerId, manager);
+
+    const maxDiscount = Math.floor((subtotal * this.maxRedemptionPercentage) / 100);
+
+    const maxGreenPointsToRedeem = Math.max(0, Math.min(availableGreenPoints, maxDiscount));
+
+    this.validateRedemption(greenPointsToRedeem, availableGreenPoints, maxDiscount);
+
+    this.distributeDiscount(responseItems, subtotal, greenPointsToRedeem);
+
+    const totalItems = responseItems.reduce((total, item) => total + item.quantity, 0);
+
+    const estimatedGreenPoints = responseItems.reduce((total, item) => total + item.greenPoints, 0);
+
+    const estimatedCo2Avoided = Number(responseItems.reduce((total, item) => total + item.co2Avoided, 0).toFixed(4));
+
+    return {
+      customerId,
+      addressId,
+      deliveryMethod,
+      items: responseItems,
+      totalProducts: new Set(responseItems.map((item) => item.productId)).size,
+      totalItems,
+      subtotal,
+      originalSubtotal,
+      productDiscount,
+      shippingCost: this.shippingCost,
+      availableGreenPoints,
+      maxGreenPointsToRedeem,
+      greenPointsRedeemed: greenPointsToRedeem,
+      remainingGreenPoints: availableGreenPoints - greenPointsToRedeem,
+      estimatedGreenPoints,
+      estimatedCo2Avoided,
+      total: subtotal + this.shippingCost - greenPointsToRedeem,
+    };
+  }
+
+  private validateProductAvailability(
+    product: ProductEntity,
+    variant: ProductVariantEntity,
+    quantity: number,
+  ): asserts product is CompleteProduct {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 3) {
+      throw new InvalidRequestError('La cantidad debe ser un número entero entre 1 y 3.');
+    }
+
+    const producerUser = product.producer.user;
+
+    if (
+      !isCompleteProduct(product) ||
+      product.publicationStatus !== ProductPublicationStatus.PUBLISHED ||
+      product.deletedAt !== null ||
+      product.producer.deletedAt !== null ||
+      !producerUser.isActive ||
+      producerUser.role !== UserRole.PRODUCER
+    ) {
+      throw new ProductUnavailableError(`El producto ${product.name} no está disponible.`);
+    }
+
+    if (!variant || !variant.isActive || variant.productId !== product.id) {
+      throw new ResourceConflictError('La variante seleccionada ya no está disponible.');
+    }
+
+    if (quantity > variant.stock) {
+      throw new InsufficientStockError(product.name);
+    }
+  }
+
+  private validateRedemption(greenPointsToRedeem: number, availableGreenPoints: number, maxDiscount: number): void {
+    if (!Number.isInteger(greenPointsToRedeem) || greenPointsToRedeem < 0) {
+      throw new InvalidRequestError('La cantidad de puntos verdes debe ser un número entero mayor o igual a cero.');
+    }
+
+    if (greenPointsToRedeem === 0) {
+      return;
+    }
+
+    if (greenPointsToRedeem > maxDiscount) {
+      throw new InvalidRequestError('El canje de puntos verdes no puede superar el 20% del subtotal.');
+    }
+
+    if (greenPointsToRedeem > availableGreenPoints) {
+      throw new InsufficientGreenPointsError();
+    }
+  }
+
+  private async paginateOrders(queryBuilder: SelectQueryBuilder<OrderEntity>, query: OrderQueryDto) {
+    const { page, size, sortBy, sortDirection, status } = query;
+
+    if (status !== undefined) {
+      queryBuilder.andWhere('order.status = :status', {
+        status,
+      });
+    }
+
+    const totalElements = await queryBuilder.getCount();
+
+    queryBuilder.orderBy(`order.${sortBy}`, sortDirection);
+
+    if (sortBy !== 'id') {
+      queryBuilder.addOrderBy('order.id', 'ASC');
+    }
+
+    const orders = await queryBuilder
+      .offset(page * size)
+      .limit(size)
+      .getMany();
+
+    const orderItems = await this.findItemsByOrders(orders.map((order) => order.id));
+
+    const content = orders.map((order) =>
+      OrderMapper.toSummaryDto(
+        order,
+        orderItems.filter((item) => item.orderId === order.id),
+      ),
+    );
+
+    return toPage(content, totalElements, { page, size, sortBy, sortDirection });
+  }
+
+  private async cancelOrder(
+    order: OrderEntity,
+    orderItems: OrderItemEntity[],
+    manager: EntityManager,
+  ): Promise<OrderResponseDto> {
+    const allowedStatuses = [OrderStatus.CONFIRMED, OrderStatus.PREPARING, OrderStatus.READY_TO_SHIP];
+
+    if (!allowedStatuses.includes(order.status)) {
+      throw new InvalidOrderStatusError('El estado actual del pedido no permite su cancelación.');
+    }
+
+    const now = new Date();
+
+    if (
+      order.status === OrderStatus.CONFIRMED ||
+      order.status === OrderStatus.PREPARING ||
+      order.status === OrderStatus.READY_TO_SHIP
+    ) {
+      await this.lockProducts(
+        orderItems.map((item) => item.productId),
+        manager,
+      );
+
+      for (const item of orderItems) {
+        await this.productVariantsService.restock(item.productId, item.productVariantId, item.quantity, manager, now);
+      }
+
+      const redemption = await manager.findOne(GreenPointMovementEntity, {
+        where: {
+          orderId: order.id,
+          customerId: order.customerId,
+          type: GreenPointMovementType.REDEMPTION,
+        },
+      });
+
+      if (redemption) {
+        await manager.save(GreenPointMovementEntity, {
+          customerId: order.customerId,
+          type: GreenPointMovementType.REFUND,
+          points: -redemption.points,
+          orderId: order.id,
+          returnId: null,
+          reviewId: null,
+          description: 'Restitución de puntos verdes por cancelación',
+          createdAt: now,
         });
+      }
     }
 
-    async findOrderByProducer(producerId: number, orderId: number, userId: number): Promise<ProducerOrderDetailDto> {
-
-        await this.producersService.validateOwnership(producerId, userId);
-
-        if (!Number.isInteger(orderId) || orderId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
-
-        const order = await this.dataSource.manager.findOne(
-            OrderEntity,
-            {
-                where: {
-                    id: orderId,
-                },
-            },
-        );
-
-        if (!order) {
-            throw new OrderNotFoundError();
-        }
-
-        const orderItems = await this.findItemsByProducer(
-            producerId,
-            [order.id],
-        );
-
-        if (orderItems.length === 0) {
-            throw new OrderNotFoundError();
-        }
-
-        return OrderMapper.toProducerDetailDto(
-            order,
-            orderItems,
-        );
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      order.paymentStatus = PaymentStatus.REFUNDED;
     }
 
-    private async findItemsByProducer(producerId: number, orderIds: number[], manager: EntityManager = this.dataSource.manager): Promise<OrderItemEntity[]> {
+    order.status = OrderStatus.CANCELLED;
+    order.cancelledAt = now;
+    order.updatedAt = now;
 
-        if (orderIds.length === 0) {
-            return [];
-        }
+    await manager.save(OrderEntity, order);
 
-        return manager
-            .createQueryBuilder(OrderItemEntity, 'item')
-            .innerJoin(
-                ProductEntity,
-                'product',
-                'product.id = item.productId',
-            )
-            .where('product.producerId = :producerId', {
-                producerId,
-            })
-            .andWhere('item.orderId IN (:...orderIds)', {
-                orderIds,
-            })
-            .orderBy('item.id', 'ASC')
-            .getMany();
+    return OrderMapper.toResponseDto(order, orderItems);
+  }
+
+  private distributeDiscount(items: CheckoutItemResponseDto[], subtotal: number, greenPointsToRedeem: number): void {
+    if (greenPointsToRedeem === 0) {
+      return;
     }
 
-    private async findShippingAddress(customerId: number, addressId: number, manager: EntityManager): Promise<AddressEntity> {
-        const address = await manager.findOne(AddressEntity, {
-            where: {
-                id: addressId,
-                customerId,
-                isActive: true,
-            },
-        });
+    const totalSubtotal = BigInt(subtotal);
+    const points = BigInt(greenPointsToRedeem);
 
-        if (!address) {
-            throw new AddressNotFoundError();
-        }
+    const distribution = items.map((item) => {
+      const numerator = points * BigInt(item.subtotal);
 
-        return address;
+      const discount = numerator / totalSubtotal;
+
+      const remainder = numerator % totalSubtotal;
+
+      item.greenPointDiscount = Number(discount);
+
+      return {
+        item,
+        remainder,
+      };
+    });
+
+    const assignedDiscount = items.reduce((total, item) => total + item.greenPointDiscount, 0);
+
+    const remainingDiscount = greenPointsToRedeem - assignedDiscount;
+
+    distribution.sort((a, b) => {
+      if (a.remainder > b.remainder) {
+        return -1;
+      }
+
+      if (a.remainder < b.remainder) {
+        return 1;
+      }
+
+      return a.item.productId - b.item.productId || a.item.variantId - b.item.variantId;
+    });
+
+    for (let i = 0; i < remainingDiscount; i++) {
+      distribution[i].item.greenPointDiscount++;
     }
 
-    private async findItemsByOrders(orderIds: number[], manager: EntityManager = this.dataSource.manager): Promise<OrderItemEntity[]> {
-
-        if (orderIds.length === 0) {
-            return [];
-        }
-
-        return manager.find(OrderItemEntity, {
-            where: {
-                orderId: In(orderIds),
-            },
-            order: {
-                id: 'ASC',
-            },
-        });
+    for (const item of items) {
+      item.total = item.subtotal - item.greenPointDiscount;
     }
-
-    private async findCart(customerId: number, manager: EntityManager): Promise<CartEntity> {
-
-        const cart = await manager.findOne(CartEntity, {
-            where: { customerId },
-        });
-
-        if (!cart) {
-            throw new CartNotFoundError();
-        }
-
-        return cart;
-    }
-
-    private async findCartItems(cartId: number, manager: EntityManager): Promise<CartItemEntity[]> {
-
-        const items = await manager.find(CartItemEntity, {
-            where: {
-                cartId,
-            },
-            relations: {
-                product: {
-                    producer: {
-                        user: true,
-                    },
-                    category: true,
-                },
-            },
-            order: {
-                productId: 'ASC',
-            },
-        });
-
-        if (items.length === 0) {
-            throw new EmptyCartError();
-        }
-
-        return items;
-    }
-
-    private async calculateCheckout(customerId: number, addressId: number, items: CartItemEntity[], greenPointsToRedeem: number, manager: EntityManager): Promise<CheckoutPreviewResponseDto> {
-
-        const now = new Date();
-
-        const productIds = items.map(item => item.productId);
-
-        const images = await manager.find(ProductImageEntity, {
-            where: {
-                productId: In(productIds),
-                isPrimary: true,
-            },
-        });
-
-        const imageMap = new Map(images.map(image => [
-            image.productId,
-            image.fileId,
-        ]),
-        );
-
-        const responseItems: CheckoutItemResponseDto[] =
-            items.map(item => {
-
-                const product = item.product;
-
-                this.validateProductAvailability(product, item.quantity);
-
-                const unitPrice = this.productsService.getActiveOfferPrice(product, now) ?? product.price;
-
-                const unitGreenPoints = this.productsService.calculateGreenPoints(product.co2Avoided);
-
-                const unitCo2Avoided = Number(product.co2Avoided);
-
-                const subtotal = unitPrice * item.quantity;
-
-                return {
-                    productId: product.id,
-                    productName: product.name,
-                    producerId: product.producerId,
-                    producerName: product.producer.businessName,
-                    primaryImageFileId:
-                        imageMap.get(product.id) ?? null,
-                    quantity: item.quantity,
-                    unitPrice,
-                    subtotal,
-                    greenPointDiscount: 0,
-                    total: subtotal,
-                    unitCo2Avoided,
-                    unitGreenPoints,
-                    co2Avoided: Number(
-                        (unitCo2Avoided * item.quantity).toFixed(4),
-                    ),
-                    greenPoints:
-                        unitGreenPoints * item.quantity,
-                };
-            });
-
-        const subtotal = responseItems.reduce((total, item) => total + item.subtotal, 0);
-
-        const availableGreenPoints = await this.customersService.getGreenPointsBalance(customerId, manager);
-
-        const maxDiscount = Math.floor(subtotal * this.maxRedemptionPercentage / 100);
-
-        const maxGreenPointsToRedeem = Math.max(0, Math.min(availableGreenPoints, maxDiscount));
-
-        this.validateRedemption(
-            greenPointsToRedeem,
-            availableGreenPoints,
-            maxDiscount,
-        );
-
-        this.distributeDiscount(
-            responseItems,
-            subtotal,
-            greenPointsToRedeem,
-        );
-
-        const totalItems = responseItems.reduce(
-            (total, item) => total + item.quantity,
-            0,
-        );
-
-        const estimatedGreenPoints = responseItems.reduce(
-            (total, item) => total + item.greenPoints,
-            0,
-        );
-
-        const estimatedCo2Avoided = Number(
-            responseItems.reduce(
-                (total, item) => total + item.co2Avoided,
-                0,
-            ).toFixed(4),
-        );
-
-        return {
-            customerId,
-            addressId,
-            items: responseItems,
-            totalProducts: responseItems.length,
-            totalItems,
-            subtotal,
-            shippingCost: this.shippingCost,
-            availableGreenPoints,
-            maxGreenPointsToRedeem,
-            greenPointsRedeemed: greenPointsToRedeem,
-            remainingGreenPoints:
-                availableGreenPoints - greenPointsToRedeem,
-            estimatedGreenPoints,
-            estimatedCo2Avoided,
-            total:
-                subtotal +
-                this.shippingCost -
-                greenPointsToRedeem,
-        };
-    }
-
-    private validateProductAvailability(product: ProductEntity, quantity: number): void {
-
-        if (!Number.isInteger(quantity) ||
-            quantity < 1 ||
-            quantity > 3
-        ) {
-            throw new BadRequestException(
-                'La cantidad debe ser un número entero entre 1 y 3.',
-            );
-        }
-
-        const producerUser = product.producer.user;
-
-        if (
-            !product.isActive ||
-            !producerUser.isActive ||
-            producerUser.role !== UserRole.PRODUCER
-        ) {
-            throw new ConflictException(
-                `El producto ${product.name} no está disponible.`,
-            );
-        }
-
-        if (quantity > product.stock) {
-            throw new InsufficientStockError(product.name);
-        }
-    }
-
-    private validateRedemption(greenPointsToRedeem: number, availableGreenPoints: number, maxDiscount: number): void {
-
-        if (!Number.isInteger(greenPointsToRedeem) ||
-            greenPointsToRedeem < 0
-        ) {
-            throw new BadRequestException(
-                'La cantidad de puntos verdes debe ser un número entero mayor o igual a cero.',
-            );
-        }
-
-        if (greenPointsToRedeem === 0) {
-            return;
-        }
-
-        if (greenPointsToRedeem > maxDiscount) {
-            throw new BadRequestException(
-                'El canje de puntos verdes no puede superar el 20% del subtotal.',
-            );
-        }
-
-        if (greenPointsToRedeem > availableGreenPoints) {
-            throw new InsufficientGreenPointsError();
-        }
-    }
-
-    private async paginateOrders(queryBuilder: SelectQueryBuilder<OrderEntity>, query: OrderQueryDto) {
-
-        const { page, size, sortBy, sortDirection, status } = query;
-
-        const allowedSortFields = [
-            'id',
-            'status',
-            'createdAt',
-            'updatedAt',
-        ];
-
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException(
-                'Campo de ordenamiento inválido.',
-            );
-        }
-
-        if (status !== undefined) {
-            queryBuilder.andWhere('order.status = :status', {
-                status,
-            });
-        }
-
-        const totalElements = await queryBuilder.getCount();
-
-        queryBuilder.orderBy(`order.${sortBy}`, sortDirection);
-
-        if (sortBy !== 'id') {
-            queryBuilder.addOrderBy('order.id', 'ASC');
-        }
-
-        const orders = await queryBuilder
-            .offset(page * size)
-            .limit(size)
-            .getMany();
-
-        const orderItems = await this.findItemsByOrders(
-            orders.map(order => order.id),
-        );
-
-        const content = orders.map(order =>
-            OrderMapper.toSummaryDto(
-                order,
-                orderItems.filter(item => item.orderId === order.id),
-            ),
-        );
-
-        return {
-            content,
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
-    }
-
-    private async cancelOrder(order: OrderEntity, orderItems: OrderItemEntity[], manager: EntityManager): Promise<OrderResponseDto> {
-
-        const allowedStatuses = [
-            OrderStatus.PENDING,
-            OrderStatus.CONFIRMED,
-            OrderStatus.PREPARING,
-        ];
-
-        if (!allowedStatuses.includes(order.status)) {
-            throw new InvalidOrderStatusError(
-                'El estado actual del pedido no permite su cancelación.',
-            );
-        }
-
-        const now = new Date();
-
-        if (order.status === OrderStatus.CONFIRMED ||
-            order.status === OrderStatus.PREPARING) {
-
-            await this.lockProducts(
-                orderItems.map(item => item.productId),
-                manager,
-            );
-
-            for (const item of orderItems) {
-
-                await manager.increment(
-                    ProductEntity,
-                    { id: item.productId },
-                    'stock',
-                    item.quantity,
-                );
-
-                await manager.update(
-                    ProductEntity,
-                    item.productId,
-                    {
-                        updatedAt: now,
-                    },
-                );
-            }
-
-            const redemption = await manager.findOne(
-                GreenPointMovementEntity,
-                {
-                    where: {
-                        orderId: order.id,
-                        customerId: order.customerId,
-                        type: GreenPointMovementType.REDEMPTION,
-                    },
-                },
-            );
-
-            if (redemption) {
-
-                await manager.save(GreenPointMovementEntity, {
-                    customerId: order.customerId,
-                    type: GreenPointMovementType.REFUND,
-                    points: -redemption.points,
-                    orderId: order.id,
-                    returnId: null,
-                    reviewId: null,
-                    description: 'Restitución de puntos verdes por cancelación',
-                    createdAt: now,
-                });
-            }
-        }
-
-        if (order.paymentStatus === PaymentStatus.PAID) {
-            order.paymentStatus = PaymentStatus.REFUNDED;
-        }
-
-        order.status = OrderStatus.CANCELLED;
-        order.cancelledAt = now;
-        order.updatedAt = now;
-
-        await manager.save(OrderEntity, order);
-
-        return OrderMapper.toResponseDto(
-            order,
-            orderItems,
-        );
-    }
-
-    private distributeDiscount(items: CheckoutItemResponseDto[], subtotal: number, greenPointsToRedeem: number): void {
-        if (greenPointsToRedeem === 0) {
-            return;
-        }
-
-        const totalSubtotal = BigInt(subtotal);
-        const points = BigInt(greenPointsToRedeem);
-
-        const distribution = items.map(item => {
-
-            const numerator =
-                points * BigInt(item.subtotal);
-
-            const discount = numerator / totalSubtotal;
-
-            const remainder = numerator % totalSubtotal;
-
-            item.greenPointDiscount = Number(discount);
-
-            return {
-                item,
-                remainder,
-            };
-        });
-
-        const assignedDiscount = items.reduce(
-            (total, item) =>
-                total + item.greenPointDiscount,
-            0,
-        );
-
-        const remainingDiscount =
-            greenPointsToRedeem - assignedDiscount;
-
-        distribution.sort((a, b) => {
-
-            if (a.remainder > b.remainder) {
-                return -1;
-            }
-
-            if (a.remainder < b.remainder) {
-                return 1;
-            }
-
-            return a.item.productId - b.item.productId;
-        });
-
-        for (let i = 0; i < remainingDiscount; i++) {
-            distribution[i].item.greenPointDiscount++;
-        }
-
-        for (const item of items) {
-            item.total =
-                item.subtotal - item.greenPointDiscount;
-        }
-    }
+  }
 }

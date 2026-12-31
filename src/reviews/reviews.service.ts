@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { InvalidRequestError } from '../common/errors/domain.error';
+import { toPage } from '../common/utils/to-page';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { ReviewEntity } from '../models/review.entity';
@@ -21,256 +23,180 @@ import { ReviewMapper } from './review.mapper';
 
 @Injectable()
 export class ReviewsService {
+  private readonly reviewGreenPoints = 5;
 
-    private readonly reviewGreenPoints = 5;
+  constructor(
+    private readonly customersService: CustomersService,
+    private readonly dataSource: DataSource,
+  ) {}
 
-    constructor(
-        private readonly customersService: CustomersService,
-        private readonly dataSource: DataSource) { }
+  async findAll(customerId: number, pagination: PaginationDto, userId: number) {
+    await this.customersService.validateOwnership(customerId, userId, true);
 
-    async findAll(customerId: number, pagination: PaginationDto, userId: number) {
+    const { page, size, sortBy, sortDirection } = pagination;
 
-        await this.customersService.validateOwnership(customerId, userId, true);
+    const queryBuilder = this.dataSource.manager
+      .createQueryBuilder(ReviewEntity, 'review')
+      .innerJoinAndSelect('review.product', 'product')
+      .where('review.customerId = :customerId', {
+        customerId,
+      });
 
-        const {
-            page,
-            size,
-            sortBy,
-            sortDirection,
-        } = pagination;
+    const totalElements = await queryBuilder.getCount();
 
-        const allowedSortFields = [
-            'id',
-            'rating',
-            'createdAt',
-            'updatedAt',
-        ];
+    queryBuilder.orderBy(`review.${sortBy}`, sortDirection);
 
-        if (!allowedSortFields.includes(sortBy)) {
-            throw new BadRequestException(
-                'Campo de ordenamiento inválido.',
-            );
-        }
-
-        const queryBuilder = this.dataSource.manager
-            .createQueryBuilder(ReviewEntity, 'review')
-            .innerJoinAndSelect('review.product', 'product')
-            .where('review.customerId = :customerId', {
-                customerId,
-            });
-
-        const totalElements = await queryBuilder.getCount();
-
-        queryBuilder.orderBy(
-            `review.${sortBy}`,
-            sortDirection,
-        );
-
-        if (sortBy !== 'id') {
-            queryBuilder.addOrderBy('review.id', 'ASC');
-        }
-
-        const reviews = await queryBuilder
-            .skip(page * size)
-            .take(size)
-            .getMany();
-
-        const content = reviews.map(review =>
-            ReviewMapper.toResponseDto(review),
-        );
-
-        return {
-            content,
-            page,
-            size,
-            totalElements,
-            totalPages: Math.ceil(totalElements / size),
-            sortBy,
-            sortDirection,
-        };
+    if (sortBy !== 'id') {
+      queryBuilder.addOrderBy('review.id', 'ASC');
     }
 
-    async create(customerId: number, dto: CreateReviewDto, userId: number): Promise<CustomerReviewDto> {
+    const reviews = await queryBuilder
+      .skip(page * size)
+      .take(size)
+      .getMany();
 
-        return this.dataSource.transaction(async manager => {
+    const content = reviews.map((review) => ReviewMapper.toResponseDto(review));
 
-            await this.customersService.validateOwnership(
-                customerId,
-                userId,
-                true,
-                manager,
-            );
+    return toPage(content, totalElements, { page, size, sortBy, sortDirection });
+  }
 
-            await this.lockCustomer(customerId, manager);
+  async create(customerId: number, dto: CreateReviewDto, userId: number): Promise<CustomerReviewDto> {
+    return this.dataSource.transaction(async (manager) => {
+      await this.customersService.validateOwnership(customerId, userId, true, manager);
 
-            await this.customersService.validateOwnership(
-                customerId,
-                userId,
-                true,
-                manager,
-            );
+      await this.lockCustomer(customerId, manager);
 
-            const product = await manager.findOne(ProductEntity, {
-                where: {
-                    id: dto.productId,
-                },
-            });
+      await this.customersService.validateOwnership(customerId, userId, true, manager);
 
-            if (!product) {
-                throw new ProductNotFoundError();
-            }
+      const product = await manager.findOne(ProductEntity, {
+        where: {
+          id: dto.productId,
+        },
+      });
 
-            const existingReview = await manager.findOne(
-                ReviewEntity,
-                {
-                    where: {
-                        customerId,
-                        productId: dto.productId,
-                    },
-                },
-            );
+      if (!product) {
+        throw new ProductNotFoundError();
+      }
 
-            if (existingReview) {
-                throw new ReviewAlreadyExistsError();
-            }
+      const existingReview = await manager.findOne(ReviewEntity, {
+        where: {
+          customerId,
+          productId: dto.productId,
+        },
+      });
 
-            await this.validateDeliveredPurchase(
-                customerId,
-                dto.productId,
-                manager,
-            );
+      if (existingReview) {
+        throw new ReviewAlreadyExistsError();
+      }
 
-            const now = new Date();
+      await this.validateDeliveredPurchase(customerId, dto.productId, manager);
 
-            const review = await manager.save(ReviewEntity, {
-                customerId,
-                productId: product.id,
-                rating: dto.rating,
-                comment: dto.comment?.trim() || null,
-                createdAt: now,
-                updatedAt: now,
-            });
+      const now = new Date();
 
-            await manager.save(GreenPointMovementEntity, {
-                customerId,
-                type: GreenPointMovementType.REVIEW,
-                points: this.reviewGreenPoints,
-                orderId: null,
-                returnId: null,
-                reviewId: review.id,
-                description: 'Puntos verdes por valoración de producto',
-                createdAt: now,
-            });
+      const review = await manager.save(ReviewEntity, {
+        customerId,
+        productId: product.id,
+        rating: dto.rating,
+        comment: dto.comment?.trim() || null,
+        createdAt: now,
+        updatedAt: now,
+      });
 
-            review.product = product;
+      await manager.save(GreenPointMovementEntity, {
+        customerId,
+        type: GreenPointMovementType.REVIEW,
+        points: this.reviewGreenPoints,
+        orderId: null,
+        returnId: null,
+        reviewId: review.id,
+        description: 'Puntos verdes por valoración de producto',
+        createdAt: now,
+      });
 
-            return ReviewMapper.toResponseDto(review);
-        });
+      review.product = product;
+
+      return ReviewMapper.toResponseDto(review);
+    });
+  }
+
+  async update(customerId: number, reviewId: number, dto: UpdateReviewDto, userId: number): Promise<CustomerReviewDto> {
+    if (dto.rating === undefined && dto.comment === undefined) {
+      throw new InvalidRequestError('Debe proporcionar una calificación o un comentario.');
     }
 
-    async update(customerId: number, reviewId: number, dto: UpdateReviewDto, userId: number): Promise<CustomerReviewDto> {
+    return this.dataSource.transaction(async (manager) => {
+      await this.customersService.validateOwnership(customerId, userId, true, manager);
 
-        if (!Number.isInteger(reviewId) || reviewId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
+      await this.lockCustomer(customerId, manager);
 
-        if (
-            dto.rating === undefined &&
-            dto.comment === undefined
-        ) {
-            throw new BadRequestException(
-                'Debe proporcionar una calificación o un comentario.',
-            );
-        }
+      await this.customersService.validateOwnership(customerId, userId, true, manager);
 
-        return this.dataSource.transaction(async manager => {
+      const review = await manager.findOne(ReviewEntity, {
+        where: {
+          id: reviewId,
+          customerId,
+        },
+        relations: {
+          product: true,
+        },
+      });
 
-            await this.customersService.validateOwnership(
-                customerId,
-                userId,
-                true,
-                manager,
-            );
+      if (!review) {
+        throw new ReviewNotFoundError();
+      }
 
-            await this.lockCustomer(customerId, manager);
+      if (dto.rating !== undefined) {
+        review.rating = dto.rating;
+      }
 
-            await this.customersService.validateOwnership(
-                customerId,
-                userId,
-                true,
-                manager,
-            );
+      if (dto.comment !== undefined) {
+        review.comment = dto.comment?.trim() || null;
+      }
 
-            const review = await manager.findOne(ReviewEntity, {
-                where: {
-                    id: reviewId,
-                    customerId,
-                },
-                relations: {
-                    product: true,
-                },
-            });
+      review.updatedAt = new Date();
 
-            if (!review) {
-                throw new ReviewNotFoundError();
-            }
+      await manager.save(ReviewEntity, review);
 
-            if (dto.rating !== undefined) {
-                review.rating = dto.rating;
-            }
+      return ReviewMapper.toResponseDto(review);
+    });
+  }
 
-            if (dto.comment !== undefined) {
-                review.comment = dto.comment?.trim() || null;
-            }
+  private async validateDeliveredPurchase(
+    customerId: number,
+    productId: number,
+    manager: EntityManager,
+  ): Promise<void> {
+    const purchase = await manager
+      .createQueryBuilder(OrderItemEntity, 'item')
+      .innerJoin(OrderEntity, 'order', 'order.id = item.orderId')
+      .where('order.customerId = :customerId', {
+        customerId,
+      })
+      .andWhere('item.productId = :productId', {
+        productId,
+      })
+      .andWhere('order.status = :status', {
+        status: OrderStatus.DELIVERED,
+      })
+      .getOne();
 
-            review.updatedAt = new Date();
-
-            await manager.save(ReviewEntity, review);
-
-            return ReviewMapper.toResponseDto(review);
-        });
+    if (!purchase) {
+      throw new ReviewNotAllowedError();
     }
+  }
 
-    private async validateDeliveredPurchase(customerId: number, productId: number, manager: EntityManager): Promise<void> {
+  private async lockCustomer(customerId: number, manager: EntityManager): Promise<void> {
+    const customer = await manager.findOne(CustomerEntity, {
+      where: {
+        id: customerId,
+      },
+      lock: {
+        mode: 'pessimistic_write',
+      },
+    });
 
-        const purchase = await manager
-            .createQueryBuilder(OrderItemEntity, 'item')
-            .innerJoin(
-                OrderEntity,
-                'order',
-                'order.id = item.orderId',
-            )
-            .where('order.customerId = :customerId', {
-                customerId,
-            })
-            .andWhere('item.productId = :productId', {
-                productId,
-            })
-            .andWhere('order.status = :status', {
-                status: OrderStatus.DELIVERED,
-            })
-            .getOne();
-
-        if (!purchase) {
-            throw new ReviewNotAllowedError();
-        }
+    if (!customer) {
+      throw new CustomerNotFoundError();
     }
-
-    private async lockCustomer(customerId: number, manager: EntityManager): Promise<void> {
-
-        const customer = await manager.findOne(CustomerEntity, {
-            where: {
-                id: customerId,
-            },
-            lock: {
-                mode: 'pessimistic_write',
-            },
-        });
-
-        if (!customer) {
-            throw new CustomerNotFoundError();
-        }
-    }
+  }
 }

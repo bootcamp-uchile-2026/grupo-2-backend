@@ -1,7 +1,8 @@
-export class InvalidReturnError extends Error {
+import { BusinessRuleError } from './domain.error';
 
-    constructor(message: string) {
-        super(message);
-        this.name = 'InvalidReturnError';
-    }
+export class InvalidReturnError extends BusinessRuleError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidReturnError';
+  }
 }

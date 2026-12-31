@@ -11,7 +11,7 @@ services:
     volumes:
       - ecotienda-postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -19,21 +19,30 @@ services:
       - ecotienda-net
 
   backend:
-    image: sebackend/ecotienda-backend:v3.0.1
+    image: sebackend/ecotienda-backend:4.0.0
     container_name: ecotienda-api
     restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     env_file:
       - .env
     environment:
       NODE_ENV: production
+      COOKIE_SECURE: "true"
+      DEMO_SEED_ENABLED: "false"
       PORT: 3000
       DB_HOST: db-postgres
       DB_PORT: 5432
       BASE_ARCHIVOS: /app/ARCHIVOS
+      LOG_DIR: /app/logs
     volumes:
-      - /home/bootcamp/storage/ecotienda:/app/ARCHIVOS
+      - ${STORAGE_DIR:-/home/bootcamp/storage/ecotienda}:/app/ARCHIVOS
+      - ${LOGS_DIR:-/home/bootcamp/storage/ecotienda-logs}:/app/logs
     ports:
-      - "3004:3000"
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
     depends_on:
       db-postgres:
         condition: service_healthy

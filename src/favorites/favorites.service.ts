@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { FavoriteEntity } from '../models/favorite.entity';
@@ -10,68 +10,53 @@ import { FavoriteNotFoundError } from '../common/errors/favorite-not-found.error
 
 @Injectable()
 export class FavoritesService {
+  constructor(
+    @InjectRepository(FavoriteEntity)
+    private readonly favoriteRepository: Repository<FavoriteEntity>,
+    private readonly customersService: CustomersService,
+    private readonly productsService: ProductsService,
+  ) {}
 
-    constructor(
-        @InjectRepository(FavoriteEntity)
-        private readonly favoriteRepository: Repository<FavoriteEntity>,
-        private readonly customersService: CustomersService,
-        private readonly productsService: ProductsService) {}
+  async findAll(customerId: number, userId: number): Promise<FavoriteProductDto[]> {
+    await this.customersService.validateOwnership(customerId, userId, true);
 
-    async findAll(customerId: number, userId: number): Promise<FavoriteProductDto[]> {
+    return this.productsService.findFavoriteProducts(customerId);
+  }
 
-        await this.customersService.validateOwnership(
-            customerId, userId, true,
-        );
+  async add(customerId: number, productId: number, userId: number): Promise<FavoriteProductDto> {
+    await this.customersService.validateOwnership(customerId, userId, true);
 
-        return this.productsService.findFavoriteProducts(customerId);
+    const product = await this.productsService.findFavoriteProduct(productId);
+
+    const existingFavorite = await this.favoriteRepository.findOne({
+      where: {
+        customerId,
+        productId,
+      },
+    });
+
+    if (existingFavorite) {
+      throw new FavoriteAlreadyExistsError();
     }
 
-    async add(customerId: number, productId: number, userId: number): Promise<FavoriteProductDto> {
+    await this.favoriteRepository.insert({
+      customerId,
+      productId,
+    });
 
-        await this.customersService.validateOwnership(
-            customerId, userId, true,
-        );
+    return product;
+  }
 
-        const product = await this.productsService.findFavoriteProduct(productId);
+  async remove(customerId: number, productId: number, userId: number): Promise<void> {
+    await this.customersService.validateOwnership(customerId, userId, true);
 
-        const existingFavorite = await this.favoriteRepository.findOne({
-            where: {
-                customerId,
-                productId,
-            },
-        });
+    const result = await this.favoriteRepository.delete({
+      customerId,
+      productId,
+    });
 
-        if (existingFavorite) {
-            throw new FavoriteAlreadyExistsError();
-        }
-
-        await this.favoriteRepository.insert({
-            customerId,
-            productId,
-        });
-
-        return product;
+    if (result.affected === 0) {
+      throw new FavoriteNotFoundError();
     }
-
-    async remove(customerId: number, productId: number, userId: number): Promise<void> {
-
-        if (!Number.isInteger(productId) || productId <= 0) {
-            throw new BadRequestException(
-                'El identificador debe ser un número entero positivo.',
-            );
-        }
-
-        await this.customersService.validateOwnership(
-            customerId, userId, true,
-        );
-
-        const result = await this.favoriteRepository.delete({
-            customerId,
-            productId,
-        });
-
-        if (result.affected === 0) {
-            throw new FavoriteNotFoundError();
-        }
-    }
+  }
 }

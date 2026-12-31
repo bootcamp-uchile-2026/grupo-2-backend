@@ -1,5 +1,23 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBearerAuth, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import type { AuthUser } from '../common/types/auth-user';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Body, Controller, Delete, Get, Param, Post, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiCookieAuth,
+  ApiBody,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiNoContentResponse,
+} from '@nestjs/swagger';
 import { FavoritesService } from './favorites.service';
 import { AddFavoriteDto } from '../dto/add-favorite.dto';
 import { FavoriteProductDto } from '../dto/favorite-product.dto';
@@ -12,11 +30,11 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 @ApiTags('Favorites')
 @Controller('customers/:customerId/favorites')
 @ApiBearerAuth()
+@ApiCookieAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.CUSTOMER)
 export class FavoritesController {
-
-  constructor(private readonly favoritesService: FavoritesService) { }
+  constructor(private readonly favoritesService: FavoritesService) {}
 
   @Get()
   @ApiParam({
@@ -31,19 +49,14 @@ export class FavoritesController {
     type: FavoriteProductDto,
     isArray: true,
   })
-  @ApiBadRequestResponse({
-    description: 'Identificador inválido.',
-  })
-  @ApiUnauthorizedResponse({
-    description: 'Token inválido o inexistente.',
-  })
-  @ApiForbiddenResponse({
-    description: 'Cliente inactivo o acceso denegado.',
-  })
-  @ApiNotFoundResponse({
-    description: 'Cliente no encontrado.',
-  })
-  findAll(@Param('customerId', ParseIntPipe) customerId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<FavoriteProductDto[]> {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente no encontrado.' })
+  findAll(
+    @Param('customerId', ParseIdPipe) customerId: number,
+    @CurrentUser() user: AuthUser,
+  ): Promise<FavoriteProductDto[]> {
     return this.favoritesService.findAll(customerId, user.id);
   }
 
@@ -60,30 +73,21 @@ export class FavoritesController {
     description: 'Producto agregado correctamente.',
     type: FavoriteProductDto,
   })
-  @ApiBadRequestResponse({
-    description: 'Identificador o datos inválidos.',
-  })
-  @ApiUnauthorizedResponse({
-    description: 'Token inválido o inexistente.',
-  })
-  @ApiForbiddenResponse({
-    description: 'Cliente inactivo o acceso denegado.',
-  })
-  @ApiNotFoundResponse({
-    description: 'Cliente o producto no encontrado.',
-  })
-  @ApiConflictResponse({
-    description: 'El producto ya está en favoritos.',
-  })
-  add(@Param('customerId', ParseIntPipe) customerId: number,@Body() dto: AddFavoriteDto, @CurrentUser() user: { id: number; role: UserRole }): Promise<FavoriteProductDto> {
-    return this.favoritesService.add(
-      customerId,
-      dto.productId,
-      user.id,
-    );
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador o datos inválidos.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o producto no encontrado.' })
+  @ApiConflictResponse({ type: ErrorResponseDto, description: 'El producto ya está en favoritos.' })
+  add(
+    @Param('customerId', ParseIdPipe) customerId: number,
+    @Body() dto: AddFavoriteDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<FavoriteProductDto> {
+    return this.favoritesService.add(customerId, dto.productId, user.id);
   }
 
   @Delete(':productId')
+  @HttpCode(HttpStatus.NO_CONTENT)
   @ApiParam({
     name: 'customerId',
     type: Number,
@@ -97,26 +101,18 @@ export class FavoritesController {
     description: 'Identificador del producto.',
   })
   @ApiOperation({ summary: 'Eliminar un producto de favoritos' })
-  @ApiOkResponse({
+  @ApiNoContentResponse({
     description: 'Favorito eliminado correctamente.',
   })
-  @ApiBadRequestResponse({
-    description: 'Identificador inválido.',
-  })
-  @ApiUnauthorizedResponse({
-    description: 'Token inválido o inexistente.',
-  })
-  @ApiForbiddenResponse({
-    description: 'Cliente inactivo o acceso denegado.',
-  })
-  @ApiNotFoundResponse({
-    description: 'Cliente o favorito no encontrado.',
-  })
-  remove(@Param('customerId', ParseIntPipe) customerId: number,@Param('productId', ParseIntPipe) productId: number, @CurrentUser() user: { id: number; role: UserRole }): Promise<void> {
-    return this.favoritesService.remove(
-      customerId,
-      productId,
-      user.id,
-    );
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido.' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Token inválido o inexistente.' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Cliente inactivo o acceso denegado.' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente o favorito no encontrado.' })
+  remove(
+    @Param('customerId', ParseIdPipe) customerId: number,
+    @Param('productId', ParseIdPipe) productId: number,
+    @CurrentUser() user: AuthUser,
+  ): Promise<void> {
+    return this.favoritesService.remove(customerId, productId, user.id);
   }
 }

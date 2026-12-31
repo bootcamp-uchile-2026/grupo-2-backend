@@ -1,7 +1,8 @@
-export class InvalidProductError extends Error {
+import { BusinessRuleError } from './domain.error';
 
-    constructor(message: string) {
-        super(message);
-        this.name = 'InvalidProductError';
-    }
+export class InvalidProductError extends BusinessRuleError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidProductError';
+  }
 }

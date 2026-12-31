@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, InternalServerErrorException, Logger, NotFoundException, StreamableFile } from '@nestjs/common';
+import { ImageNotFoundError, InvalidRequestError, UnexpectedDomainError } from '../common/errors/domain.error';
+import { MAX_IMAGE_SIZE } from '../common/decorators/image-upload.decorator';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository, LessThanOrEqual } from 'typeorm';
 import { FileEntity } from '../models/file.entity';
@@ -6,174 +8,329 @@ import { ImagesStorage } from './images.storage';
 import { FileResponseDto } from '../dto/file-response.dto';
 import { UserEntity, UserRole } from '../models/user.entity';
 import { ArticleEntity, ArticleStatus } from '../models/article.entity';
+import { ProductEntity, ProductPublicationStatus } from '../models/product.entity';
 
 @Injectable()
 export class FilesService {
+  private readonly logger = new Logger(FilesService.name);
 
-    private readonly logger = new Logger(FilesService.name);
+  constructor(
+    private readonly imagesStorage: ImagesStorage,
 
-    constructor(
-        private readonly imagesStorage: ImagesStorage,
+    @InjectRepository(FileEntity)
+    private readonly fileRepository: Repository<FileEntity>,
 
-        @InjectRepository(FileEntity)
-        private readonly fileRepository: Repository<FileEntity>,
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
 
-        @InjectRepository(UserEntity)
-        private readonly userRepository: Repository<UserEntity>,
+    @InjectRepository(ArticleEntity)
+    private readonly articleRepository: Repository<ArticleEntity>,
 
-        @InjectRepository(ArticleEntity)
-        private readonly articleRepository: Repository<ArticleEntity>,
-    ) { }
+    @InjectRepository(ProductEntity)
+    private readonly productRepository: Repository<ProductEntity>,
+  ) {}
 
-    validateImage(archivo: Express.Multer.File): void {
-
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.mimetype)) {
-            throw new BadRequestException('Formato de imagen no permitido.');
-        }
-
-        if (archivo.size <= 0 || archivo.size > 5 * 1024 * 1024 || archivo.originalname.length > 255) {
-            throw new BadRequestException('Tamaño o nombre de archivo inválido.');
-        }
+  validateImage(archivo: Express.Multer.File): void {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.mimetype)) {
+      throw new InvalidRequestError('Formato de imagen no permitido.');
     }
 
-    async findPublicFile(fileId: string): Promise<FileResponseDto> {
+    if (archivo.size <= 0 || archivo.size > MAX_IMAGE_SIZE || archivo.originalname.length > 255) {
+      throw new InvalidRequestError('Tamaño o nombre de archivo inválido.');
+    }
+  }
 
-        const file = await this.findExistingFile(fileId);
-        const domain = file.storageKey.split('/')[0];
+  async findPublicFile(fileId: string): Promise<FileResponseDto> {
+    const file = await this.findExistingFile(fileId);
+    await this.validatePublicImage(file);
 
-        if (['productos', 'logos', 'banners', 'categorias'].includes(domain)) {
-            return {
-                id: file.id,
-                url: `/public/${file.storageKey}`,
-                mimeType: file.mimeType,
-            };
-        }
+    return {
+      id: file.id,
+      url: `/files/${file.id}/content`,
+      mimeType: file.mimeType,
+    };
+  }
 
-        if (domain === 'articulos') {
+  private async validatePublicImage(file: FileEntity): Promise<void> {
+    const domain = file.storageKey.split('/')[0];
 
-            await this.validatePublishedCover(file.id);
+    switch (domain) {
+      case 'productos':
+        return this.validatePublishedProductImage(file.id);
+      case 'articulos':
+        return this.validatePublishedCover(file.id);
+      case 'perfiles':
+        return this.validatePublicProducerProfile(file.id);
+      case 'logos':
+      case 'banners':
+        return this.validateProducerImage(file.id, domain);
+      case 'categorias': {
+        const exists = await this.fileRepository.manager
+          .createQueryBuilder()
+          .select('1')
+          .from('categories', 'category')
+          .where('category.image_file_id = :fileId', { fileId: file.id })
+          .getExists();
 
-            return {
-                id: file.id,
-                url: `/files/${file.id}/content`,
-                mimeType: file.mimeType,
-            };
-        }
-
-        throw new NotFoundException('Imagen no encontrada.');
+        if (exists) return;
+        break;
+      }
     }
 
-    private async findExistingFile(fileId: string): Promise<FileEntity> {
+    throw new ImageNotFoundError('Imagen no encontrada.');
+  }
 
-        const file = await this.fileRepository.findOne({
-            where: { id: fileId },
-        });
+  private async validateProducerImage(fileId: string, domain: 'logos' | 'banners'): Promise<void> {
+    const column = domain === 'logos' ? 'logo_file_id' : 'banner_file_id';
 
-        if (!file || !await this.imagesStorage.existsImage(file.storageKey)) {
-            throw new NotFoundException('Imagen no encontrada.');
-        }
+    const exists = await this.userRepository
+      .createQueryBuilder('user')
+      .innerJoin('producers', 'producer', 'producer.user_id = user.id')
+      .where(`producer.${column} = :fileId`, { fileId })
+      .andWhere('user.isActive = true')
+      .andWhere('user.role = :role', { role: UserRole.PRODUCER })
+      .andWhere('producer.deleted_at IS NULL')
+      .getExists();
 
-        return file;
+    if (!exists) {
+      throw new ImageNotFoundError('Imagen no encontrada.');
+    }
+  }
+
+  private async validatePublicProducerProfile(fileId: string): Promise<void> {
+    const exists = await this.userRepository
+      .createQueryBuilder('user')
+      .innerJoin('producers', 'producer', 'producer.user_id = user.id')
+      .where('user.profileFileId = :fileId', { fileId })
+      .andWhere('user.role = :role', { role: UserRole.PRODUCER })
+      .andWhere('user.isActive = true')
+      .andWhere('producer.deleted_at IS NULL')
+      .getExists();
+
+    if (!exists) {
+      throw new ImageNotFoundError('Imagen no encontrada.');
+    }
+  }
+
+  private async findExistingFile(fileId: string): Promise<FileEntity> {
+    const file = await this.fileRepository.findOne({
+      where: { id: fileId },
+    });
+
+    if (!file || !(await this.imagesStorage.existsImage(file.storageKey))) {
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
 
-    private async validatePublishedCover(fileId: string): Promise<void> {
+    return file;
+  }
 
-        const article = await this.articleRepository.findOne({
-            where: {
-                coverFileId: fileId,
-                status: ArticleStatus.PUBLISHED,
-                publishedAt: LessThanOrEqual(new Date()),
-            },
-        });
+  private async validatePublishedProductImage(fileId: string): Promise<void> {
+    const product = await this.productRepository
+      .createQueryBuilder('product')
+      .innerJoin('product_images', 'image', 'image.product_id = product.id')
+      .innerJoin('product.producer', 'producer')
+      .innerJoin('producer.user', 'user')
+      .where('image.file_id = :fileId', { fileId })
+      .andWhere('product.publicationStatus = :status', { status: ProductPublicationStatus.PUBLISHED })
+      .andWhere('product.deletedAt IS NULL')
+      .andWhere('user.isActive = true')
+      .andWhere('producer.deleted_at IS NULL')
+      .andWhere('user.role = :role', { role: UserRole.PRODUCER })
+      .getOne();
 
-        if (!article) {
-            throw new NotFoundException('Imagen no encontrada.');
-        }
+    if (!product) {
+      throw new ImageNotFoundError('Imagen no encontrada.');
+    }
+  }
+
+  private async validateOwnedProductImage(fileId: string, userId: number): Promise<void> {
+    const product = await this.productRepository
+      .createQueryBuilder('product')
+      .innerJoin('product_images', 'image', 'image.product_id = product.id')
+      .innerJoin('product.producer', 'producer')
+      .innerJoin('producer.user', 'user')
+      .where('image.file_id = :fileId', { fileId })
+      .andWhere('user.id = :userId', { userId })
+      .andWhere('user.isActive = true')
+      .andWhere('producer.deleted_at IS NULL')
+      .andWhere('user.role = :role', { role: UserRole.PRODUCER })
+      .andWhere('product.deletedAt IS NULL')
+      .getOne();
+
+    if (!product) {
+      throw new ImageNotFoundError('Imagen no encontrada.');
+    }
+  }
+
+  private async hasOrderImageAccess(fileId: string, userId: number, role: UserRole): Promise<boolean> {
+    const query = this.fileRepository.manager
+      .createQueryBuilder()
+      .select('1')
+      .from('order_items', 'item')
+      .innerJoin('orders', 'o', 'o.id = item.order_id')
+      .where('item.primary_image_file_id = :fileId', { fileId });
+
+    if (role === UserRole.CUSTOMER) {
+      query
+        .innerJoin('customers', 'customer', 'customer.id = o.customer_id')
+        .andWhere('customer.user_id = :userId', { userId });
+    } else if (role === UserRole.PRODUCER) {
+      query
+        .innerJoin('products', 'product', 'product.id = item.product_id')
+        .innerJoin('producers', 'producer', 'producer.id = product.producer_id')
+        .andWhere('producer.user_id = :userId', { userId });
+    } else if (role !== UserRole.ADMIN) {
+      return false;
     }
 
-    async readPublicContent(fileId: string) {
+    return query.getExists();
+  }
 
-        const file = await this.findExistingFile(fileId);
+  private async hasReportImageAccess(fileId: string, userId: number, role: UserRole): Promise<boolean> {
+    const query = this.fileRepository.manager
+      .createQueryBuilder()
+      .select('1')
+      .from('order_reports', 'report')
+      .innerJoin('orders', 'o', 'o.id = report.order_id')
+      .where('report.evidence_file_id = :fileId', { fileId });
 
-        if (!file.storageKey.startsWith('articulos/')) {
-            throw new NotFoundException('Imagen no encontrada.');
-        }
-
-        await this.validatePublishedCover(file.id);
-
-        return {
-            content: await this.imagesStorage.readImage(file.storageKey),
-            mimeType: file.mimeType,
-        };
+    if (role === UserRole.CUSTOMER) {
+      query
+        .innerJoin('customers', 'customer', 'customer.id = o.customer_id')
+        .andWhere('customer.user_id = :userId', { userId });
+    } else if (role !== UserRole.ADMIN) {
+      return false;
     }
 
-    async readPrivateContent(fileId: string, userId: number, role: UserRole) {
+    return query.getExists();
+  }
 
-        const file = await this.findExistingFile(fileId);
-        const domain = file.storageKey.split('/')[0];
+  private async validatePublishedCover(fileId: string): Promise<void> {
+    const article = await this.articleRepository.findOne({
+      where: {
+        coverFileId: fileId,
+        status: ArticleStatus.PUBLISHED,
+        publishedAt: LessThanOrEqual(new Date()),
+      },
+    });
 
-        if (domain === 'perfiles') {
+    if (!article) {
+      throw new ImageNotFoundError('Imagen no encontrada.');
+    }
+  }
 
-            const user = await this.userRepository.findOne({
-                where: { id: userId, profileFileId: file.id, isActive: true },
-            });
+  async readPublicContent(fileId: string) {
+    const file = await this.findExistingFile(fileId);
 
-            if (!user) {
-                throw new NotFoundException('Imagen no encontrada.');
-            }
+    await this.validatePublicImage(file);
 
-        } else if (domain === 'articulos' && role === UserRole.ADMIN) {
+    return {
+      content: await this.imagesStorage.readImage(file.storageKey),
+      mimeType: file.mimeType,
+    };
+  }
 
-            const article = await this.articleRepository.findOne({
-                where: { coverFileId: file.id },
-            });
+  async readPrivateContent(fileId: string, userId: number, role: UserRole) {
+    const file = await this.findExistingFile(fileId);
+    const domain = file.storageKey.split('/')[0];
 
-            if (!article) {
-                throw new NotFoundException('Imagen no encontrada.');
-            }
+    if (domain === 'perfiles') {
+      const query = this.userRepository.createQueryBuilder('user').where('user.profileFileId = :fileId', { fileId });
 
-        } else {
-            throw new NotFoundException('Imagen no encontrada.');
+      if (role !== UserRole.ADMIN) {
+        query.andWhere('user.id = :userId', { userId }).andWhere('user.isActive = true');
+      }
+
+      const user = await query.getOne();
+
+      if (!user) {
+        throw new ImageNotFoundError('Imagen no encontrada.');
+      }
+    } else if (domain === 'logos' || domain === 'banners') {
+      const column = domain === 'logos' ? 'logo_file_id' : 'banner_file_id';
+
+      const query = this.userRepository
+        .createQueryBuilder('user')
+        .innerJoin('producers', 'producer', 'producer.user_id = user.id')
+        .where(`producer.${column} = :fileId`, { fileId })
+        .andWhere('producer.deleted_at IS NULL');
+
+      if (role !== UserRole.ADMIN) {
+        query
+          .andWhere('user.id = :userId', { userId })
+          .andWhere('user.isActive = true')
+          .andWhere('user.role = :role', { role: UserRole.PRODUCER });
+      }
+
+      if (!(await query.getExists())) {
+        throw new ImageNotFoundError('Imagen no encontrada.');
+      }
+    } else if (domain === 'productos') {
+      const hasOrderAccess = await this.hasOrderImageAccess(file.id, userId, role);
+
+      if (!hasOrderAccess) {
+        if (role !== UserRole.PRODUCER) {
+          throw new ImageNotFoundError('Imagen no encontrada.');
         }
 
-        return {
-            content: await this.imagesStorage.readImage(file.storageKey),
-            mimeType: file.mimeType,
-        };
+        await this.validateOwnedProductImage(file.id, userId);
+      }
+    } else if (domain === 'reportes') {
+      if (!(await this.hasReportImageAccess(file.id, userId, role))) {
+        throw new ImageNotFoundError('Imagen no encontrada.');
+      }
+    } else if (domain === 'articulos' && role === UserRole.ADMIN) {
+      const article = await this.articleRepository.findOne({
+        where: { coverFileId: file.id },
+      });
+
+      if (!article) {
+        throw new ImageNotFoundError('Imagen no encontrada.');
+      }
+    } else {
+      throw new ImageNotFoundError('Imagen no encontrada.');
     }
 
-    async saveImage(archivo: Express.Multer.File, domain: 'productos' | 'perfiles' | 'logos' | 'banners' | 'articulos' | 'categorias', manager: EntityManager): Promise<FileEntity> {
+    return {
+      content: await this.imagesStorage.readImage(file.storageKey),
+      mimeType: file.mimeType,
+    };
+  }
 
-        this.validateImage(archivo);
-        let storageKey: string | undefined;
+  async saveImage(
+    archivo: Express.Multer.File,
+    domain: 'productos' | 'perfiles' | 'logos' | 'banners' | 'articulos' | 'categorias' | 'reportes',
+    manager: EntityManager,
+  ): Promise<FileEntity> {
+    this.validateImage(archivo);
+    let storageKey: string | undefined;
 
-        try {
-            storageKey = await this.imagesStorage.saveImage(archivo, domain);
+    try {
+      storageKey = await this.imagesStorage.saveImage(archivo, domain);
 
-            const file = manager.create(FileEntity, {
-                originalName: archivo.originalname,
-                storageKey,
-                mimeType: archivo.mimetype,
-                size: archivo.size,
-            });
+      const file = manager.create(FileEntity, {
+        originalName: archivo.originalname,
+        storageKey,
+        mimeType: archivo.mimetype,
+        size: archivo.size,
+      });
 
-            return await manager.save(file);
+      return await manager.save(file);
+    } catch {
+      if (storageKey) {
+        await this.deletePhysicalImage(storageKey);
+      }
 
-        } catch (error) {
-            if (storageKey) {
-                await this.deletePhysicalImage(storageKey);
-            }
-
-            this.logger.error('Error al almacenar la imagen', error);
-            throw new InternalServerErrorException('No se pudo almacenar la imagen');
-        }
+      this.logger.error('Error al almacenar la imagen');
+      throw new UnexpectedDomainError('No se pudo almacenar la imagen');
     }
+  }
 
-    async deletePhysicalImage(storageKey: string): Promise<void> {
-        try {
-            await this.imagesStorage.deleteImage(storageKey);
-        } catch (error) {
-            this.logger.error(`No se pudo eliminar el archivo ${storageKey}`, error);
-        }
+  async deletePhysicalImage(storageKey: string): Promise<void> {
+    try {
+      await this.imagesStorage.deleteImage(storageKey);
+    } catch {
+      this.logger.error('No se pudo eliminar el archivo físico');
     }
+  }
 }

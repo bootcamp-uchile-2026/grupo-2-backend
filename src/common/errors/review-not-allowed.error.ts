@@ -1,7 +1,8 @@
-export class ReviewNotAllowedError extends Error {
+import { BusinessRuleError } from './domain.error';
 
-    constructor() {
-        super('El cliente solo puede valorar productos de pedidos entregados');
-        this.name = 'ReviewNotAllowedError';
-    }
+export class ReviewNotAllowedError extends BusinessRuleError {
+  constructor() {
+    super('El cliente solo puede valorar productos de pedidos entregados');
+    this.name = 'ReviewNotAllowedError';
+  }
 }

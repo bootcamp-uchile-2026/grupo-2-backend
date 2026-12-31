@@ -1,8 +1,9 @@
-export class ArticleNotFoundError extends Error {
+import { NotFoundError } from './domain.error';
 
-    constructor() {
-        super('Artículo no encontrado');
+export class ArticleNotFoundError extends NotFoundError {
+  constructor() {
+    super('Artículo no encontrado');
 
-        this.name = 'ArticleNotFoundError';
-    }
+    this.name = 'ArticleNotFoundError';
+  }
 }

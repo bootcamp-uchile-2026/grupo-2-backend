@@ -1,7 +1,8 @@
-export class CartNotFoundError extends Error {
+import { NotFoundError } from './domain.error';
 
-    constructor() {
-        super('Carrito no encontrado.');
-        this.name = 'CartNotFoundError'
-    }
+export class CartNotFoundError extends NotFoundError {
+  constructor() {
+    super('Carrito no encontrado.');
+    this.name = 'CartNotFoundError';
+  }
 }

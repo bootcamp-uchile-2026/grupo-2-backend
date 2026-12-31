@@ -1,20 +1,30 @@
-import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ProductReviewQueryDto } from '../dto/product-review-query.dto';
+import { ProductReviewPageDto } from '../dto/product-review-page.dto';
+import { ErrorResponseDto } from '../dto/error-response.dto';
+import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ProductsService } from './products.service';
-import { PaginationDto } from '../dto/pagination.dto';
 import { ProductQueryDto } from '../dto/product-query.dto';
-import { NewProductsQueryDto } from '../dto/new-products-query.dto';
 import { ProductSummaryDto } from '../dto/product-summary.dto';
+import { ProductPageDto } from '../dto/product-page.dto';
 import { ProductDetailDto } from '../dto/product-detail.dto';
 import { BestSellingProductDto } from '../dto/best-selling-product.dto';
-import { ProductGreenFootprintDto } from '../dto/product-green-footprint.dto';
-import { BestSellingProductsQueryDto } from 'src/dto/best-selling-products-query.dto';
+import { ProductGreenFootprintDto, SustainabilityAttributeGroupDto } from '../dto/product-green-footprint.dto';
+import { BestSellingProductsQueryDto } from '../dto/best-selling-products-query.dto';
+import { LimitQueryDto } from '../dto/limit-query.dto';
 
 @ApiTags('Products')
 @Controller('products')
 export class ProductsController {
-
-  constructor(private readonly productsService: ProductsService) { }
+  constructor(private readonly productsService: ProductsService) {}
 
   @Get()
   @ApiOperation({
@@ -22,56 +32,32 @@ export class ProductsController {
   })
   @ApiOkResponse({
     description: 'Catálogo paginado de productos',
+    type: ProductPageDto,
   })
-  @ApiBadRequestResponse({
-    description: 'Parámetros de consulta inválidos',
-  })
-  findAll(@Query() query: ProductQueryDto) {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Parámetros de consulta inválidos' })
+  findAll(@Query() query: ProductQueryDto): Promise<ProductPageDto> {
     return this.productsService.findAll(query);
-  }
-
-  @Get('offers')
-  @ApiOperation({
-    summary: 'Obtener ofertas vigentes paginadas',
-  })
-  @ApiOkResponse({
-    description: 'Listado paginado de ofertas',
-  })
-  @ApiBadRequestResponse({
-    description: 'Parámetros de paginación inválidos',
-  })
-  findProductsOnSale(@Query() pagination: PaginationDto) {
-    return this.productsService.findProductsOnSale(pagination)
   }
 
   @Get('best-sellers')
   @ApiOperation({
     summary: 'Obtener productos más vendidos',
-    description: 'Unidades netas vendidas durante los últimos 30 días, con filtro opcional por categoría.'
+    description: 'Unidades netas vendidas durante los últimos 30 días, con filtro opcional por categoría.',
   })
   @ApiOkResponse({
     type: BestSellingProductDto,
-    isArray: true
+    isArray: true,
   })
-  @ApiBadRequestResponse({
-    description: 'Parámetros de consulta inválidos'
-  })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Parámetros de consulta inválidos' })
   findBestSellingProducts(@Query() query: BestSellingProductsQueryDto): Promise<BestSellingProductDto[]> {
-    return this.productsService.findBestSellingProducts(query.quantity, query.categoryId);
+    return this.productsService.findBestSellingProducts(query.size, query.categoryId);
   }
 
-  @Get('new')
-  @ApiOperation({
-    summary: 'Obtener productos nuevos paginados',
-  })
-  @ApiOkResponse({
-    description: 'Listado paginado de productos nuevos',
-  })
-  @ApiBadRequestResponse({
-    description: 'Parámetros de paginación inválidos',
-  })
-  findNewProducts(@Query() pagination: NewProductsQueryDto) {
-    return this.productsService.findNewProducts(pagination);
+  @Get('sustainability-attributes')
+  @ApiOperation({ summary: 'Obtener catálogo de etiquetas de sustentabilidad agrupadas' })
+  @ApiOkResponse({ type: SustainabilityAttributeGroupDto, isArray: true })
+  findSustainabilityAttributes(): Promise<SustainabilityAttributeGroupDto[]> {
+    return this.productsService.findSustainabilityAttributes();
   }
 
   @Get(':productId')
@@ -86,14 +72,10 @@ export class ProductsController {
   @ApiOkResponse({
     type: ProductDetailDto,
   })
-  @ApiBadRequestResponse({
-    description: 'Identificador inválido',
-  })
-  @ApiNotFoundResponse({
-    description: 'Producto no encontrado',
-  })
-  findOne(@Param('productId', ParseIntPipe) productId: number): Promise<ProductDetailDto> {
-    return this.productsService.findOne(productId)
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Producto no encontrado' })
+  findOne(@Param('productId', ParseIdPipe) productId: number): Promise<ProductDetailDto> {
+    return this.productsService.findOne(productId);
   }
 
   @Get(':productId/green-footprint')
@@ -108,14 +90,10 @@ export class ProductsController {
   @ApiOkResponse({
     type: ProductGreenFootprintDto,
   })
-  @ApiBadRequestResponse({
-    description: 'Identificador inválido',
-  })
-  @ApiNotFoundResponse({
-    description: 'Producto no encontrado',
-  })
-  findGreenFootprint(@Param('productId', ParseIntPipe) productId: number): Promise<ProductGreenFootprintDto> {
-    return this.productsService.findGreenFootprint(productId)
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador inválido' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Producto no encontrado' })
+  findGreenFootprint(@Param('productId', ParseIdPipe) productId: number): Promise<ProductGreenFootprintDto> {
+    return this.productsService.findGreenFootprint(productId);
   }
 
   @Get(':productId/reviews')
@@ -127,18 +105,14 @@ export class ProductsController {
     type: Number,
     example: 65,
   })
-  @ApiOkResponse({
-    description: 'Listado paginado de valoraciones',
-  })
-  @ApiBadRequestResponse({
-    description: 'Parámetros inválidos',
-  })
-  @ApiNotFoundResponse({
-    description: 'Producto no encontrado',
-  })
-  findReviews(@Param('productId', ParseIntPipe) productId: number,
-    @Query() pagination: PaginationDto) {
-    return this.productsService.findReviews(productId, pagination)
+  @ApiOkResponse({ type: ProductReviewPageDto, description: 'Listado paginado de valoraciones' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Parámetros inválidos' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Producto no encontrado' })
+  findReviews(
+    @Param('productId', ParseIdPipe) productId: number,
+    @Query() pagination: ProductReviewQueryDto,
+  ): Promise<ProductReviewPageDto> {
+    return this.productsService.findReviews(productId, pagination);
   }
 
   @Get(':productId/related')
@@ -150,24 +124,16 @@ export class ProductsController {
     type: Number,
     example: 65,
   })
-  @ApiQuery({
-    name: 'quantity',
-    type: Number,
-    required: true,
-    example: 5,
-  })
   @ApiOkResponse({
     type: ProductSummaryDto,
     isArray: true,
   })
-  @ApiBadRequestResponse({
-    description: 'Identificador o cantidad inválida',
-  })
-  @ApiNotFoundResponse({
-    description: 'Producto no encontrado',
-  })
-  findRelatedProducts(@Param('productId', ParseIntPipe) productId: number,
-    @Query('quantity', ParseIntPipe) quantity: number): Promise<ProductSummaryDto[]> {
-    return this.productsService.findRelatedProducts(productId, quantity)
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Identificador o cantidad inválida' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Producto no encontrado' })
+  findRelatedProducts(
+    @Param('productId', ParseIdPipe) productId: number,
+    @Query() query: LimitQueryDto,
+  ): Promise<ProductSummaryDto[]> {
+    return this.productsService.findRelatedProducts(productId, query.size);
   }
 }

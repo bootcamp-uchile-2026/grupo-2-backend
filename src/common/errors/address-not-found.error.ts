@@ -1,7 +1,8 @@
-export class AddressNotFoundError extends Error {
+import { NotFoundError } from './domain.error';
 
-    constructor() {
-        super('Dirección no encontrada.');
-        this.name = 'AddressNotFoundError';
-    }
+export class AddressNotFoundError extends NotFoundError {
+  constructor() {
+    super('Dirección no encontrada.');
+    this.name = 'AddressNotFoundError';
+  }
 }

@@ -3,34 +3,33 @@ import { CustomerEntity } from './customer.entity';
 
 @Entity({ name: 'carts' })
 export class CartEntity {
+  @PrimaryGeneratedColumn('identity')
+  id!: number;
 
-    @PrimaryGeneratedColumn('identity')
-    id: number;
+  @Column({ name: 'customer_id' })
+  customerId!: number;
 
-    @Column({ name: 'customer_id', unique: true })
-    customerId: number;
+  @Column({
+    name: 'created_at',
+    type: 'timestamptz',
+    default: () => 'NOW()',
+  })
+  createdAt!: Date;
 
-    @Column({
-        name: 'created_at',
-        type: 'timestamptz',
-        default: () => 'NOW()',
-    })
-    createdAt: Date;
+  @Column({
+    name: 'updated_at',
+    type: 'timestamptz',
+    default: () => 'NOW()',
+  })
+  updatedAt!: Date;
 
-    @Column({
-        name: 'updated_at',
-        type: 'timestamptz',
-        default: () => 'NOW()',
-    })
-    updatedAt: Date;
-
-    @OneToOne(() => CustomerEntity, {
-        nullable: false,
-        onDelete: 'RESTRICT',
-    })
-    @JoinColumn({
-        name: 'customer_id',
-        foreignKeyConstraintName: 'fk_carts_customer',
-    })
-    customer: CustomerEntity;
+  @OneToOne(() => CustomerEntity, {
+    nullable: false,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({
+    name: 'customer_id',
+    foreignKeyConstraintName: 'fk_carts_customer',
+  })
+  customer!: CustomerEntity;
 }

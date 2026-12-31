@@ -1,5 +1,6 @@
-export class CustomerNotFoundError extends Error {
-    
+import { NotFoundError } from './domain.error';
+
+export class CustomerNotFoundError extends NotFoundError {
   constructor() {
     super('Cliente no encontrado');
 

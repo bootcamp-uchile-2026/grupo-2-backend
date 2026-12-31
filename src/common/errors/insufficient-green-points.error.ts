@@ -1,7 +1,8 @@
-export class InsufficientGreenPointsError extends Error {
+import { ConflictError } from './domain.error';
 
-    constructor() {
-        super('El cliente no dispone de suficientes puntos verdes.');
-        this.name = 'InsufficientGreenPointsError';
-    }
+export class InsufficientGreenPointsError extends ConflictError {
+  constructor() {
+    super('El cliente no dispone de suficientes puntos verdes.');
+    this.name = 'InsufficientGreenPointsError';
+  }
 }

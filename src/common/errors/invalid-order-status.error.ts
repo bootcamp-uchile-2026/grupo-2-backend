@@ -1,7 +1,8 @@
-export class InvalidOrderStatusError extends Error {
+import { ConflictError } from './domain.error';
 
-    constructor(message: string) {
-        super(message);
-        this.name = 'InvalidOrderStatusError';
-    }
+export class InvalidOrderStatusError extends ConflictError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidOrderStatusError';
+  }
 }

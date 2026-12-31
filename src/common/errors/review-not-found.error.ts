@@ -1,7 +1,8 @@
-export class ReviewNotFoundError extends Error {
+import { NotFoundError } from './domain.error';
 
-    constructor() {
-        super('Valoración no encontrada');
-        this.name = 'ReviewNotFoundError';
-    }
+export class ReviewNotFoundError extends NotFoundError {
+  constructor() {
+    super('Valoración no encontrada');
+    this.name = 'ReviewNotFoundError';
+  }
 }

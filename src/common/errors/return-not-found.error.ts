@@ -1,7 +1,8 @@
-export class ReturnNotFoundError extends Error {
+import { NotFoundError } from './domain.error';
 
-    constructor() {
-        super('Devolución no encontrada');
-        this.name = 'ReturnNotFoundError';
-    }
+export class ReturnNotFoundError extends NotFoundError {
+  constructor() {
+    super('Devolución no encontrada');
+    this.name = 'ReturnNotFoundError';
+  }
 }

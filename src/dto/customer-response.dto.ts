@@ -1,37 +1,36 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CustomerResponseDto {
-
   @ApiProperty({ example: 6 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 24 })
-  userId: number;
+  userId!: number;
 
   @ApiProperty({ example: 'María' })
-  firstName: string;
+  firstName!: string;
 
   @ApiProperty({
     example: 'González',
     type: String,
     nullable: true,
   })
-  lastName: string | null;
+  lastName!: string | null;
 
   @ApiProperty({
     example: 'maria@buenorigen.test',
   })
-  email: string;
+  email!: string;
 
   @ApiProperty({
     example: '+56912345678',
     type: String,
     nullable: true,
   })
-  phone: string | null;
+  phone!: string | null;
 
   @ApiProperty({ example: true })
-  isActive: boolean;
+  isActive!: boolean;
 
   @ApiProperty({
     type: String,
@@ -39,20 +38,23 @@ export class CustomerResponseDto {
     nullable: true,
     example: null,
   })
-  profileFileId: string | null;
+  profileFileId!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  profileImageUrl!: string | null;
 
   @ApiProperty({ example: 751 })
-  greenPoints: number;
+  greenPoints!: number;
 
   @ApiProperty({
     type: String,
     format: 'date-time',
   })
-  privacyAcceptedAt: string;
+  privacyAcceptedAt!: string;
 
   @ApiProperty({
     type: String,
     format: 'date-time',
   })
-  createdAt: string;
+  createdAt!: string;
 }

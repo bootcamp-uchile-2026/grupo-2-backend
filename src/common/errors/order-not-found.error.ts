@@ -1,8 +1,9 @@
-export class OrderNotFoundError extends Error {
+import { NotFoundError } from './domain.error';
 
-    constructor() {
-        super('Pedido no encontrado');
+export class OrderNotFoundError extends NotFoundError {
+  constructor() {
+    super('Pedido no encontrado');
 
-        this.name = 'OrderNotFoundError';
-    }
+    this.name = 'OrderNotFoundError';
+  }
 }
