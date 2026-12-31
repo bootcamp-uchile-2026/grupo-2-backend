@@ -10,3 +10,18 @@ ARCHIVOS
 logs/
 
 ARCHIVOS_FINAL/
+
+.github/
+.vscode/
+.idea/
+*.md
+*.zip
+*.tar
+*.tar.gz
+*.sql
+*.dump
+*.bak
+*.pem
+*.key
+backups/
+.npmrc

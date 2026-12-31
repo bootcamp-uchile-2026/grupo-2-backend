@@ -116,11 +116,13 @@ cp .env.example .env
 
 | Variable | Descripción |
 |---|---|
-| `PORT` | Puerto HTTP (3000 por defecto). |
+| `PORT` | Puerto HTTP interno de NestJS (3000 por defecto). |
+| `HOST_PORT` | Puerto del host en Oracle (3000 por defecto). |
 | `DB_HOST`, `DB_PORT` | Host y puerto PostgreSQL. |
 | `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` | Acceso y nombre de la base de datos. |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | Secreto de firma y duración del JWT. |
 | `BASE_ARCHIVOS` | Directorio de almacenamiento de imágenes. |
+| `STORAGE_DIR`, `LOGS_DIR` | Directorios persistentes del host en Oracle. |
 | `CORS_ORIGINS` | Orígenes autorizados separados por comas. |
 | `COOKIE_SECURE`, `COOKIE_SAME_SITE` | Seguridad y política de la cookie Web. |
 | `TRUST_PROXY` | IP o CIDR de proxies confiables, separados por comas. |
@@ -132,6 +134,8 @@ cp .env.example .env
 
 `ADMIN_EMAIL` y `ADMIN_PASSWORD` aparecen en el ejemplo de entorno, pero este snapshot no contiene un comando independiente que las utilice para crear un administrador. No deben interpretarse como un mecanismo de aprovisionamiento implementado.
 
+Para producción, utilizar `.env.production.example` como plantilla para crear el archivo `.env` en el servidor. Completar los secretos, credenciales y parámetros correspondientes al ambiente de despliegue.
+
 ## Ejecución local
 
 Con PostgreSQL disponible y `.env` configurado, utilizar una base nueva para el esquema consolidado:
@@ -142,6 +146,60 @@ npm run start:dev
 ```
 
 API: http://localhost:3000. El seed de demostración es opcional y se ejecuta según el procedimiento de Base de datos.
+
+## Ejecución mediante Docker
+
+### Ambiente local
+
+Con `.env` configurado:
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+### Ambiente de producción en Oracle
+
+El despliegue utiliza la imagen distribuida mediante Docker Hub y el archivo `docker-compose.oracle.yml`, sin necesidad de compilar el código fuente en el servidor.
+
+Crear el archivo `.env` a partir de `.env.production.example` y completar las variables correspondientes al ambiente.
+
+```bash
+docker compose -f docker-compose.oracle.yml pull
+docker compose -f docker-compose.oracle.yml up -d
+docker compose -f docker-compose.oracle.yml ps
+```
+
+El Backend ejecuta las migraciones pendientes antes de iniciar NestJS. PostgreSQL dispone de un healthcheck y permanece accesible únicamente mediante la red interna de Docker.
+
+El puerto interno del Backend es `3000`. El puerto del host se configura mediante `HOST_PORT`, con valor predeterminado `3000`, restringido a `127.0.0.1`.
+
+El acceso público deberá realizarse mediante HTTPS utilizando Nginx como proxy inverso. Su configuración depende del dominio y de la infraestructura del servidor.
+
+El contenedor Backend se ejecuta como usuario no root (`node`, UID/GID 1000), sin capacidades adicionales y con la opción `no-new-privileges` en producción. Los directorios persistentes de imágenes y logs deben contar con permisos de escritura para dicho usuario.
+
+### HTTPS en producción
+
+El despliegue contempla el uso de HTTPS mediante Nginx como proxy inverso y certificados TLS emitidos por Let’s Encrypt mediante Certbot. El Backend permanece accesible únicamente desde el host de Oracle.
+
+| Componente | Configuración |
+|---|---|
+| Hostname público | Dominio propio o hostname mediante sslip.io. |
+| Puerto HTTP | 80, para validación ACME HTTP-01 y redirección a HTTPS. |
+| Puerto HTTPS | 443, para acceso público a la API. |
+| Proxy inverso | Nginx. |
+| Backend | 127.0.0.1, puerto configurable mediante HOST_PORT (3000 por defecto). |
+| PostgreSQL | Puerto 5432, sin exposición pública. |
+| Certificados TLS | Let’s Encrypt mediante Certbot. |
+| Renovación | Automatizada mediante systemd, con recarga de Nginx. |
+
+Los certificados y sus claves privadas deben conservarse en almacenamiento persistente, con permisos restringidos, sin incorporarlos al repositorio Git ni a la imagen Docker.
+
+La configuración de producción debe verificar la resolución del hostname, la disponibilidad de los puertos 80 y 443, la emisión del certificado, la renovación automatizada mediante Certbot y la vigencia del certificado presentado por Nginx.
+
+El acceso público debe realizarse mediante HTTPS sin advertencias de certificado. En producción se mantiene `COOKIE_SECURE=true` y se configuran `CORS_ORIGINS`, `COOKIE_SAME_SITE` y `TRUST_PROXY` según la infraestructura efectiva.
+
+La URL pública de la API y Swagger se incorporará una vez completado y validado el despliegue en Oracle. El procedimiento de configuración, emisión y renovación de certificados se documentará en la Wiki del proyecto.
 
 ## Scripts disponibles
 
@@ -204,11 +262,17 @@ En el contenedor, con las variables previamente configuradas:
 docker compose exec backend npm run seed:demo:prod
 ```
 
+En Oracle, el seed permanece deshabilitado durante la ejecución normal del Backend. Para una carga inicial de demostración, definir previamente `DEMO_USERS_PASSWORD` en el archivo `.env` y ejecutar explícitamente:
+
+```bash
+docker compose -f docker-compose.oracle.yml exec -e DEMO_SEED_ENABLED=true backend npm run seed:demo:prod
+```
+
 El seed crea un administrador, ocho productores, cinco clientes, catálogo con variantes e imágenes, perfiles, carritos, direcciones, pedidos, historial, favoritos, valoraciones, movimientos de puntos, devoluciones, reportes y artículos de demostración. Los recursos se encuentran en `src/database/seeds/data` e `images`. La carga utiliza Argon2id, una transacción PostgreSQL y un bloqueo advisory transaccional; ante errores intenta eliminar los archivos creados. Ajusta las secuencias de productores y clientes. No es un seed idempotente: rechaza una base con usuarios existentes. Deshabilitarlo después de ejecutarlo y no utilizar los datos ficticios como datos reales de producción. No se incluyen cuentas ni contraseñas en este README.
 
 ## Modelo Entidad-Relación
 
-El esquema consolidado crea 35 tablas de negocio (sin contar la tabla técnica de migraciones de TypeORM). Los diagramas representan las claves foráneas efectivas de las migraciones; las tablas repetidas conectan dominios. Los atributos se simplifican a claves y relaciones, y las restricciones compuestas se detallan debajo.
+El esquema consolidado contiene 37 tablas: 35 correspondientes al modelo de negocio y dos tablas técnicas de TypeORM (`migrations` y `typeorm_metadata`). Los diagramas representan las claves foráneas efectivas de las migraciones; las tablas repetidas conectan dominios. Los atributos se simplifican a claves y relaciones, y las restricciones compuestas se detallan debajo.
 
 ### Identidad y catálogo
 
@@ -804,7 +868,7 @@ El Backend utiliza Pino como mecanismo de logging estructurado, integrado con Ne
 
 Los archivos de logging se almacenan en /app/logs dentro del contenedor, utilizando un volumen persistente asociado al almacenamiento del host.
 
-En el ambiente local se utiliza ./logs. Para el despliegue en Oracle se propone /home/bootcamp/storage/ecotienda-logs, sujeto a la configuración y permisos del servidor.
+En el ambiente local se utiliza `./logs`. En Oracle, el directorio persistente se configura mediante `LOGS_DIR`, con valor predeterminado `/home/bootcamp/storage/ecotienda-logs`. El almacenamiento de imágenes se configura mediante `STORAGE_DIR`, con valor predeterminado `/home/bootcamp/storage/ecotienda`.
 
 Los archivos de logging se excluyen del repositorio Git y del contexto de construcción de la imagen Docker.
 
@@ -1567,7 +1631,13 @@ Inventario de rutas obtenido de los controladores del snapshot. P = público; C 
 
 ## Versionado y Docker Hub
 
-La versión de la aplicación se declara en `package.json` y se utiliza automáticamente en Swagger / OpenAPI. Para la Entrega Final se establece la versión `4.0.0`, con tag Git `v4.0.0` e imagen Docker `sebackend/ecotienda-backend:4.0.0`. La creación del tag, publicación de la imagen y validación del despliegue se realizarán sobre el código definitivo, una vez integradas las configuraciones correspondientes a la issue #148.
+La versión de la aplicación se declara en `package.json` y se utiliza automáticamente en Swagger / OpenAPI. Para la Entrega Final se establece la versión `4.0.0`, con tag Git `v4.0.0` e imagen Docker `sebackend/ecotienda-backend:4.0.0`. La imagen definitiva se construye a partir del código correspondiente al tag Git, después de completar el flujo de integración entre develop, QA y main.
+
+**Repositorio Docker Hub:** https://hub.docker.com/r/sebackend/ecotienda-backend/tags
+
+```bash
+docker pull sebackend/ecotienda-backend:4.0.0
+```
 
 El despliegue debe verificar HTTPS, CORS, cookies, proxy confiable, audiencias Google, SMTP, persistencia de archivos y logs, disponibilidad de PostgreSQL y migraciones sobre el esquema correcto. El aprovisionamiento independiente de un administrador fuera del seed requiere definición antes de operar con datos reales.
 
@@ -1577,7 +1647,7 @@ El despliegue debe verificar HTTPS, CORS, cookies, proxy confiable, audiencias G
 
 ### Validación de integración
 
-Para verificar la integración Web y Mobile, utilizar una instancia con migraciones aplicadas y datos autorizados. Comprobar el registro/login, sesión y logout, catálogo y URL de imágenes, acceso por rol y propiedad, carrito con variantes, preview/confirmación con `expectedTotal`, historial, cancelaciones y devoluciones, notificaciones SMTP y contratos OpenAPI. Verificar también los errores 400, 401, 403, 404, 409 y 429 según la operación, así como la trazabilidad mediante `x-request-id`. Las pruebas de concurrencia deben comprobar que no se vende dos veces la última unidad disponible. La revisión de este README es estática; no acredita ejecución de pruebas ni despliegue en la VM.
+Para verificar la integración Web y Mobile, utilizar una instancia con migraciones aplicadas y datos autorizados. Comprobar el registro/login, sesión y logout, catálogo y URL de imágenes, acceso por rol y propiedad, carrito con variantes, preview/confirmación con `expectedTotal`, historial, cancelaciones y devoluciones, notificaciones SMTP y contratos OpenAPI. Verificar también los errores 400, 401, 403, 404, 409 y 429 según la operación, así como la trazabilidad mediante `x-request-id`. Las pruebas de concurrencia deben comprobar que no se vende dos veces la última unidad disponible. Las validaciones locales no sustituyen la comprobación del funcionamiento efectivo de la API y su integración con Web y Mobile en producción.
 
 ## Equipo
 
