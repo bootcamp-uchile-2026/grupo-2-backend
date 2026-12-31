@@ -81,9 +81,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         statusCode = 409;
         message = 'El registro ya existe.';
 
-        if (error.constraint === 'users_email_key') {
+        if (error.constraint === 'UQ_97672ac88f789774dd47f7c8be3') {
           message = new DuplicateEmailError().message;
-        } else if (error.constraint === 'favorites_pkey') {
+        } else if (error.constraint === 'PK_a8cc5694535f8b123449385c938') {
           message = new FavoriteAlreadyExistsError().message;
         } else if (error.constraint === 'uq_reviews_customer_product') {
           message = new ReviewAlreadyExistsError().message;

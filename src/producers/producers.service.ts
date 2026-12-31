@@ -868,7 +868,7 @@ export class ProducersService {
     const existingUser = await this.dataSource
       .getRepository(UserEntity)
       .createQueryBuilder('user')
-      .where('LOWER(user.email) = :email', { email })
+      .where('user.email = :email', { email })
       .getOne();
 
     if (existingUser && existingUser.id !== userId) {

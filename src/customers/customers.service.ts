@@ -370,7 +370,7 @@ export class CustomersService {
   private async validateEmail(email: string, userId?: number): Promise<void> {
     const existingUser = await this.userRepository
       .createQueryBuilder('user')
-      .where('LOWER(user.email) = :email', { email })
+      .where('user.email = :email', { email })
       .getOne();
 
     if (existingUser && existingUser.id !== userId) {
