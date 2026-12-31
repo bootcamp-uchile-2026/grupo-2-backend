@@ -1,11 +1,11 @@
-import { toPage } from '../common/utils/to-page';
 import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+  InvalidRequestError,
+  ResourceConflictError,
+  ResourceForbiddenError,
+  ResourceNotFoundError,
+} from '../common/errors/domain.error';
+import { toPage } from '../common/utils/to-page';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { OrderReportEntity, OrderReportStatus } from '../models/order-report.entity';
 import { OrderEntity } from '../models/order.entity';
@@ -37,11 +37,11 @@ export class OrderReportsService {
     });
 
     if (!customer) {
-      throw new NotFoundException('Cliente no encontrado.');
+      throw new ResourceNotFoundError('Cliente no encontrado.');
     }
 
     if (customer.userId !== userId) {
-      throw new ForbiddenException('No tienes permisos para realizar esta operación.');
+      throw new ResourceForbiddenError('No tienes permisos para realizar esta operación.');
     }
 
     const order = await manager.findOne(OrderEntity, {
@@ -49,7 +49,7 @@ export class OrderReportsService {
     });
 
     if (!order) {
-      throw new NotFoundException('Pedido no encontrado.');
+      throw new ResourceNotFoundError('Pedido no encontrado.');
     }
 
     return order;
@@ -132,7 +132,7 @@ export class OrderReportsService {
     const offset = query.page * query.size;
 
     if (!Number.isSafeInteger(offset) || offset > 2147483647) {
-      throw new BadRequestException('Número de página fuera de rango.');
+      throw new InvalidRequestError('Número de página fuera de rango.');
     }
 
     qb.orderBy('report.' + query.sortBy, query.sortDirection);
@@ -157,7 +157,7 @@ export class OrderReportsService {
     });
 
     if (!report) {
-      throw new NotFoundException('Reporte no encontrado.');
+      throw new ResourceNotFoundError('Reporte no encontrado.');
     }
 
     return OrderReportMapper.toAdminResponseDto(report);
@@ -175,7 +175,7 @@ export class OrderReportsService {
       });
 
       if (!report) {
-        throw new NotFoundException('Reporte no encontrado.');
+        throw new ResourceNotFoundError('Reporte no encontrado.');
       }
 
       const validTransition =
@@ -183,7 +183,7 @@ export class OrderReportsService {
         (report.status === OrderReportStatus.IN_REVIEW && dto.status === OrderReportStatus.RESOLVED);
 
       if (!validTransition) {
-        throw new ConflictException('La transición de estado del reporte no está permitida.');
+        throw new ResourceConflictError('La transición de estado del reporte no está permitida.');
       }
 
       report.status = dto.status;

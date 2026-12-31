@@ -1,6 +1,7 @@
+import { InvalidRequestError } from '../common/errors/domain.error';
 import { imageUrl } from '../common/utils/image-url';
 import { toPage } from '../common/utils/to-page';
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { CategoryEntity } from '../models/category.entity';
@@ -46,7 +47,7 @@ export class CategoriesService {
 
   async findOne(categoryId: number): Promise<CategoryDto> {
     if (categoryId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
 
     const category = await this.categoriesRepository.findOne({

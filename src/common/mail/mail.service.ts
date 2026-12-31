@@ -1,4 +1,5 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { DependencyUnavailableError } from '../errors/domain.error';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 
@@ -20,7 +21,7 @@ export class MailService {
 
   async sendMail(to: string, subject: string, text: string): Promise<void> {
     if (!this.isConfigured()) {
-      throw new ServiceUnavailableException('El servicio de correo no está configurado');
+      throw new DependencyUnavailableError('El servicio de correo no está configurado');
     }
 
     const user = this.configService.get<string>('SMTP_USER');

@@ -1,3 +1,4 @@
+import { InvalidRequestError, ProductUnavailableError, ResourceConflictError } from '../common/errors/domain.error';
 import { AdminOrderQueryDto } from '../dto/admin-order-query.dto';
 import { AdminOrderPageDto } from '../dto/admin-order-page.dto';
 import { imageUrl } from '../common/utils/image-url';
@@ -5,7 +6,7 @@ import { toPage } from '../common/utils/to-page';
 import { StockNotificationDeliveryService } from '../stock-notifications/stock-notification-delivery.service';
 import { OrderStatusHistoryEntity } from '../models/order-status-history.entity';
 import { ProductVariantEntity } from '../models/product-variant.entity';
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, SelectQueryBuilder } from 'typeorm';
 import { CustomersService } from '../customers/customers.service';
 import { ProductsService } from '../products/products.service';
@@ -146,7 +147,7 @@ export class OrdersService {
       });
 
       if (!product) {
-        throw new ConflictException('Uno de los productos ya no está disponible.');
+        throw new ProductUnavailableError('Uno de los productos ya no está disponible.');
       }
     }
   }
@@ -161,7 +162,7 @@ export class OrdersService {
       });
 
       if (!user) {
-        throw new ConflictException('Uno de los productores ya no está disponible.');
+        throw new ResourceConflictError('Uno de los productores ya no está disponible.');
       }
     }
   }
@@ -266,7 +267,7 @@ export class OrdersService {
         const cartItem = updatedCartItems.find((cartItem) => cartItem.id === item.itemId);
 
         if (!cartItem) {
-          throw new ConflictException('El carrito fue modificado durante la compra.');
+          throw new ResourceConflictError('El carrito fue modificado durante la compra.');
         }
 
         const product = cartItem.product;
@@ -371,7 +372,7 @@ export class OrdersService {
     const { search, startDate, endDate } = query;
 
     if (startDate && endDate && startDate > endDate) {
-      throw new BadRequestException('La fecha inicial no puede ser posterior a la fecha final.');
+      throw new InvalidRequestError('La fecha inicial no puede ser posterior a la fecha final.');
     }
 
     const queryBuilder = this.dataSource.manager
@@ -604,7 +605,7 @@ export class OrdersService {
         dto.status !== OrderStatus.SHIPPED &&
         (dto.shippingCarrier !== undefined || dto.trackingNumber !== undefined)
       ) {
-        throw new BadRequestException('Los datos de despacho solo pueden registrarse al despachar el pedido.');
+        throw new InvalidRequestError('Los datos de despacho solo pueden registrarse al despachar el pedido.');
       }
 
       switch (dto.status) {
@@ -816,7 +817,7 @@ export class OrdersService {
     }
 
     if (!dto.shippingCarrier?.trim() || !dto.trackingNumber?.trim()) {
-      throw new BadRequestException('El transportista y el numero de seguimiento son obligatorios.');
+      throw new InvalidRequestError('El transportista y el numero de seguimiento son obligatorios.');
     }
 
     const now = new Date();
@@ -1103,7 +1104,7 @@ export class OrdersService {
     quantity: number,
   ): asserts product is CompleteProduct {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 3) {
-      throw new BadRequestException('La cantidad debe ser un número entero entre 1 y 3.');
+      throw new InvalidRequestError('La cantidad debe ser un número entero entre 1 y 3.');
     }
 
     const producerUser = product.producer.user;
@@ -1116,11 +1117,11 @@ export class OrdersService {
       !producerUser.isActive ||
       producerUser.role !== UserRole.PRODUCER
     ) {
-      throw new ConflictException(`El producto ${product.name} no está disponible.`);
+      throw new ProductUnavailableError(`El producto ${product.name} no está disponible.`);
     }
 
     if (!variant || !variant.isActive || variant.productId !== product.id) {
-      throw new ConflictException('La variante seleccionada ya no está disponible.');
+      throw new ResourceConflictError('La variante seleccionada ya no está disponible.');
     }
 
     if (quantity > variant.stock) {
@@ -1130,7 +1131,7 @@ export class OrdersService {
 
   private validateRedemption(greenPointsToRedeem: number, availableGreenPoints: number, maxDiscount: number): void {
     if (!Number.isInteger(greenPointsToRedeem) || greenPointsToRedeem < 0) {
-      throw new BadRequestException('La cantidad de puntos verdes debe ser un número entero mayor o igual a cero.');
+      throw new InvalidRequestError('La cantidad de puntos verdes debe ser un número entero mayor o igual a cero.');
     }
 
     if (greenPointsToRedeem === 0) {
@@ -1138,7 +1139,7 @@ export class OrdersService {
     }
 
     if (greenPointsToRedeem > maxDiscount) {
-      throw new BadRequestException('El canje de puntos verdes no puede superar el 20% del subtotal.');
+      throw new InvalidRequestError('El canje de puntos verdes no puede superar el 20% del subtotal.');
     }
 
     if (greenPointsToRedeem > availableGreenPoints) {

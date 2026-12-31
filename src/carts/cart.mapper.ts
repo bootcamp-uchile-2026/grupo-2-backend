@@ -1,5 +1,5 @@
+import { UnexpectedDomainError } from '../common/errors/domain.error';
 import { imageUrl } from '../common/utils/image-url';
-import { InternalServerErrorException } from '@nestjs/common';
 import { isCompleteProduct } from '../models/product.entity';
 import { CartEntity } from '../models/cart.entity';
 import { CartItemEntity } from '../models/cart-item.entity';
@@ -17,7 +17,7 @@ export class CartMapper {
     const product = item.product;
 
     if (!isCompleteProduct(product)) {
-      throw new InternalServerErrorException('El carrito contiene un producto incompleto.');
+      throw new UnexpectedDomainError('El carrito contiene un producto incompleto.');
     }
     const finalPrice = activeOfferPrice ?? product.price;
 

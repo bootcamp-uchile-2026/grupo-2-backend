@@ -1,4 +1,4 @@
-import { InternalServerErrorException } from '@nestjs/common';
+import { UnexpectedDomainError } from '../common/errors/domain.error';
 import { isCompleteProduct } from '../models/product.entity';
 import { ReviewEntity } from '../models/review.entity';
 import { CustomerReviewDto } from '../dto/customer-review.dto';
@@ -6,7 +6,7 @@ import { CustomerReviewDto } from '../dto/customer-review.dto';
 export class ReviewMapper {
   static toResponseDto(review: ReviewEntity): CustomerReviewDto {
     if (!isCompleteProduct(review.product)) {
-      throw new InternalServerErrorException('La valoración referencia un producto incompleto.');
+      throw new UnexpectedDomainError('La valoración referencia un producto incompleto.');
     }
 
     return {

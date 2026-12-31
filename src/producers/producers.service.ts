@@ -1,3 +1,9 @@
+import {
+  InvalidCategoryError,
+  InvalidRequestError,
+  ResourceConflictError,
+  ResourceForbiddenError,
+} from '../common/errors/domain.error';
 import { toPage } from '../common/utils/to-page';
 import { ManagedProducerDto } from '../dto/managed-producer.dto';
 import { ManagedProducerQueryDto } from '../dto/managed-producer-query.dto';
@@ -18,7 +24,7 @@ import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
 import { SessionsService } from '../auth/sessions.service';
 import { AuthService } from '../auth/auth.service';
 import { ChangePasswordDto } from '../dto/change-password.dto';
-import { Injectable, BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager, DataSource } from 'typeorm';
 import { ProducerEntity } from '../models/producer.entity';
@@ -60,11 +66,11 @@ export class ProducersService {
     const businessName = dto.businessName.trim();
 
     if (!firstName || !dto.lastName.trim() || !businessName) {
-      throw new BadRequestException('El nombre, apellido y nombre comercial son obligatorios.');
+      throw new InvalidRequestError('El nombre, apellido y nombre comercial son obligatorios.');
     }
 
     if (dto.privacyAccepted !== true) {
-      throw new BadRequestException('Debe aceptar la política de privacidad.');
+      throw new InvalidRequestError('Debe aceptar la política de privacidad.');
     }
 
     await this.validateEmail(email);
@@ -214,7 +220,7 @@ export class ProducersService {
 
   async updateProfile(producerId: number, dto: UpdateProducerDto, userId: number): Promise<ProducerProfileDto> {
     if (!Object.values(dto).some((value) => value !== undefined)) {
-      throw new BadRequestException('Debe proporcionar al menos un atributo para actualizar.');
+      throw new InvalidRequestError('Debe proporcionar al menos un atributo para actualizar.');
     }
 
     await this.dataSource.transaction(async (manager) => {
@@ -233,7 +239,7 @@ export class ProducersService {
         const firstName = dto.firstName.trim();
 
         if (!firstName) {
-          throw new BadRequestException('El nombre es obligatorio.');
+          throw new InvalidRequestError('El nombre es obligatorio.');
         }
 
         user.firstName = firstName;
@@ -251,7 +257,7 @@ export class ProducersService {
         const businessName = dto.businessName.trim();
 
         if (!businessName) {
-          throw new BadRequestException('El nombre comercial es obligatorio.');
+          throw new InvalidRequestError('El nombre comercial es obligatorio.');
         }
 
         producer.businessName = businessName;
@@ -339,7 +345,7 @@ export class ProducersService {
         });
 
         if (!producer || !user) {
-          throw new ForbiddenException('Usuario no autorizado.');
+          throw new ResourceForbiddenError('Usuario no autorizado.');
         }
 
         const previousFileId =
@@ -557,7 +563,7 @@ export class ProducersService {
     const producer = await this.findProducer(producerId, manager);
 
     if (producer.userId !== userId) {
-      throw new ForbiddenException('No tienes permisos para acceder a este perfil.');
+      throw new ResourceForbiddenError('No tienes permisos para acceder a este perfil.');
     }
   }
 
@@ -695,7 +701,7 @@ export class ProducersService {
 
   async updateManagedProducer(producerId: number, dto: UpdateManagedProducerDto): Promise<ManagedProducerDto> {
     if (!Object.values(dto).some((value) => value !== undefined)) {
-      throw new BadRequestException('Debe proporcionar al menos un atributo para actualizar.');
+      throw new InvalidRequestError('Debe proporcionar al menos un atributo para actualizar.');
     }
 
     await this.dataSource.transaction(async (manager) => {
@@ -727,7 +733,7 @@ export class ProducersService {
 
       if (dto.firstName !== undefined) {
         if (!dto.firstName.trim()) {
-          throw new BadRequestException('El nombre es obligatorio.');
+          throw new InvalidRequestError('El nombre es obligatorio.');
         }
 
         user.firstName = dto.firstName.trim();
@@ -735,7 +741,7 @@ export class ProducersService {
 
       if (dto.lastName !== undefined) {
         if (!dto.lastName?.trim()) {
-          throw new BadRequestException('El apellido es obligatorio.');
+          throw new InvalidRequestError('El apellido es obligatorio.');
         }
 
         user.lastName = dto.lastName.trim();
@@ -747,7 +753,7 @@ export class ProducersService {
 
       if (dto.businessName !== undefined) {
         if (!dto.businessName.trim()) {
-          throw new BadRequestException('El nombre comercial es obligatorio.');
+          throw new InvalidRequestError('El nombre comercial es obligatorio.');
         }
 
         producer.businessName = dto.businessName.trim();
@@ -839,7 +845,7 @@ export class ProducersService {
       );
 
       if (result.hasPendingOrders) {
-        throw new ConflictException('No se puede eliminar un productor con pedidos pendientes.');
+        throw new ResourceConflictError('No se puede eliminar un productor con pedidos pendientes.');
       }
 
       const now = new Date();
@@ -876,7 +882,7 @@ export class ProducersService {
     requireActive: boolean = true,
   ): Promise<ProducerEntity> {
     if (!Number.isInteger(producerId) || producerId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
 
     const repository = manager ? manager.getRepository(ProducerEntity) : this.producersRepository;
@@ -923,7 +929,7 @@ export class ProducersService {
     const exists = await manager.exists(CategoryEntity, { where: { id: categoryId } });
 
     if (!exists) {
-      throw new BadRequestException('La categoría indicada no existe.');
+      throw new InvalidCategoryError('La categoría indicada no existe.');
     }
   }
 
@@ -966,7 +972,7 @@ export class ProducersService {
       });
 
       if (attributes.length !== attributeIds.length) {
-        throw new BadRequestException('Existen atributos de sustentabilidad inválidos o inactivos.');
+        throw new InvalidRequestError('Existen atributos de sustentabilidad inválidos o inactivos.');
       }
     }
 

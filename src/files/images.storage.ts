@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ImageNotFoundError } from '../common/errors/domain.error';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -47,7 +48,7 @@ export class ImagesStorage {
       return await fs.readFile(join(baseArchivos, storageKey));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        throw new NotFoundException('Imagen no encontrada.');
+        throw new ImageNotFoundError('Imagen no encontrada.');
       }
 
       throw error;

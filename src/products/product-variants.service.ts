@@ -1,5 +1,6 @@
+import { InvalidRequestError, ResourceConflictError } from '../common/errors/domain.error';
 import { StockNotificationEntity, StockNotificationStatus } from '../models/stock-notification.entity';
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { ProductVariantEntity } from '../models/product-variant.entity';
 import { ProductEntity, ProductPublicationStatus } from '../models/product.entity';
@@ -32,7 +33,7 @@ export class ProductVariantsService {
 
     if (variantId === undefined) {
       if (variants.length !== 1) {
-        throw new BadRequestException('Debe seleccionar una variante del producto.');
+        throw new InvalidRequestError('Debe seleccionar una variante del producto.');
       }
 
       return variants[0];
@@ -41,7 +42,7 @@ export class ProductVariantsService {
     const variant = variants.find((item) => item.id === variantId);
 
     if (!variant) {
-      throw new BadRequestException('La variante seleccionada no pertenece al producto o no está activa.');
+      throw new InvalidRequestError('La variante seleccionada no pertenece al producto o no está activa.');
     }
 
     return variant;
@@ -112,7 +113,7 @@ export class ProductVariantsService {
 
       if (change.id !== undefined) {
         if (processedIds.has(change.id)) {
-          throw new BadRequestException('No se pueden repetir identificadores de variantes.');
+          throw new InvalidRequestError('No se pueden repetir identificadores de variantes.');
         }
 
         processedIds.add(change.id);
@@ -120,7 +121,7 @@ export class ProductVariantsService {
         const found = existing.find((item) => item.id === change.id);
 
         if (!found) {
-          throw new BadRequestException('La variante no pertenece al producto.');
+          throw new InvalidRequestError('La variante no pertenece al producto.');
         }
 
         variant = found;
@@ -146,7 +147,7 @@ export class ProductVariantsService {
           });
 
           if (hasOrders || hasCarts || hasNotifications) {
-            throw new ConflictException(
+            throw new ResourceConflictError(
               'No se puede modificar la talla o el color de una variante utilizada en carritos, pedidos o solicitudes de notificacion pendientes.',
             );
           }
@@ -164,7 +165,7 @@ export class ProductVariantsService {
         }
       } else {
         if (change.stock === undefined) {
-          throw new BadRequestException('El stock es obligatorio al crear una variante.');
+          throw new InvalidRequestError('El stock es obligatorio al crear una variante.');
         }
 
         variant = manager.create(ProductVariantEntity, {
@@ -184,7 +185,7 @@ export class ProductVariantsService {
     }
 
     if (variants.length > 100) {
-      throw new BadRequestException('Un producto no puede tener más de 100 variantes.');
+      throw new InvalidRequestError('Un producto no puede tener más de 100 variantes.');
     }
 
     this.validateCombinations(variants);
@@ -205,7 +206,7 @@ export class ProductVariantsService {
     }
 
     if (variants.length !== 1 || variants[0].size !== null || variants[0].color !== null) {
-      throw new BadRequestException('Debe actualizar el stock mediante las variantes del producto.');
+      throw new InvalidRequestError('Debe actualizar el stock mediante las variantes del producto.');
     }
 
     await this.saveVariants(
@@ -225,7 +226,7 @@ export class ProductVariantsService {
       product.publicationStatus === ProductPublicationStatus.PUBLISHED &&
       !variants.some((variant) => variant.isActive)
     ) {
-      throw new ConflictException('El producto debe tener al menos una variante activa.');
+      throw new ResourceConflictError('El producto debe tener al menos una variante activa.');
     }
   }
 
@@ -233,7 +234,7 @@ export class ProductVariantsService {
     const stock = variants.filter((variant) => variant.isActive).reduce((total, variant) => total + variant.stock, 0);
 
     if (stock > 2147483647) {
-      throw new ConflictException('El stock total supera el máximo permitido.');
+      throw new ResourceConflictError('El stock total supera el máximo permitido.');
     }
 
     return stock;
@@ -250,11 +251,11 @@ export class ProductVariantsService {
     const variant = variants.find((item) => item.id === variantId);
 
     if (!variant) {
-      throw new ConflictException('La variante original no existe.');
+      throw new ResourceConflictError('La variante original no existe.');
     }
 
     if (variant.stock + quantity > 2147483647) {
-      throw new ConflictException('La reposición supera el stock máximo permitido.');
+      throw new ResourceConflictError('La reposición supera el stock máximo permitido.');
     }
 
     variant.stock += quantity;
@@ -276,7 +277,7 @@ export class ProductVariantsService {
     );
 
     if (new Set(combinations).size !== combinations.length) {
-      throw new ConflictException('Existen combinaciones duplicadas de talla y color.');
+      throw new ResourceConflictError('Existen combinaciones duplicadas de talla y color.');
     }
   }
 
@@ -288,7 +289,7 @@ export class ProductVariantsService {
     const normalized = value.trim().normalize('NFC');
 
     if (!normalized) {
-      throw new BadRequestException('La talla y el color no pueden estar vacíos.');
+      throw new InvalidRequestError('La talla y el color no pueden estar vacíos.');
     }
 
     return normalized;

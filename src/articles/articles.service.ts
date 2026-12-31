@@ -1,6 +1,7 @@
+import { InvalidRequestError } from '../common/errors/domain.error';
 import { toPage } from '../common/utils/to-page';
 
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, Repository, DataSource } from 'typeorm';
 import { ArticleEntity, ArticleStatus } from '../models/article.entity';
@@ -29,7 +30,7 @@ export class ArticlesService {
     const content = dto.content.trim();
 
     if (!title || !content) {
-      throw new BadRequestException('El título y contenido son obligatorios.');
+      throw new InvalidRequestError('El título y contenido son obligatorios.');
     }
 
     const article = this.articleRepository.create({
@@ -76,7 +77,7 @@ export class ArticlesService {
 
   async findManagedArticle(articleId: number): Promise<ManagedArticleDto> {
     if (articleId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
 
     const article = await this.articleRepository.findOne({
@@ -121,7 +122,7 @@ export class ArticlesService {
 
   async findOne(articleId: number): Promise<ArticleDetailDto> {
     if (articleId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
     const article = await this.articleRepository.findOne({
       where: {
@@ -145,15 +146,15 @@ export class ArticlesService {
     await this.findManagedArticle(articleId);
 
     if (Object.keys(dto).length === 0) {
-      throw new BadRequestException('Debe proporcionar al menos un campo para actualizar.');
+      throw new InvalidRequestError('Debe proporcionar al menos un campo para actualizar.');
     }
 
     if (dto.title !== undefined && !dto.title.trim()) {
-      throw new BadRequestException('El título no puede estar vacío.');
+      throw new InvalidRequestError('El título no puede estar vacío.');
     }
 
     if (dto.content !== undefined && !dto.content.trim()) {
-      throw new BadRequestException('El contenido no puede estar vacío.');
+      throw new InvalidRequestError('El contenido no puede estar vacío.');
     }
 
     await this.articleRepository.update(articleId, {
@@ -180,7 +181,7 @@ export class ArticlesService {
     };
 
     if (!allowedTransitions[article.status].includes(dto.status)) {
-      throw new BadRequestException('La transición de estado no está permitida.');
+      throw new InvalidRequestError('La transición de estado no está permitida.');
     }
 
     const now = new Date();

@@ -1,3 +1,9 @@
+import {
+  ImageNotFoundError,
+  InvalidCategoryError,
+  InvalidRequestError,
+  ResourceConflictError,
+} from '../common/errors/domain.error';
 import { imageUrl } from '../common/utils/image-url';
 import { toPage } from '../common/utils/to-page';
 import { ManagedProductPageDto } from '../dto/managed-product-page.dto';
@@ -8,7 +14,7 @@ import { StockNotificationDeliveryService } from '../stock-notifications/stock-n
 import { ProductVariantsService } from './product-variants.service';
 import { ManagedProductSummaryDto } from '../dto/managed-product-summary.dto';
 import { ManagedProductQueryDto } from '../dto/managed-product-query.dto';
-import { BadRequestException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, SelectQueryBuilder, In, IsNull, EntityManager, DataSource } from 'typeorm';
 import { ProductEntity, ProductPublicationStatus, isCompleteProduct } from '../models/product.entity';
@@ -113,7 +119,7 @@ export class ProductsService {
     }
 
     if (query.minPrice !== undefined && query.maxPrice !== undefined && query.minPrice > query.maxPrice) {
-      throw new BadRequestException('El precio mínimo no puede ser superior al precio máximo.');
+      throw new InvalidRequestError('El precio mínimo no puede ser superior al precio máximo.');
     }
 
     const activeOffer = `product.offer_price IS NOT NULL AND product.offer_start_at <= :now AND product.offer_end_at > :now`;
@@ -162,11 +168,11 @@ export class ProductsService {
 
   private applySpecializedFilters(queryBuilder: SelectQueryBuilder<ProductEntity>, query: ProductQueryDto): void {
     if (query.minWeightG !== undefined && query.maxWeightG !== undefined && query.minWeightG > query.maxWeightG) {
-      throw new BadRequestException('El peso mínimo no puede ser superior al peso máximo.');
+      throw new InvalidRequestError('El peso mínimo no puede ser superior al peso máximo.');
     }
 
     if (query.minVolumeMl !== undefined && query.maxVolumeMl !== undefined && query.minVolumeMl > query.maxVolumeMl) {
-      throw new BadRequestException('El volumen mínimo no puede ser superior al volumen máximo.');
+      throw new InvalidRequestError('El volumen mínimo no puede ser superior al volumen máximo.');
     }
 
     if (query.minWeightG !== undefined || query.maxWeightG !== undefined) {
@@ -344,7 +350,7 @@ export class ProductsService {
 
   private async toDetailDto(product: ProductEntity, productImages?: ProductImageEntity[]): Promise<ProductDetailDto> {
     if (!isCompleteProduct(product) || !product.category) {
-      throw new ConflictException('El producto contiene información comercial incompleta.');
+      throw new ResourceConflictError('El producto contiene información comercial incompleta.');
     }
 
     const [summary] = await this.toSummaryDtos([product], new Date());
@@ -513,7 +519,7 @@ export class ProductsService {
       });
 
       if (!image) {
-        throw new NotFoundException('Imagen no encontrada.');
+        throw new ImageNotFoundError('Imagen no encontrada.');
       }
 
       await manager.update(ProductImageEntity, { productId, isPrimary: true }, { isPrimary: false });
@@ -552,7 +558,7 @@ export class ProductsService {
       });
 
       if (!image) {
-        throw new NotFoundException('Imagen no encontrada.');
+        throw new ImageNotFoundError('Imagen no encontrada.');
       }
 
       const file = image.file;
@@ -591,15 +597,15 @@ export class ProductsService {
 
   async update(producerId: number, productId: number, dto: UpdateProductDto): Promise<ManagedProductDto> {
     if (!Number.isInteger(productId) || productId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
 
     if (!Object.values(dto).some((value) => value !== undefined)) {
-      throw new BadRequestException('Debe proporcionar al menos un atributo para actualizar.');
+      throw new InvalidRequestError('Debe proporcionar al menos un atributo para actualizar.');
     }
 
     if (dto.stock !== undefined && dto.variants !== undefined) {
-      throw new BadRequestException('Debe proporcionar stock o variantes, pero no ambos.');
+      throw new InvalidRequestError('Debe proporcionar stock o variantes, pero no ambos.');
     }
 
     await this.dataSource.transaction(async (manager) => {
@@ -616,7 +622,7 @@ export class ProductsService {
         const name = dto.name.trim();
 
         if (!name) {
-          throw new BadRequestException('El nombre del producto es obligatorio.');
+          throw new InvalidRequestError('El nombre del producto es obligatorio.');
         }
 
         product.name = name;
@@ -626,7 +632,7 @@ export class ProductsService {
         const description = dto.description.trim();
 
         if (!description) {
-          throw new BadRequestException('La descripción del producto es obligatoria.');
+          throw new InvalidRequestError('La descripción del producto es obligatoria.');
         }
 
         product.description = description;
@@ -642,7 +648,7 @@ export class ProductsService {
 
       if (dto.categoryId !== undefined && dto.categoryId !== product.categoryId) {
         if (product.publicationStatus !== ProductPublicationStatus.DRAFT) {
-          throw new ConflictException('Solo se puede cambiar la categoría de un borrador.');
+          throw new ResourceConflictError('Solo se puede cambiar la categoría de un borrador.');
         }
 
         const category = await manager.findOne(CategoryEntity, {
@@ -650,7 +656,7 @@ export class ProductsService {
         });
 
         if (!category) {
-          throw new BadRequestException('La categoría indicada no existe.');
+          throw new InvalidCategoryError('La categoría indicada no existe.');
         }
 
         await manager.delete(FoodDetailEntity, { productId });
@@ -712,7 +718,7 @@ export class ProductsService {
 
       if (dto.details !== undefined) {
         if (product.categoryId === null) {
-          throw new BadRequestException(
+          throw new InvalidRequestError(
             'Debe seleccionar una categoría antes de proporcionar atributos especializados.',
           );
         }
@@ -722,7 +728,7 @@ export class ProductsService {
         });
 
         if (!category) {
-          throw new BadRequestException('La categoría indicada no existe.');
+          throw new InvalidCategoryError('La categoría indicada no existe.');
         }
 
         await this.saveSpecializedDetails(product.id, category.name, dto.details, manager);
@@ -740,7 +746,7 @@ export class ProductsService {
 
   async remove(producerId: number, productId: number): Promise<void> {
     if (!Number.isInteger(productId) || productId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
 
     await this.dataSource.transaction(async (manager) => {
@@ -762,7 +768,7 @@ export class ProductsService {
 
   private requireCompleteProduct(product: ProductEntity) {
     if (!isCompleteProduct(product)) {
-      throw new ConflictException('Debe completar los campos obligatorios del producto.');
+      throw new ResourceConflictError('Debe completar los campos obligatorios del producto.');
     }
 
     return product;
@@ -787,7 +793,7 @@ export class ProductsService {
     };
 
     if (!transitions[current].includes(next)) {
-      throw new ConflictException('La transición de estado de publicación no está permitida.');
+      throw new ResourceConflictError('La transición de estado de publicación no está permitida.');
     }
   }
 
@@ -954,20 +960,20 @@ export class ProductsService {
 
   async create(producerId: number, dto: CreateProductDto): Promise<ManagedProductDto> {
     if (dto.stock !== undefined && dto.variants !== undefined) {
-      throw new BadRequestException('Debe proporcionar stock o variantes, pero no ambos.');
+      throw new InvalidRequestError('Debe proporcionar stock o variantes, pero no ambos.');
     }
 
     const publicationStatus = dto.publicationStatus ?? ProductPublicationStatus.PUBLISHED;
 
     if (![ProductPublicationStatus.DRAFT, ProductPublicationStatus.PUBLISHED].includes(publicationStatus)) {
-      throw new BadRequestException('Un producto nuevo solo puede crearse como borrador o publicado.');
+      throw new InvalidRequestError('Un producto nuevo solo puede crearse como borrador o publicado.');
     }
 
     const name = dto.name?.trim() ?? null;
     const description = dto.description?.trim() ?? null;
 
     if (name === '' || description === '') {
-      throw new BadRequestException('El nombre y la descripción no pueden estar vacíos.');
+      throw new InvalidRequestError('El nombre y la descripción no pueden estar vacíos.');
     }
 
     const productId = await this.dataSource.transaction(async (manager) => {
@@ -979,11 +985,11 @@ export class ProductsService {
             });
 
       if (dto.categoryId !== undefined && !category) {
-        throw new BadRequestException('La categoría indicada no existe.');
+        throw new InvalidCategoryError('La categoría indicada no existe.');
       }
 
       if (!category && dto.details !== undefined) {
-        throw new BadRequestException('Debe seleccionar una categoría antes de proporcionar atributos especializados.');
+        throw new InvalidRequestError('Debe seleccionar una categoría antes de proporcionar atributos especializados.');
       }
 
       const details = dto.details ?? {};
@@ -1040,7 +1046,7 @@ export class ProductsService {
 
   async findManagedProduct(producerId: number, productId: number): Promise<ManagedProductDto> {
     if (!Number.isInteger(productId) || productId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
 
     const product = await this.productsRepository.findOne({
@@ -1104,11 +1110,11 @@ export class ProductsService {
     const normalizedNames = names.map((name) => name.toLowerCase());
 
     if (names.some((name) => !name)) {
-      throw new BadRequestException('Los materiales no pueden estar vacíos.');
+      throw new InvalidRequestError('Los materiales no pueden estar vacíos.');
     }
 
     if (new Set(normalizedNames).size !== names.length) {
-      throw new BadRequestException('Los materiales no pueden estar duplicados.');
+      throw new InvalidRequestError('Los materiales no pueden estar duplicados.');
     }
 
     await manager.delete(ProductMaterialEntity, { productId });
@@ -1300,7 +1306,7 @@ export class ProductsService {
 
   async findPublicProduct(productId: number): Promise<ProductEntity> {
     if (!Number.isInteger(productId) || productId <= 0) {
-      throw new BadRequestException('El identificador debe ser un número entero positivo.');
+      throw new InvalidRequestError('El identificador debe ser un número entero positivo.');
     }
     const product = await this.createPublicProductsQuery()
       .innerJoinAndSelect('product.category', 'category')
