@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { Controller, Get, Param, ParseUUIDPipe, StreamableFile, UseGuards, Header } from '@nestjs/common';
 import {
@@ -16,7 +17,6 @@ import { FilesService } from './files.service';
 import { FileResponseDto } from '../dto/file-response.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { UserRole } from '../models/user.entity';
 
 @ApiTags('Files')
 @Controller('files')
@@ -90,7 +90,7 @@ export class FilesController {
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Imagen no encontrada o acceso no autorizado.' })
   async readPrivateContent(
     @Param('fileId', ParseUUIDPipe) fileId: string,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<StreamableFile> {
     const file = await this.filesService.readPrivateContent(fileId, user.id, user.role);
 

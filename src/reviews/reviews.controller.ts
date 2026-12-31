@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { CustomerReviewQueryDto } from '../dto/customer-review-query.dto';
 import { CustomerReviewPageDto } from '../dto/customer-review-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
@@ -53,7 +54,7 @@ export class ReviewsController {
   findAll(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Query() pagination: CustomerReviewQueryDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CustomerReviewPageDto> {
     return this.reviewsService.findAll(customerId, pagination, user.id);
   }
@@ -80,7 +81,7 @@ export class ReviewsController {
   create(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Body() dto: CreateReviewDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CustomerReviewDto> {
     return this.reviewsService.create(customerId, dto, user.id);
   }
@@ -112,7 +113,7 @@ export class ReviewsController {
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('reviewId', ParseIdPipe) reviewId: number,
     @Body() dto: UpdateReviewDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<CustomerReviewDto> {
     return this.reviewsService.update(customerId, reviewId, dto, user.id);
   }

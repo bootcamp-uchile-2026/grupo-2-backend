@@ -94,55 +94,55 @@ export enum GreenPointMovementType {
 })
 export class GreenPointMovementEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'customer_id' })
-  customerId: number;
+  customerId!: number;
 
   @Column({
     type: 'enum',
     enum: GreenPointMovementType,
     enumName: 'green_point_movement_type',
   })
-  type: GreenPointMovementType;
+  type!: GreenPointMovementType;
 
   @Column({ type: 'integer' })
-  points: number;
+  points!: number;
 
   @Column({
     name: 'order_id',
     type: 'integer',
     nullable: true,
   })
-  orderId: number | null;
+  orderId!: number | null;
 
   @Column({
     name: 'return_id',
     type: 'integer',
     nullable: true,
   })
-  returnId: number | null;
+  returnId!: number | null;
 
   @Column({
     name: 'review_id',
     type: 'integer',
     nullable: true,
   })
-  reviewId: number | null;
+  reviewId!: number | null;
 
   @Column({
     type: 'varchar',
     length: 255,
     nullable: true,
   })
-  description: string | null;
+  description!: string | null;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @ManyToOne(() => CustomerEntity, {
     nullable: false,
@@ -152,7 +152,7 @@ export class GreenPointMovementEntity {
     name: 'customer_id',
     foreignKeyConstraintName: 'fk_green_point_movements_customer',
   })
-  customer: CustomerEntity;
+  customer!: CustomerEntity;
 
   @ManyToOne(() => OrderEntity, {
     nullable: true,
@@ -162,7 +162,7 @@ export class GreenPointMovementEntity {
     name: 'order_id',
     foreignKeyConstraintName: 'fk_green_point_movements_order',
   })
-  order: OrderEntity | null;
+  order!: OrderEntity | null;
 
   @ManyToOne(() => ReturnEntity, {
     nullable: true,
@@ -172,7 +172,7 @@ export class GreenPointMovementEntity {
     name: 'return_id',
     foreignKeyConstraintName: 'fk_green_point_movements_return',
   })
-  returnRequest: ReturnEntity | null;
+  returnRequest!: ReturnEntity | null;
 
   @ManyToOne(() => ReviewEntity, {
     nullable: true,
@@ -182,5 +182,5 @@ export class GreenPointMovementEntity {
     name: 'review_id',
     foreignKeyConstraintName: 'fk_green_point_movements_review',
   })
-  review: ReviewEntity | null;
+  review!: ReviewEntity | null;
 }

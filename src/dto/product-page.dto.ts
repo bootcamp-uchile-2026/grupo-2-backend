@@ -4,5 +4,5 @@ import { PageMetaDto } from './page-meta.dto';
 
 export class ProductPageDto extends PageMetaDto {
   @ApiProperty({ type: [ProductSummaryDto] })
-  content: ProductSummaryDto[];
+  content!: ProductSummaryDto[];
 }

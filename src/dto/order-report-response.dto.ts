@@ -3,35 +3,35 @@ import { OrderReportReason, OrderReportStatus } from '../models/order-report.ent
 
 export class OrderReportResponseDto {
   @ApiProperty()
-  id: number;
+  id!: number;
 
   @ApiProperty()
-  orderId: number;
+  orderId!: number;
 
   @ApiProperty({ example: 'BO-000018' })
-  orderNumber: string;
+  orderNumber!: string;
 
   @ApiProperty({ enum: OrderReportReason })
-  reason: OrderReportReason;
+  reason!: OrderReportReason;
 
   @ApiProperty({ type: String, nullable: true })
-  description: string | null;
+  description!: string | null;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  evidenceFileId: string | null;
+  evidenceFileId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  evidenceUrl: string | null;
+  evidenceUrl!: string | null;
 
   @ApiProperty({ enum: OrderReportStatus })
-  status: OrderReportStatus;
+  status!: OrderReportStatus;
 
   @ApiProperty()
-  createdAt: Date;
+  createdAt!: Date;
 
   @ApiProperty()
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
-  resolvedAt: Date | null;
+  resolvedAt!: Date | null;
 }

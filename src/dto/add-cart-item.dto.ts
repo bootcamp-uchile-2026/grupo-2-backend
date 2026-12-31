@@ -6,7 +6,7 @@ export class AddCartItemDto {
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  productId: number;
+  productId!: number;
 
   @ApiProperty({
     description: 'Cantidad de unidades que se agregarán al carrito.',
@@ -17,7 +17,7 @@ export class AddCartItemDto {
   @IsInt()
   @Min(1)
   @Max(3)
-  quantity: number;
+  quantity!: number;
 
   @ApiPropertyOptional({
     minimum: 1,

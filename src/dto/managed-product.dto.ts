@@ -5,59 +5,59 @@ import { ProductImageDto } from './product-image.dto';
 
 export class ManagedProductDto extends ManagedProductSummaryDto {
   @ApiProperty({ type: String, nullable: true })
-  description: string | null;
+  description!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  categoryName: string | null;
+  categoryName!: string | null;
 
   @ApiProperty({ type: [String] })
-  materials: string[];
+  materials!: string[];
 
   @ApiProperty({ type: String, nullable: true })
-  productionProcess: string | null;
+  productionProcess!: string | null;
 
   @ApiProperty({ type: [String] })
-  imageFileIds: string[];
+  imageFileIds!: string[];
 
   @ApiProperty({ type: [String] })
-  imageUrls: string[];
+  imageUrls!: string[];
 
   @ApiProperty({ type: Object, nullable: true })
-  details: Record<string, string | number | null> | null;
+  details!: Record<string, string | number | null> | null;
 
   @ApiProperty({
     type: Number,
     example: 5990,
     nullable: true,
   })
-  configuredOfferPrice: number | null;
+  configuredOfferPrice!: number | null;
 
   @ApiProperty({
     type: String,
     format: 'date-time',
     nullable: true,
   })
-  offerStartAt: Date | null;
+  offerStartAt!: Date | null;
 
   @ApiProperty({
     type: String,
     format: 'date-time',
     nullable: true,
   })
-  offerEndAt: Date | null;
+  offerEndAt!: Date | null;
 
   @ApiProperty({
     type: [Number],
     example: [11, 12],
   })
-  sustainabilityAttributeIds: number[];
+  sustainabilityAttributeIds!: number[];
 
   @ApiProperty({
     type: [ProductImageDto],
     description: 'Imágenes asociadas al producto',
   })
-  images: ProductImageDto[];
+  images!: ProductImageDto[];
 
   @ApiProperty({ type: [ProductVariantDto] })
-  variants: ProductVariantDto[];
+  variants!: ProductVariantDto[];
 }

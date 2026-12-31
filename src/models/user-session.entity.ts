@@ -10,24 +10,24 @@ export enum SessionClientType {
 @Index('idx_user_sessions_user_id', ['userId'])
 export class UserSessionEntity {
   @PrimaryGeneratedColumn('uuid')
-  id: string;
+  id!: string;
 
   @Column({ name: 'user_id', type: 'integer' })
-  userId: number;
+  userId!: number;
 
   @Column({ name: 'client_type', type: 'enum', enum: SessionClientType, enumName: 'session_client_type' })
-  clientType: SessionClientType;
+  clientType!: SessionClientType;
 
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'NOW()' })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
-  expiresAt: Date;
+  expiresAt!: Date;
 
   @Column({ name: 'revoked_at', type: 'timestamptz', nullable: true })
-  revokedAt: Date | null;
+  revokedAt!: Date | null;
 
   @ManyToOne(() => UserEntity, { onDelete: 'RESTRICT', nullable: false })
   @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'fk_user_sessions_user' })
-  user: UserEntity;
+  user!: UserEntity;
 }

@@ -4,5 +4,5 @@ import { PageMetaDto } from './page-meta.dto';
 
 export class OrderReportPageDto extends PageMetaDto {
   @ApiProperty({ type: [AdminOrderReportResponseDto] })
-  content: AdminOrderReportResponseDto[];
+  content!: AdminOrderReportResponseDto[];
 }

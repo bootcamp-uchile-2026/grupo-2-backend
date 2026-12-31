@@ -6,14 +6,14 @@ import { ProductEntity } from './product.entity';
 @Check('wellness_details_duration_hours_check', '"duration_hours" > 0')
 export class WellnessDetailEntity {
   @PrimaryColumn({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({
     type: 'varchar',
     length: 100,
     nullable: true,
   })
-  fragrance: string | null;
+  fragrance!: string | null;
 
   @Column({
     name: 'volume_ml',
@@ -22,7 +22,7 @@ export class WellnessDetailEntity {
     scale: 2,
     nullable: true,
   })
-  volumeMl: string | null;
+  volumeMl!: string | null;
 
   @Column({
     name: 'duration_hours',
@@ -31,14 +31,14 @@ export class WellnessDetailEntity {
     scale: 2,
     nullable: true,
   })
-  durationHours: string | null;
+  durationHours!: string | null;
 
   @Column({
     type: 'varchar',
     length: 100,
     nullable: true,
   })
-  format: string | null;
+  format!: string | null;
 
   @OneToOne(() => ProductEntity, {
     nullable: false,
@@ -48,5 +48,5 @@ export class WellnessDetailEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_wellness_details_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

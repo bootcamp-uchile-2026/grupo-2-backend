@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ForgotPasswordDto } from '../dto/forgot-password.dto';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
@@ -223,7 +224,7 @@ export class AuthController {
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Origen de solicitud no autorizado.' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Sesión no válida o expirada.' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const user = req.user as { id: number; sessionId: string };
+    const user = req.user as AuthUser;
 
     await this.authService.logout(user.id, user.sessionId);
 

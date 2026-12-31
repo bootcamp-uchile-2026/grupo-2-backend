@@ -22,26 +22,26 @@ export class CreateProducerDto {
   @ApiProperty({ maxLength: 255, format: 'email', example: 'emprendedor@buenorigen.test' })
   @IsEmail()
   @MaxLength(255)
-  email: string;
+  email!: string;
 
   @ApiProperty({ example: 'ProducerTest2026!', minLength: 8, maxLength: 128, writeOnly: true })
   @IsString()
   @IsNotEmpty()
   @MinLength(8)
   @MaxLength(128)
-  password: string;
+  password!: string;
 
   @ApiProperty({ maxLength: 100, example: 'Felipe' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  firstName: string;
+  firstName!: string;
 
   @ApiProperty({ maxLength: 100, example: 'González' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  lastName: string;
+  lastName!: string;
 
   @ApiPropertyOptional({ maxLength: 20, example: '+56912345678' })
   @IsOptional()
@@ -53,7 +53,7 @@ export class CreateProducerDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
-  businessName: string;
+  businessName!: string;
 
   @ApiPropertyOptional({ example: 'Emprendimiento de productos sustentables.' })
   @IsOptional()
@@ -75,7 +75,7 @@ export class CreateProducerDto {
   @ApiProperty({ example: true, description: 'Aceptación previa de la política de privacidad.' })
   @IsBoolean()
   @Equals(true, { message: 'Debe aceptar la política de privacidad.' })
-  privacyAccepted: boolean;
+  privacyAccepted!: boolean;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 2147483647, example: 3, type: Number, nullable: true })
   @IsOptional()

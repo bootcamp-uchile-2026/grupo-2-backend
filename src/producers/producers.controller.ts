@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ImageUpload } from '../common/decorators/image-upload.decorator';
 import { ImageFilePipe } from '../common/pipes/image-file.pipe';
 import { ManagedProducerDto } from '../dto/managed-producer.dto';
@@ -117,7 +118,7 @@ export class ProducersController {
   createProduct(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Body() dto: CreateProductDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ManagedProductDto> {
     return this.producersService.createProduct(producerId, dto, user.id);
   }
@@ -161,7 +162,7 @@ export class ProducersController {
     @Param('producerId', ParseIdPipe) producerId: number,
     @Param('productId', ParseIdPipe) productId: number,
     @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProductImageDto> {
     return this.producersService.addProductImage(producerId, productId, archivo, user.id);
   }
@@ -197,7 +198,7 @@ export class ProducersController {
     @Param('producerId', ParseIdPipe) producerId: number,
     @Param('productId', ParseIdPipe) productId: number,
     @Param('imageId', ParseIdPipe) imageId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProductImageDto> {
     return this.producersService.setPrimaryProductImage(producerId, productId, imageId, user.id);
   }
@@ -234,7 +235,7 @@ export class ProducersController {
     @Param('producerId', ParseIdPipe) producerId: number,
     @Param('productId', ParseIdPipe) productId: number,
     @Param('imageId', ParseIdPipe) imageId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<void> {
     return this.producersService.deleteProductImage(producerId, productId, imageId, user.id);
   }
@@ -266,7 +267,7 @@ export class ProducersController {
   uploadProfileImage(
     @Param('producerId', ParseIdPipe) producerId: number,
     @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProducerProfileDto> {
     return this.producersService.uploadImage(producerId, archivo, user.id, 'perfiles');
   }
@@ -303,7 +304,7 @@ export class ProducersController {
   uploadLogo(
     @Param('producerId', ParseIdPipe) producerId: number,
     @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProducerProfileDto> {
     return this.producersService.uploadImage(producerId, archivo, user.id, 'logos');
   }
@@ -335,7 +336,7 @@ export class ProducersController {
   uploadBanner(
     @Param('producerId', ParseIdPipe) producerId: number,
     @UploadedFile(new ImageFilePipe()) archivo: Express.Multer.File,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProducerProfileDto> {
     return this.producersService.uploadImage(producerId, archivo, user.id, 'banners');
   }
@@ -480,7 +481,7 @@ export class ProducersController {
   findManagedProducts(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Query() pagination: ManagedProductQueryDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ManagedProductPageDto> {
     return this.producersService.findManagedProducts(producerId, pagination, user.id);
   }
@@ -513,7 +514,7 @@ export class ProducersController {
   findManagedProduct(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Param('productId', ParseIdPipe) productId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ManagedProductDto> {
     return this.producersService.findManagedProduct(producerId, productId, user.id);
   }
@@ -540,7 +541,7 @@ export class ProducersController {
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Emprendedor no encontrado.' })
   findProfile(
     @Param('producerId', ParseIdPipe) producerId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProducerProfileDto> {
     return this.producersService.findProfile(producerId, user.id);
   }
@@ -567,7 +568,7 @@ export class ProducersController {
   getStatistics(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Query() query: StatisticsQueryDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProducerStatisticsDto> {
     return this.producersService.getStatistics(producerId, query, user.id);
   }
@@ -596,7 +597,7 @@ export class ProducersController {
   updateProfile(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Body() dto: UpdateProducerDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ProducerProfileDto> {
     return this.producersService.updateProfile(producerId, dto, user.id);
   }
@@ -618,7 +619,7 @@ export class ProducersController {
   changePassword(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Body() dto: ChangePasswordDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<void> {
     return this.producersService.changePassword(producerId, dto, user.id);
   }
@@ -705,7 +706,7 @@ export class ProducersController {
   removeProduct(
     @Param('producerId', ParseIdPipe) producerId: number,
     @Param('productId', ParseIdPipe) productId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<void> {
     return this.producersService.removeProduct(producerId, productId, user.id);
   }
@@ -740,7 +741,7 @@ export class ProducersController {
     @Param('producerId', ParseIdPipe) producerId: number,
     @Param('productId', ParseIdPipe) productId: number,
     @Body() dto: UpdateProductDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ManagedProductDto> {
     return this.producersService.updateProduct(producerId, productId, dto, user.id);
   }

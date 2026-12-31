@@ -5,7 +5,7 @@ import { ProductEntity } from './product.entity';
 @Check('pet_details_weight_g_check', '"weight_g" > 0')
 export class PetDetailEntity {
   @PrimaryColumn({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({
     name: 'pet_type',
@@ -13,7 +13,7 @@ export class PetDetailEntity {
     length: 50,
     nullable: true,
   })
-  petType: string | null;
+  petType!: string | null;
 
   @Column({
     name: 'weight_g',
@@ -22,7 +22,7 @@ export class PetDetailEntity {
     scale: 2,
     nullable: true,
   })
-  weightG: string | null;
+  weightG!: string | null;
 
   @OneToOne(() => ProductEntity, {
     nullable: false,
@@ -32,5 +32,5 @@ export class PetDetailEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_pet_details_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

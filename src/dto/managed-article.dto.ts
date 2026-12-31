@@ -3,38 +3,38 @@ import { ArticleStatus } from '../models/article.entity';
 
 export class ManagedArticleDto {
   @ApiProperty({ example: 6 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 'Cinco formas de reducir residuos en el hogar' })
-  title: string;
+  title!: string;
 
   @ApiProperty({ type: String, nullable: true })
-  summary: string | null;
+  summary!: string | null;
 
   @ApiProperty({ example: 'La reducción de residuos comienza con pequeños cambios...' })
-  content: string;
+  content!: string;
 
   @ApiProperty({ example: 15 })
-  authorId: number;
+  authorId!: number;
 
   @ApiProperty({ example: 'Administrador BuenOrigen' })
-  author: string;
+  author!: string;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  coverFileId: string | null;
+  coverFileId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  coverUrl: string | null;
+  coverUrl!: string | null;
 
   @ApiProperty({ enum: ArticleStatus, example: ArticleStatus.DRAFT })
-  status: ArticleStatus;
+  status!: ArticleStatus;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
-  publishedAt: string | null;
+  publishedAt!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
-  createdAt: string;
+  createdAt!: string;
 
   @ApiProperty({ type: String, format: 'date-time' })
-  updatedAt: string;
+  updatedAt!: string;
 }

@@ -20,5 +20,5 @@ export class CreateProductVariantDto {
   @IsInt()
   @Min(0)
   @Max(2147483647)
-  stock: number;
+  stock!: number;
 }

@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ReturnPageDto } from '../dto/return-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
@@ -51,7 +52,7 @@ export class CustomerReturnsController {
   findAll(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Query() query: ReturnQueryDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ReturnPageDto> {
     return this.returnsService.findAllByCustomer(customerId, query, user.id);
   }
@@ -78,7 +79,7 @@ export class CustomerReturnsController {
   findOne(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('returnId', ParseIdPipe) returnId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ReturnResponseDto> {
     return this.returnsService.findOneByCustomer(customerId, returnId, user.id);
   }
@@ -102,7 +103,7 @@ export class CustomerReturnsController {
   create(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Body() dto: CreateReturnDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ReturnResponseDto> {
     return this.returnsService.create(customerId, dto, user.id);
   }

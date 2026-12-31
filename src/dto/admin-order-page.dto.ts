@@ -4,5 +4,5 @@ import { AdminOrderSummaryDto } from './admin-order-summary.dto';
 
 export class AdminOrderPageDto extends PageMetaDto {
   @ApiProperty({ type: [AdminOrderSummaryDto] })
-  content: AdminOrderSummaryDto[];
+  content!: AdminOrderSummaryDto[];
 }

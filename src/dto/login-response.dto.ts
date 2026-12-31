@@ -3,40 +3,40 @@ import { UserRole } from '../models/user.entity';
 
 export class AuthenticatedUserDto {
   @ApiProperty({ example: 24 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 'maria@buenorigen.test' })
-  email: string;
+  email!: string;
 
   @ApiProperty({ example: 'María' })
-  firstName: string;
+  firstName!: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: 'González',
   })
-  lastName: string | null;
+  lastName!: string | null;
 
   @ApiProperty({
     enum: UserRole,
     example: UserRole.CUSTOMER,
   })
-  role: UserRole;
+  role!: UserRole;
 
   @ApiProperty({
     type: Number,
     nullable: true,
     example: 6,
   })
-  customerId: number | null;
+  customerId!: number | null;
 
   @ApiProperty({
     type: Number,
     nullable: true,
     example: null,
   })
-  producerId: number | null;
+  producerId!: number | null;
 }
 
 export class LoginWebResponseDto {
@@ -44,7 +44,7 @@ export class LoginWebResponseDto {
     description: 'Información del usuario autenticado.',
     type: AuthenticatedUserDto,
   })
-  user: AuthenticatedUserDto;
+  user!: AuthenticatedUserDto;
 }
 
 export class LoginMobileResponseDto extends LoginWebResponseDto {
@@ -52,5 +52,5 @@ export class LoginMobileResponseDto extends LoginWebResponseDto {
     description: 'Token JWT de autenticación.',
     example: 'eyJhbGciOiJIUzI1NiIs...',
   })
-  access_token: string;
+  access_token!: string;
 }

@@ -4,5 +4,5 @@ import { ArticleSummaryDto } from './article-summary.dto';
 
 export class ArticlePageDto extends PageMetaDto {
   @ApiProperty({ type: [ArticleSummaryDto] })
-  content: ArticleSummaryDto[];
+  content!: ArticleSummaryDto[];
 }

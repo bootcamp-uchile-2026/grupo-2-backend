@@ -3,28 +3,28 @@ import { SustainabilityAttributeDto } from './product-green-footprint.dto';
 
 export class ProductSummaryDto {
   @ApiProperty({ example: 65 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 'PRD-000001', readOnly: true })
-  productCode: string;
+  productCode!: string;
 
   @ApiProperty({ example: 'Miel de Ulmo Artesanal 500 g' })
-  name: string;
+  name!: string;
 
   @ApiProperty({ example: 12 })
-  producerId: number;
+  producerId!: number;
 
   @ApiProperty({ example: 'Sabores de la Tierra' })
-  producerName: string;
+  producerName!: string;
 
   @ApiProperty({ example: 9 })
-  categoryId: number;
+  categoryId!: number;
 
   @ApiProperty({
     example: 6990,
     description: 'Precio normal en pesos chilenos',
   })
-  price: number;
+  price!: number;
 
   @ApiProperty({
     type: Number,
@@ -32,44 +32,44 @@ export class ProductSummaryDto {
     example: 6291,
     description: 'Precio de oferta vigente',
   })
-  offerPrice: number | null;
+  offerPrice!: number | null;
 
   @ApiProperty({
     example: 6291,
     description: 'Precio efectivo del producto',
   })
-  finalPrice: number;
+  finalPrice!: number;
 
   @ApiProperty({ example: 10 })
-  discountPercentage: number;
+  discountPercentage!: number;
 
   @ApiProperty({ example: 19 })
-  stock: number;
+  stock!: number;
 
   @ApiProperty({ example: true })
-  available: boolean;
+  available!: boolean;
 
   @ApiProperty({
     example: 3.0562,
     description: 'Kilogramos de CO2 evitado por unidad',
   })
-  co2Avoided: number;
+  co2Avoided!: number;
 
   @ApiProperty({
     example: 305,
     description: 'Puntos verdes obtenidos por unidad',
   })
-  greenPoints: number;
+  greenPoints!: number;
 
   @ApiProperty({
     type: Number,
     nullable: true,
     example: 5,
   })
-  rating: number | null;
+  rating!: number | null;
 
   @ApiProperty({ example: 1 })
-  reviewCount: number;
+  reviewCount!: number;
 
   @ApiProperty({
     type: String,
@@ -77,14 +77,14 @@ export class ProductSummaryDto {
     nullable: true,
     example: null,
   })
-  primaryImageFileId: string | null;
+  primaryImageFileId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  primaryImageUrl: string | null;
+  primaryImageUrl!: string | null;
 
   @ApiProperty({ type: SustainabilityAttributeDto, isArray: true })
-  sustainabilityAttributes: SustainabilityAttributeDto[];
+  sustainabilityAttributes!: SustainabilityAttributeDto[];
 
   @ApiProperty({ example: false })
-  isFeatured: boolean;
+  isFeatured!: boolean;
 }

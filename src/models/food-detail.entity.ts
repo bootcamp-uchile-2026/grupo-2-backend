@@ -5,7 +5,7 @@ import { ProductEntity } from './product.entity';
 @Check('food_details_weight_g_check', '"weight_g" > 0')
 export class FoodDetailEntity {
   @PrimaryColumn({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({
     name: 'weight_g',
@@ -14,26 +14,26 @@ export class FoodDetailEntity {
     scale: 2,
     nullable: true,
   })
-  weightG: string | null;
+  weightG!: string | null;
 
   @Column({
     type: 'text',
     nullable: true,
   })
-  ingredients: string | null;
+  ingredients!: string | null;
 
   @Column({
     type: 'text',
     nullable: true,
   })
-  allergens: string | null;
+  allergens!: string | null;
 
   @Column({
     name: 'expiration_date',
     type: 'date',
     nullable: true,
   })
-  expirationDate: string | null;
+  expirationDate!: string | null;
 
   @OneToOne(() => ProductEntity, {
     nullable: false,
@@ -43,5 +43,5 @@ export class FoodDetailEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_food_details_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

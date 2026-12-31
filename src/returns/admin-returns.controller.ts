@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ReturnPageDto } from '../dto/return-page.dto';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
@@ -85,7 +86,7 @@ export class AdminReturnsController {
   updateStatus(
     @Param('returnId', ParseIdPipe) returnId: number,
     @Body() dto: UpdateReturnStatusDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<ReturnResponseDto> {
     return this.returnsService.updateStatus(returnId, dto, user.id);
   }

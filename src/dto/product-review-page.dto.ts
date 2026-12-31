@@ -4,5 +4,5 @@ import { ProductReviewDto } from './product-review.dto';
 
 export class ProductReviewPageDto extends PageMetaDto {
   @ApiProperty({ type: [ProductReviewDto] })
-  content: ProductReviewDto[];
+  content!: ProductReviewDto[];
 }

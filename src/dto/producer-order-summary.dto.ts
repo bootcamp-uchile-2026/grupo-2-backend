@@ -3,29 +3,29 @@ import { OrderStatus } from '../models/order.entity';
 
 export class ProducerOrderSummaryDto {
   @ApiProperty({ example: 21 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 'BO-003482' })
-  orderNumber: string;
+  orderNumber!: string;
 
   @ApiProperty({ enum: OrderStatus })
-  status: OrderStatus;
+  status!: OrderStatus;
 
   @ApiProperty({ example: 1 })
-  totalProducts: number;
+  totalProducts!: number;
 
   @ApiProperty({ example: 2 })
-  totalItems: number;
+  totalItems!: number;
 
   @ApiProperty({
     example: 12582,
     description: 'Subtotal de los productos del productor',
   })
-  subtotal: number;
+  subtotal!: number;
 
   @ApiProperty({ type: Date })
-  createdAt: Date;
+  createdAt!: Date;
 
   @ApiProperty({ type: Date })
-  updatedAt: Date;
+  updatedAt!: Date;
 }

@@ -14,7 +14,7 @@ export class CheckoutPreviewDto {
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  addressId: number;
+  addressId!: number;
 
   @ApiPropertyOptional({
     enum: DeliveryMethod,

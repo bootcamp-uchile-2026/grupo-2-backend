@@ -9,75 +9,75 @@ import { CustomerEntity } from './customer.entity';
 })
 export class AddressEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'customer_id' })
-  customerId: number;
+  customerId!: number;
 
   @Column({
     type: 'varchar',
     length: 50,
     nullable: true,
   })
-  label: string | null;
+  label!: string | null;
 
   @Column({ name: 'recipient_name', length: 150 })
-  recipientName: string;
+  recipientName!: string;
 
   @Column({ name: 'recipient_phone', length: 20 })
-  recipientPhone: string;
+  recipientPhone!: string;
 
   @Column({ length: 150 })
-  street: string;
+  street!: string;
 
   @Column({ name: 'street_number', length: 20 })
-  streetNumber: string;
+  streetNumber!: string;
 
   @Column({
     type: 'varchar',
     length: 30,
     nullable: true,
   })
-  apartment: string | null;
+  apartment!: string | null;
 
   @Column({ length: 100 })
-  commune: string;
+  commune!: string;
 
   @Column({ length: 100 })
-  region: string;
+  region!: string;
 
   @Column({
     type: 'varchar',
     length: 255,
     nullable: true,
   })
-  reference: string | null;
+  reference!: string | null;
 
   @Column({
     name: 'is_default',
     default: false,
   })
-  isDefault: boolean;
+  isDefault!: boolean;
 
   @Column({
     name: 'is_active',
     default: true,
   })
-  isActive: boolean;
+  isActive!: boolean;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ManyToOne(() => CustomerEntity, {
     nullable: false,
@@ -87,5 +87,5 @@ export class AddressEntity {
     name: 'customer_id',
     foreignKeyConstraintName: 'fk_addresses_customer',
   })
-  customer: CustomerEntity;
+  customer!: CustomerEntity;
 }

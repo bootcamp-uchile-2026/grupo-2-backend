@@ -48,20 +48,20 @@ export enum PaymentStatus {
 @Check('orders_shipping_cost_check', '"shipping_cost" >= 0')
 export class OrderEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'customer_id' })
-  customerId: number;
+  customerId!: number;
 
   @Column({ name: 'address_id' })
-  addressId: number;
+  addressId!: number;
 
   @Column({
     type: 'enum',
     enum: OrderStatus,
     enumName: 'order_status',
   })
-  status: OrderStatus;
+  status!: OrderStatus;
 
   @Column({
     name: 'payment_method',
@@ -69,7 +69,7 @@ export class OrderEntity {
     enum: PaymentMethod,
     enumName: 'payment_method',
   })
-  paymentMethod: PaymentMethod;
+  paymentMethod!: PaymentMethod;
 
   @Column({
     name: 'delivery_method',
@@ -78,7 +78,7 @@ export class OrderEntity {
     enumName: 'delivery_method',
     default: DeliveryMethod.HOME_DELIVERY,
   })
-  deliveryMethod: DeliveryMethod;
+  deliveryMethod!: DeliveryMethod;
 
   @Column({
     name: 'payment_status',
@@ -87,47 +87,47 @@ export class OrderEntity {
     enumName: 'payment_status',
     default: PaymentStatus.PENDING,
   })
-  paymentStatus: PaymentStatus;
+  paymentStatus!: PaymentStatus;
 
   @Column({
     name: 'shipping_cost',
     type: 'integer',
     default: 2990,
   })
-  shippingCost: number;
+  shippingCost!: number;
 
   @Column({ name: 'shipping_carrier', type: 'varchar', length: 100, nullable: true })
-  shippingCarrier: string | null;
+  shippingCarrier!: string | null;
 
   @Column({ name: 'tracking_number', type: 'varchar', length: 100, nullable: true })
-  trackingNumber: string | null;
+  trackingNumber!: string | null;
 
   @Column({
     name: 'shipping_recipient_name',
     length: 150,
   })
-  shippingRecipientName: string;
+  shippingRecipientName!: string;
 
   @Column({ name: 'customer_email', type: 'varchar', length: 255, nullable: true })
-  customerEmail: string | null;
+  customerEmail!: string | null;
 
   @Column({
     name: 'shipping_recipient_phone',
     length: 20,
   })
-  shippingRecipientPhone: string;
+  shippingRecipientPhone!: string;
 
   @Column({
     name: 'shipping_street',
     length: 150,
   })
-  shippingStreet: string;
+  shippingStreet!: string;
 
   @Column({
     name: 'shipping_street_number',
     length: 20,
   })
-  shippingStreetNumber: string;
+  shippingStreetNumber!: string;
 
   @Column({
     name: 'shipping_apartment',
@@ -135,19 +135,19 @@ export class OrderEntity {
     length: 30,
     nullable: true,
   })
-  shippingApartment: string | null;
+  shippingApartment!: string | null;
 
   @Column({
     name: 'shipping_commune',
     length: 100,
   })
-  shippingCommune: string;
+  shippingCommune!: string;
 
   @Column({
     name: 'shipping_region',
     length: 100,
   })
-  shippingRegion: string;
+  shippingRegion!: string;
 
   @Column({
     name: 'shipping_reference',
@@ -155,49 +155,49 @@ export class OrderEntity {
     length: 255,
     nullable: true,
   })
-  shippingReference: string | null;
+  shippingReference!: string | null;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @Column({
     name: 'confirmed_at',
     type: 'timestamptz',
     nullable: true,
   })
-  confirmedAt: Date | null;
+  confirmedAt!: Date | null;
 
   @Column({
     name: 'shipped_at',
     type: 'timestamptz',
     nullable: true,
   })
-  shippedAt: Date | null;
+  shippedAt!: Date | null;
 
   @Column({
     name: 'delivered_at',
     type: 'timestamptz',
     nullable: true,
   })
-  deliveredAt: Date | null;
+  deliveredAt!: Date | null;
 
   @Column({
     name: 'cancelled_at',
     type: 'timestamptz',
     nullable: true,
   })
-  cancelledAt: Date | null;
+  cancelledAt!: Date | null;
 
   @ManyToOne(() => CustomerEntity, {
     nullable: false,
@@ -207,7 +207,7 @@ export class OrderEntity {
     name: 'customer_id',
     foreignKeyConstraintName: 'fk_orders_customer',
   })
-  customer: CustomerEntity;
+  customer!: CustomerEntity;
 
   @ManyToOne(() => AddressEntity, {
     nullable: false,
@@ -217,5 +217,5 @@ export class OrderEntity {
     name: 'address_id',
     foreignKeyConstraintName: 'fk_orders_address',
   })
-  address: AddressEntity;
+  address!: AddressEntity;
 }

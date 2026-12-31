@@ -6,5 +6,5 @@ export class BestSellingProductDto extends ProductSummaryDto {
     example: 2,
     description: 'Unidades netas vendidas durante los últimos 30 días',
   })
-  unitsSold: number;
+  unitsSold!: number;
 }

@@ -11,7 +11,7 @@ import { ProductEntity } from './product.entity';
 @Index('idx_product_variants_product_id', ['productId'])
 export class ProductVariantEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({
     type: 'varchar',
@@ -22,28 +22,28 @@ export class ProductVariantEntity {
     insert: false,
     update: false,
   })
-  sku: string;
+  sku!: string;
 
   @Column({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
-  size: string | null;
+  size!: string | null;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
-  color: string | null;
+  color!: string | null;
 
   @Column({ type: 'integer' })
-  stock: number;
+  stock!: number;
 
   @Column({ name: 'is_active', default: true })
-  isActive: boolean;
+  isActive!: boolean;
 
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'NOW()' })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({ name: 'updated_at', type: 'timestamptz', default: () => 'NOW()' })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ManyToOne(() => ProductEntity, {
     nullable: false,
@@ -53,5 +53,5 @@ export class ProductVariantEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_product_variants_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

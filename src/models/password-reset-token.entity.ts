@@ -5,27 +5,27 @@ import { UserEntity } from './user.entity';
 @Index('idx_password_reset_tokens_user_id', ['userId'])
 export class PasswordResetTokenEntity {
   @PrimaryGeneratedColumn('uuid')
-  id: string;
+  id!: string;
 
   @Column({ name: 'user_id', type: 'integer' })
-  userId: number;
+  userId!: number;
 
   @Column({ name: 'token_hash', type: 'varchar', length: 64, unique: true })
-  tokenHash: string;
+  tokenHash!: string;
 
   @Column({ name: 'email', type: 'varchar', length: 255 })
-  email: string;
+  email!: string;
 
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'NOW()' })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })
-  expiresAt: Date;
+  expiresAt!: Date;
 
   @Column({ name: 'used_at', type: 'timestamptz', nullable: true })
-  usedAt: Date | null;
+  usedAt!: Date | null;
 
   @ManyToOne(() => UserEntity, { onDelete: 'RESTRICT', nullable: false })
   @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'fk_password_reset_tokens_user' })
-  user: UserEntity;
+  user!: UserEntity;
 }

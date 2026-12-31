@@ -2,17 +2,17 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ProducerSummaryDto {
   @ApiProperty({ example: 1 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 'EcoRaíz' })
-  businessName: string;
+  businessName!: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: 'Emprendimiento de productos sustentables.',
   })
-  description: string | null;
+  description!: string | null;
 
   @ApiProperty({
     type: String,
@@ -20,42 +20,42 @@ export class ProducerSummaryDto {
     nullable: true,
     example: null,
   })
-  logoFileId: string | null;
+  logoFileId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  logoUrl: string | null;
+  logoUrl!: string | null;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: 'Santiago, Chile',
   })
-  location: string | null;
+  location!: string | null;
 
   @ApiProperty({ example: 'Sofía' })
-  firstName: string;
+  firstName!: string;
 
   @ApiProperty({ type: String, nullable: true, example: 'Garrido' })
-  lastName: string | null;
+  lastName!: string | null;
 
   @ApiProperty({ type: Number, nullable: true, example: 3 })
-  categoryId: number | null;
+  categoryId!: number | null;
 
   @ApiProperty({ type: String, nullable: true, example: 'Huerto y Jardinería' })
-  categoryName: string | null;
+  categoryName!: string | null;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  profileFileId: string | null;
+  profileFileId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  profileImageUrl: string | null;
+  profileImageUrl!: string | null;
 
   @ApiProperty({ type: String, nullable: true, maxLength: 300 })
-  shortDescription: string | null;
+  shortDescription!: string | null;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  bannerFileId: string | null;
+  bannerFileId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  bannerUrl: string | null;
+  bannerUrl!: string | null;
 }

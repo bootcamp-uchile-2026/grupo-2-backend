@@ -9,58 +9,58 @@ import { CategoryEntity } from './category.entity';
 @Index('idx_producers_banner_file', ['bannerFileId'])
 export class ProducerEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'user_id' })
-  userId: number;
+  userId!: number;
 
   @Column({ name: 'category_id', type: 'integer', nullable: true })
-  categoryId: number | null;
+  categoryId!: number | null;
 
   @Column({ name: 'instagram_url', type: 'varchar', length: 500, nullable: true })
-  instagramUrl: string | null;
+  instagramUrl!: string | null;
 
   @Column({ name: 'facebook_url', type: 'varchar', length: 500, nullable: true })
-  facebookUrl: string | null;
+  facebookUrl!: string | null;
 
   @Column({ name: 'video_url', type: 'varchar', length: 500, nullable: true })
-  videoUrl: string | null;
+  videoUrl!: string | null;
 
   @Column({ name: 'video_description', type: 'text', nullable: true })
-  videoDescription: string | null;
+  videoDescription!: string | null;
 
   @Column({ name: 'short_description', type: 'varchar', length: 300, nullable: true })
-  shortDescription: string | null;
+  shortDescription!: string | null;
 
   @Column({ name: 'business_name', length: 150 })
-  businessName: string;
+  businessName!: string;
 
   @Column({
     type: 'text',
     nullable: true,
   })
-  description: string | null;
+  description!: string | null;
 
   @Column({
     name: 'logo_file_id',
     type: 'uuid',
     nullable: true,
   })
-  logoFileId: string | null;
+  logoFileId!: string | null;
 
   @Column({
     name: 'banner_file_id',
     type: 'uuid',
     nullable: true,
   })
-  bannerFileId: string | null;
+  bannerFileId!: string | null;
 
   @Column({
     type: 'varchar',
     length: 150,
     nullable: true,
   })
-  location: string | null;
+  location!: string | null;
 
   @Column({
     name: 'website_url',
@@ -68,24 +68,24 @@ export class ProducerEntity {
     length: 500,
     nullable: true,
   })
-  websiteUrl: string | null;
+  websiteUrl!: string | null;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
-  deletedAt: Date | null;
+  deletedAt!: Date | null;
 
   @ManyToOne(() => CategoryEntity, {
     nullable: true,
@@ -95,7 +95,7 @@ export class ProducerEntity {
     name: 'category_id',
     foreignKeyConstraintName: 'fk_producers_category',
   })
-  category: CategoryEntity | null;
+  category!: CategoryEntity | null;
 
   @OneToOne(() => UserEntity, {
     nullable: false,
@@ -105,7 +105,7 @@ export class ProducerEntity {
     name: 'user_id',
     foreignKeyConstraintName: 'fk_producers_user',
   })
-  user: UserEntity;
+  user!: UserEntity;
 
   @ManyToOne(() => FileEntity, {
     nullable: true,
@@ -115,7 +115,7 @@ export class ProducerEntity {
     name: 'logo_file_id',
     foreignKeyConstraintName: 'fk_producers_logo_file',
   })
-  logoFile: FileEntity | null;
+  logoFile!: FileEntity | null;
 
   @ManyToOne(() => FileEntity, {
     nullable: true,
@@ -125,5 +125,5 @@ export class ProducerEntity {
     name: 'banner_file_id',
     foreignKeyConstraintName: 'fk_producers_banner_file',
   })
-  bannerFile: FileEntity | null;
+  bannerFile!: FileEntity | null;
 }

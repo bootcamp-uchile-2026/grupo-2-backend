@@ -12,7 +12,7 @@ export class CreateOrderDto {
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  addressId: number;
+  addressId!: number;
 
   @ApiProperty({
     description: 'Método de pago seleccionado.',
@@ -20,7 +20,7 @@ export class CreateOrderDto {
     example: PaymentMethod.WEBPAY,
   })
   @IsEnum(PaymentMethod)
-  paymentMethod: PaymentMethod;
+  paymentMethod!: PaymentMethod;
 
   @ApiPropertyOptional({
     description: 'Modalidad de entrega del pedido.',
@@ -53,5 +53,5 @@ export class CreateOrderDto {
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  expectedTotal: number;
+  expectedTotal!: number;
 }

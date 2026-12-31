@@ -11,28 +11,28 @@ import { FileEntity } from './file.entity';
 })
 export class ProductImageEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'product_id' })
-  productId: number;
+  productId!: number;
 
   @Column({
     name: 'file_id',
     type: 'uuid',
   })
-  fileId: string;
+  fileId!: string;
 
   @Column({
     name: 'display_order',
     type: 'integer',
   })
-  displayOrder: number;
+  displayOrder!: number;
 
   @Column({
     name: 'is_primary',
     default: false,
   })
-  isPrimary: boolean;
+  isPrimary!: boolean;
 
   @ManyToOne(() => ProductEntity, {
     nullable: false,
@@ -42,7 +42,7 @@ export class ProductImageEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_product_images_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 
   @OneToOne(() => FileEntity, {
     nullable: false,
@@ -52,5 +52,5 @@ export class ProductImageEntity {
     name: 'file_id',
     foreignKeyConstraintName: 'fk_product_images_file',
   })
-  file: FileEntity;
+  file!: FileEntity;
 }

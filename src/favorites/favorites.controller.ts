@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ErrorResponseDto } from '../dto/error-response.dto';
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 import { Body, Controller, Delete, Get, Param, Post, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
@@ -54,7 +55,7 @@ export class FavoritesController {
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Cliente no encontrado.' })
   findAll(
     @Param('customerId', ParseIdPipe) customerId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<FavoriteProductDto[]> {
     return this.favoritesService.findAll(customerId, user.id);
   }
@@ -80,7 +81,7 @@ export class FavoritesController {
   add(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Body() dto: AddFavoriteDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<FavoriteProductDto> {
     return this.favoritesService.add(customerId, dto.productId, user.id);
   }
@@ -110,7 +111,7 @@ export class FavoritesController {
   remove(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('productId', ParseIdPipe) productId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<void> {
     return this.favoritesService.remove(customerId, productId, user.id);
   }

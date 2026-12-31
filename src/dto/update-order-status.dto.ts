@@ -10,7 +10,7 @@ export class UpdateOrderStatusDto {
     description: 'Nuevo estado del pedido',
   })
   @IsEnum(OrderStatus)
-  status: OrderStatus;
+  status!: OrderStatus;
 
   @ApiPropertyOptional({
     example: 'Starken',

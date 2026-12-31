@@ -2,37 +2,37 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class OrderAddressResponseDto {
   @ApiProperty({ example: 11 })
-  addressId: number;
+  addressId!: number;
 
   @ApiProperty({ example: 'María González' })
-  recipientName: string;
+  recipientName!: string;
 
   @ApiProperty({ example: '+56912345678' })
-  recipientPhone: string;
+  recipientPhone!: string;
 
   @ApiProperty({ example: 'Avenida Providencia' })
-  street: string;
+  street!: string;
 
   @ApiProperty({ example: '1234' })
-  streetNumber: string;
+  streetNumber!: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: '502',
   })
-  apartment: string | null;
+  apartment!: string | null;
 
   @ApiProperty({ example: 'Providencia' })
-  commune: string;
+  commune!: string;
 
   @ApiProperty({ example: 'Metropolitana de Santiago' })
-  region: string;
+  region!: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: 'Entregar en conserjería.',
   })
-  reference: string | null;
+  reference!: string | null;
 }

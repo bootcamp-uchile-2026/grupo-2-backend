@@ -8,20 +8,20 @@ export class ProducerDetailDto extends ProducerSummaryDto {
     nullable: true,
     example: 'https://ejemplo.cl',
   })
-  websiteUrl: string | null;
+  websiteUrl!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  instagramUrl: string | null;
+  instagramUrl!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  facebookUrl: string | null;
+  facebookUrl!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  videoUrl: string | null;
+  videoUrl!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  videoDescription: string | null;
+  videoDescription!: string | null;
 
   @ApiProperty({ type: [SustainabilityAttributeDto] })
-  sustainabilityAttributes: SustainabilityAttributeDto[];
+  sustainabilityAttributes!: SustainabilityAttributeDto[];
 }

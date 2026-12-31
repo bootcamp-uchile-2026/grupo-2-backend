@@ -5,7 +5,7 @@ import { ProductEntity } from './product.entity';
 @Check('home_cleaning_details_volume_ml_check', '"volume_ml" > 0')
 export class HomeCleaningDetailEntity {
   @PrimaryColumn({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({
     name: 'volume_ml',
@@ -14,10 +14,10 @@ export class HomeCleaningDetailEntity {
     scale: 2,
     nullable: true,
   })
-  volumeMl: string | null;
+  volumeMl!: string | null;
 
   @Column({ type: 'text', nullable: true })
-  composition: string | null;
+  composition!: string | null;
 
   @Column({
     name: 'application_surface',
@@ -25,7 +25,7 @@ export class HomeCleaningDetailEntity {
     length: 150,
     nullable: true,
   })
-  applicationSurface: string | null;
+  applicationSurface!: string | null;
 
   @OneToOne(() => ProductEntity, {
     nullable: false,
@@ -35,5 +35,5 @@ export class HomeCleaningDetailEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_home_cleaning_details_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

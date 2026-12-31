@@ -4,17 +4,17 @@ import { UserEntity } from './user.entity';
 @Entity({ name: 'customers' })
 export class CustomerEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'user_id' })
-  userId: number;
+  userId!: number;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @OneToOne(() => UserEntity, {
     nullable: false,
@@ -24,5 +24,5 @@ export class CustomerEntity {
     name: 'user_id',
     foreignKeyConstraintName: 'fk_customers_user',
   })
-  user: UserEntity;
+  user!: UserEntity;
 }

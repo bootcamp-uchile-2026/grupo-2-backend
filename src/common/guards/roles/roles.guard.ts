@@ -1,3 +1,4 @@
+import type { AuthUser } from '../../types/auth-user';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
@@ -18,7 +19,7 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<{ user?: { role: UserRole } }>();
+    const request = context.switchToHttp().getRequest<{ user?: AuthUser }>();
     const user = request.user;
 
     if (!user || !requiredRoles.includes(user.role)) {

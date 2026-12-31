@@ -10,7 +10,7 @@ export class CreateCustomerDto {
   })
   @IsEmail()
   @MaxLength(255)
-  email: string;
+  email!: string;
 
   @ApiProperty({
     example: 'Cliente1234!',
@@ -23,13 +23,13 @@ export class CreateCustomerDto {
   @IsNotEmpty()
   @MinLength(8)
   @MaxLength(128)
-  password: string;
+  password!: string;
 
   @ApiProperty({ maxLength: 100, example: 'Javiera', description: 'Nombre del cliente.' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  firstName: string;
+  firstName!: string;
 
   @ApiPropertyOptional({ maxLength: 100, example: 'Soto', description: 'Apellido del cliente.' })
   @IsOptional()
@@ -51,5 +51,5 @@ export class CreateCustomerDto {
   @Equals(true, {
     message: 'Debe aceptar la política de privacidad.',
   })
-  privacyAccepted: boolean;
+  privacyAccepted!: boolean;
 }

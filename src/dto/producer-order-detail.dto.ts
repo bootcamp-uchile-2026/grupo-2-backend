@@ -4,5 +4,5 @@ import { OrderItemResponseDto } from './order-item-response.dto';
 
 export class ProducerOrderDetailDto extends ProducerOrderSummaryDto {
   @ApiProperty({ type: [OrderItemResponseDto] })
-  items: OrderItemResponseDto[];
+  items!: OrderItemResponseDto[];
 }

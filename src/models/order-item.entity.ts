@@ -21,34 +21,34 @@ import { ProductEntity } from './product.entity';
 )
 export class OrderItemEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'order_id' })
-  orderId: number;
+  orderId!: number;
 
   @Column({ name: 'product_id' })
-  productId: number;
+  productId!: number;
 
   @Column({ name: 'product_variant_id', type: 'integer' })
-  productVariantId: number;
+  productVariantId!: number;
 
   @Column({ name: 'product_name', length: 200 })
-  productName: string;
+  productName!: string;
 
   @Column({
     name: 'product_description',
     type: 'text',
   })
-  productDescription: string;
+  productDescription!: string;
 
   @Column({ name: 'primary_image_file_id', type: 'uuid', nullable: true })
-  primaryImageFileId: string | null;
+  primaryImageFileId!: string | null;
 
   @Column({ name: 'product_category_name', type: 'varchar', length: 100, nullable: true })
-  productCategoryName: string | null;
+  productCategoryName!: string | null;
 
   @Column({ name: 'product_details', type: 'jsonb', nullable: true })
-  productDetails: Record<string, string | number | null> | null;
+  productDetails!: Record<string, string | number | null> | null;
 
   @Column({
     name: 'product_size',
@@ -56,7 +56,7 @@ export class OrderItemEntity {
     length: 50,
     nullable: true,
   })
-  productSize: string | null;
+  productSize!: string | null;
 
   @Column({
     name: 'product_color',
@@ -64,25 +64,25 @@ export class OrderItemEntity {
     length: 50,
     nullable: true,
   })
-  productColor: string | null;
+  productColor!: string | null;
 
   @Column({ name: 'product_materials', type: 'text', array: true, default: () => "'{}'" })
-  productMaterials: string[];
+  productMaterials!: string[];
 
   @Column({ type: 'integer' })
-  quantity: number;
+  quantity!: number;
 
   @Column({
     name: 'unit_price',
     type: 'integer',
   })
-  unitPrice: number;
+  unitPrice!: number;
 
   @Column({
     name: 'original_unit_price',
     type: 'integer',
   })
-  originalUnitPrice: number;
+  originalUnitPrice!: number;
 
   @Column({
     name: 'unit_co2_avoided',
@@ -90,24 +90,24 @@ export class OrderItemEntity {
     precision: 10,
     scale: 4,
   })
-  unitCo2Avoided: string;
+  unitCo2Avoided!: string;
 
   @Column({
     name: 'unit_green_points',
     type: 'integer',
   })
-  unitGreenPoints: number;
+  unitGreenPoints!: number;
 
   @Column({
     name: 'green_point_discount',
     type: 'integer',
     default: 0,
   })
-  greenPointDiscount: number;
+  greenPointDiscount!: number;
 
   @ManyToOne(() => FileEntity, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'primary_image_file_id', foreignKeyConstraintName: 'fk_order_items_primary_image' })
-  primaryImageFile: FileEntity | null;
+  primaryImageFile!: FileEntity | null;
 
   @ManyToOne(() => OrderEntity, {
     nullable: false,
@@ -117,7 +117,7 @@ export class OrderItemEntity {
     name: 'order_id',
     foreignKeyConstraintName: 'fk_order_items_order',
   })
-  order: OrderEntity;
+  order!: OrderEntity;
 
   @ManyToOne(() => ProductEntity, {
     nullable: false,
@@ -127,7 +127,7 @@ export class OrderItemEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_order_items_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 
   @ManyToOne(() => ProductVariantEntity, {
     nullable: false,
@@ -137,5 +137,5 @@ export class OrderItemEntity {
     { name: 'product_id', referencedColumnName: 'productId', foreignKeyConstraintName: 'fk_order_items_variant' },
     { name: 'product_variant_id', referencedColumnName: 'id' },
   ])
-  productVariant: ProductVariantEntity;
+  productVariant!: ProductVariantEntity;
 }

@@ -2,20 +2,20 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class PageMetaDto {
   @ApiProperty({ example: 0 })
-  page: number;
+  page!: number;
 
   @ApiProperty({ example: 20 })
-  size: number;
+  size!: number;
 
   @ApiProperty({ example: 64 })
-  totalElements: number;
+  totalElements!: number;
 
   @ApiProperty({ example: 4 })
-  totalPages: number;
+  totalPages!: number;
 
   @ApiProperty({ example: 'id' })
-  sortBy: string;
+  sortBy!: string;
 
   @ApiProperty({ example: 'ASC', enum: ['ASC', 'DESC'] })
-  sortDirection: string;
+  sortDirection!: string;
 }

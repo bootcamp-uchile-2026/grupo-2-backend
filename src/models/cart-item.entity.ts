@@ -10,33 +10,33 @@ import { ProductEntity } from './product.entity';
 @Check('cart_items_quantity_check', '"quantity" >= 1 AND "quantity" <= 3')
 export class CartItemEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'cart_id', type: 'integer' })
-  cartId: number;
+  cartId!: number;
 
   @Column({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({ name: 'product_variant_id', type: 'integer' })
-  productVariantId: number;
+  productVariantId!: number;
 
   @Column({ type: 'integer' })
-  quantity: number;
+  quantity!: number;
 
   @Column({
     name: 'created_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @Column({
     name: 'updated_at',
     type: 'timestamptz',
     default: () => 'NOW()',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ManyToOne(() => CartEntity, {
     nullable: false,
@@ -46,7 +46,7 @@ export class CartItemEntity {
     name: 'cart_id',
     foreignKeyConstraintName: 'fk_cart_items_cart',
   })
-  cart: CartEntity;
+  cart!: CartEntity;
 
   @ManyToOne(() => ProductEntity, {
     nullable: false,
@@ -56,7 +56,7 @@ export class CartItemEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_cart_items_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 
   @ManyToOne(() => ProductVariantEntity, {
     nullable: false,
@@ -66,5 +66,5 @@ export class CartItemEntity {
     { name: 'product_id', referencedColumnName: 'productId', foreignKeyConstraintName: 'fk_cart_items_variant' },
     { name: 'product_variant_id', referencedColumnName: 'id' },
   ])
-  productVariant: ProductVariantEntity;
+  productVariant!: ProductVariantEntity;
 }

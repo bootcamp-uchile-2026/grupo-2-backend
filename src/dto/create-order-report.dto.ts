@@ -6,7 +6,7 @@ import { OrderReportReason } from '../models/order-report.entity';
 export class CreateOrderReportDto {
   @ApiProperty({ enum: OrderReportReason, example: OrderReportReason.DAMAGED_PRODUCT })
   @IsEnum(OrderReportReason)
-  reason: OrderReportReason;
+  reason!: OrderReportReason;
 
   @ApiPropertyOptional({ example: 'El producto llegó con el envase dañado.', maxLength: 2000 })
   @ValidateIf((_, value) => value !== undefined)

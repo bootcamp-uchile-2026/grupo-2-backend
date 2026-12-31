@@ -5,11 +5,11 @@ export class ResetPasswordDto {
   @ApiProperty({ minLength: 64, maxLength: 64, writeOnly: true })
   @IsString()
   @Matches(/^[a-f0-9]{64}$/)
-  token: string;
+  token!: string;
 
   @ApiProperty({ minLength: 8, maxLength: 128, writeOnly: true })
   @IsString()
   @MinLength(8)
   @MaxLength(128)
-  newPassword: string;
+  newPassword!: string;
 }

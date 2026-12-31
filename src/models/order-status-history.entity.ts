@@ -7,28 +7,28 @@ import { UserEntity } from './user.entity';
 @Index('idx_order_status_history_order', ['orderId', 'id'])
 export class OrderStatusHistoryEntity {
   @PrimaryGeneratedColumn('identity')
-  id: number;
+  id!: number;
 
   @Column({ name: 'order_id' })
-  orderId: number;
+  orderId!: number;
 
   @Column({ name: 'previous_status', type: 'enum', enum: OrderStatus, enumName: 'order_status', nullable: true })
-  previousStatus: OrderStatus | null;
+  previousStatus!: OrderStatus | null;
 
   @Column({ name: 'new_status', type: 'enum', enum: OrderStatus, enumName: 'order_status' })
-  newStatus: OrderStatus;
+  newStatus!: OrderStatus;
 
   @Column({ name: 'changed_by_user_id' })
-  changedByUserId: number;
+  changedByUserId!: number;
 
   @Column({ name: 'created_at', type: 'timestamptz', default: () => 'NOW()' })
-  createdAt: Date;
+  createdAt!: Date;
 
   @ManyToOne(() => OrderEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'order_id', foreignKeyConstraintName: 'fk_order_status_history_order' })
-  order: OrderEntity;
+  order!: OrderEntity;
 
   @ManyToOne(() => UserEntity, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'changed_by_user_id', foreignKeyConstraintName: 'fk_order_status_history_user' })
-  changedByUser: UserEntity;
+  changedByUser!: UserEntity;
 }

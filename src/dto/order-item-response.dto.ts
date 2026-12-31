@@ -2,27 +2,27 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class OrderItemResponseDto {
   @ApiProperty({ example: 41 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 65 })
-  productId: number;
+  productId!: number;
 
   @ApiProperty({ example: 'Miel de Ulmo Artesanal 500 g' })
-  productName: string;
+  productName!: string;
 
   @ApiProperty({
     example: 'Miel de sabor suave y aroma floral.',
   })
-  productDescription: string;
+  productDescription!: string;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  primaryImageFileId: string | null;
+  primaryImageFileId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
-  imageUrl: string | null;
+  imageUrl!: string | null;
 
   @ApiProperty({ type: String, nullable: true, example: 'Cuidado Personal' })
-  productCategoryName: string | null;
+  productCategoryName!: string | null;
 
   @ApiProperty({
     type: 'object',
@@ -30,58 +30,58 @@ export class OrderItemResponseDto {
     nullable: true,
     example: { volumeMl: 30 },
   })
-  productDetails: Record<string, string | number | null> | null;
+  productDetails!: Record<string, string | number | null> | null;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: null,
   })
-  productSize: string | null;
+  productSize!: string | null;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: null,
   })
-  productColor: string | null;
+  productColor!: string | null;
 
   @ApiProperty({ type: [String], example: ['Algodón', 'Poliéster reciclado'] })
-  productMaterials: string[];
+  productMaterials!: string[];
 
   @ApiProperty({ example: 2 })
-  quantity: number;
+  quantity!: number;
 
   @ApiProperty({ example: 6291 })
-  unitPrice: number;
+  unitPrice!: number;
 
   @ApiProperty({ example: 7990 })
-  originalUnitPrice: number;
+  originalUnitPrice!: number;
 
   @ApiProperty({ example: 30 })
-  discountPercentage: number;
+  discountPercentage!: number;
 
   @ApiProperty({ example: 3.0562 })
-  unitCo2Avoided: number;
+  unitCo2Avoided!: number;
 
   @ApiProperty({ example: 305 })
-  unitGreenPoints: number;
+  unitGreenPoints!: number;
 
   @ApiProperty({ example: 6.1124 })
-  co2Avoided: number;
+  co2Avoided!: number;
 
   @ApiProperty({ example: 610 })
-  greenPoints: number;
+  greenPoints!: number;
 
   @ApiProperty({ example: 12582 })
-  subtotal: number;
+  subtotal!: number;
 
   @ApiProperty({ example: 300 })
-  greenPointDiscount: number;
+  greenPointDiscount!: number;
 
   @ApiProperty({ example: 12282 })
-  total: number;
+  total!: number;
 
   @ApiProperty({ example: 1 })
-  variantId: number;
+  variantId!: number;
 }

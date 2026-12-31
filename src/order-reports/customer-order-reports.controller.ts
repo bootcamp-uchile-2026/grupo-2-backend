@@ -1,3 +1,4 @@
+import type { AuthUser } from '../common/types/auth-user';
 import { ImageUpload } from '../common/decorators/image-upload.decorator';
 import { ImageFilePipe } from '../common/pipes/image-file.pipe';
 import { ErrorResponseDto } from '../dto/error-response.dto';
@@ -62,7 +63,7 @@ export class CustomerOrderReportsController {
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('orderId', ParseIdPipe) orderId: number,
     @Body() dto: CreateOrderReportDto,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
     @UploadedFile(new ImageFilePipe(false)) archivo?: Express.Multer.File,
   ): Promise<OrderReportResponseDto> {
     return this.orderReportsService.create(customerId, orderId, user.id, dto, archivo);
@@ -78,7 +79,7 @@ export class CustomerOrderReportsController {
   findAll(
     @Param('customerId', ParseIdPipe) customerId: number,
     @Param('orderId', ParseIdPipe) orderId: number,
-    @CurrentUser() user: { id: number; role: UserRole },
+    @CurrentUser() user: AuthUser,
   ): Promise<OrderReportResponseDto[]> {
     return this.orderReportsService.findByCustomer(customerId, orderId, user.id);
   }

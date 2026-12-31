@@ -2,26 +2,26 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ProductVariantDto {
   @ApiProperty({ example: 1 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 'BO-000001-000055', readOnly: true })
-  sku: string;
+  sku!: string;
 
   @ApiProperty({ example: 65 })
-  productId: number;
+  productId!: number;
 
   @ApiProperty({ type: String, nullable: true, example: 'M' })
-  size: string | null;
+  size!: string | null;
 
   @ApiProperty({ type: String, nullable: true, example: 'Verde' })
-  color: string | null;
+  color!: string | null;
 
   @ApiProperty({ example: 10 })
-  stock: number;
+  stock!: number;
 
   @ApiProperty({ example: true })
-  isActive: boolean;
+  isActive!: boolean;
 
   @ApiProperty({ example: true })
-  available: boolean;
+  available!: boolean;
 }

@@ -1,3 +1,4 @@
+import type { AuthUser } from '../../common/types/auth-user';
 import { SessionsService } from '../sessions.service';
 import { isUUID } from 'class-validator';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
@@ -45,7 +46,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload) {
+  async validate(payload: JwtPayload): Promise<AuthUser> {
     if (!Number.isInteger(payload.sub) || payload.sub <= 0) {
       throw new UnauthorizedException('Usuario no autorizado');
     }

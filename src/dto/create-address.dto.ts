@@ -22,25 +22,25 @@ export class CreateAddressDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
-  recipientName: string;
+  recipientName!: string;
 
   @ApiProperty({ maxLength: 20, description: 'Teléfono de contacto del destinatario.', example: '+56912345678' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(20)
-  recipientPhone: string;
+  recipientPhone!: string;
 
   @ApiProperty({ maxLength: 150, description: 'Nombre de la calle o avenida.', example: 'Avenida Providencia' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
-  street: string;
+  street!: string;
 
   @ApiProperty({ maxLength: 20, description: 'Número de la dirección.', example: '1234' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(20)
-  streetNumber: string;
+  streetNumber!: string;
 
   @ApiPropertyOptional({
     maxLength: 30,
@@ -58,13 +58,13 @@ export class CreateAddressDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  commune: string;
+  commune!: string;
 
   @ApiProperty({ maxLength: 100, description: 'Región de despacho.', example: 'Metropolitana de Santiago' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  region: string;
+  region!: string;
 
   @ApiPropertyOptional({
     maxLength: 255,

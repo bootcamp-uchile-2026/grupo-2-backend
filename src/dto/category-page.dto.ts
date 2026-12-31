@@ -4,5 +4,5 @@ import { CategoryDto } from './category.dto';
 
 export class CategoryPageDto extends PageMetaDto {
   @ApiProperty({ type: [CategoryDto] })
-  content: CategoryDto[];
+  content!: CategoryDto[];
 }

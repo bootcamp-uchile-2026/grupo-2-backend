@@ -4,75 +4,75 @@ import { ReturnItemResponseDto } from './return-item-response.dto';
 
 export class ReturnResponseDto {
   @ApiProperty({ example: 1 })
-  id: number;
+  id!: number;
 
   @ApiProperty({ example: 21 })
-  orderId: number;
+  orderId!: number;
 
   @ApiProperty({ example: 6 })
-  customerId: number;
+  customerId!: number;
 
   @ApiProperty({
     enum: ReturnStatus,
     example: ReturnStatus.COMPLETED,
   })
-  status: ReturnStatus;
+  status!: ReturnStatus;
 
   @ApiProperty({
     example: 'El producto no cumple con mis expectativas.',
   })
-  reason: string;
+  reason!: string;
 
   @ApiProperty({
     type: String,
     nullable: true,
     example: 'Producto recibido en buenas condiciones.',
   })
-  adminNotes: string | null;
+  adminNotes!: string | null;
 
   @ApiProperty({
     type: Number,
     nullable: true,
     example: 15,
   })
-  processedBy: number | null;
+  processedBy!: number | null;
 
   @ApiProperty({
     type: [ReturnItemResponseDto],
   })
-  items: ReturnItemResponseDto[];
+  items!: ReturnItemResponseDto[];
 
   @ApiProperty({ example: 1 })
-  totalItems: number;
+  totalItems!: number;
 
   @ApiProperty({ example: 8800 })
-  totalRefundAmount: number;
+  totalRefundAmount!: number;
 
   @ApiProperty({ example: 190 })
-  totalGreenPointsRestored: number;
+  totalGreenPointsRestored!: number;
 
   @ApiProperty({ example: 340 })
-  totalGreenPointsReversed: number;
+  totalGreenPointsReversed!: number;
 
   @ApiProperty({ example: 3.4012 })
-  totalCo2AvoidedReversed: number;
+  totalCo2AvoidedReversed!: number;
 
   @ApiProperty({
     type: String,
     format: 'date-time',
   })
-  createdAt: Date;
+  createdAt!: Date;
 
   @ApiProperty({
     type: String,
     format: 'date-time',
   })
-  updatedAt: Date;
+  updatedAt!: Date;
 
   @ApiProperty({
     type: String,
     format: 'date-time',
     nullable: true,
   })
-  completedAt: Date | null;
+  completedAt!: Date | null;
 }

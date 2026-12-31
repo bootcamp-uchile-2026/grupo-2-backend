@@ -3,11 +3,11 @@ import { OrderStatus } from '../models/order.entity';
 
 export class OrderStatusHistoryDto {
   @ApiProperty({ enum: OrderStatus, nullable: true })
-  previousStatus: OrderStatus | null;
+  previousStatus!: OrderStatus | null;
 
   @ApiProperty({ enum: OrderStatus })
-  status: OrderStatus;
+  status!: OrderStatus;
 
   @ApiProperty({ type: Date })
-  createdAt: Date;
+  createdAt!: Date;
 }

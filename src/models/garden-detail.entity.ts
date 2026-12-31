@@ -8,7 +8,7 @@ import { ProductEntity } from './product.entity';
 @Check('garden_details_weight_g_check', '"weight_g" > 0')
 export class GardenDetailEntity {
   @PrimaryColumn({ name: 'product_id', type: 'integer' })
-  productId: number;
+  productId!: number;
 
   @Column({
     name: 'height_cm',
@@ -17,7 +17,7 @@ export class GardenDetailEntity {
     scale: 2,
     nullable: true,
   })
-  heightCm: string | null;
+  heightCm!: string | null;
 
   @Column({
     name: 'width_cm',
@@ -26,7 +26,7 @@ export class GardenDetailEntity {
     scale: 2,
     nullable: true,
   })
-  widthCm: string | null;
+  widthCm!: string | null;
 
   @Column({
     name: 'depth_cm',
@@ -35,7 +35,7 @@ export class GardenDetailEntity {
     scale: 2,
     nullable: true,
   })
-  depthCm: string | null;
+  depthCm!: string | null;
 
   @Column({
     name: 'weight_g',
@@ -44,7 +44,7 @@ export class GardenDetailEntity {
     scale: 2,
     nullable: true,
   })
-  weightG: string | null;
+  weightG!: string | null;
 
   @Column({
     name: 'usage_type',
@@ -52,7 +52,7 @@ export class GardenDetailEntity {
     length: 100,
     nullable: true,
   })
-  usageType: string | null;
+  usageType!: string | null;
 
   @OneToOne(() => ProductEntity, {
     nullable: false,
@@ -62,5 +62,5 @@ export class GardenDetailEntity {
     name: 'product_id',
     foreignKeyConstraintName: 'fk_garden_details_product',
   })
-  product: ProductEntity;
+  product!: ProductEntity;
 }

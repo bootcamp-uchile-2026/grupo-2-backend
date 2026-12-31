@@ -12,26 +12,26 @@ export class ManagedProductSummaryDto extends OmitType(ProductSummaryDto, [
   'greenPoints',
 ] as const) {
   @ApiProperty({ type: String, nullable: true })
-  name: string | null;
+  name!: string | null;
 
   @ApiProperty({ type: Number, nullable: true })
-  categoryId: number | null;
+  categoryId!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
-  price: number | null;
+  price!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
-  finalPrice: number | null;
+  finalPrice!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
-  stock: number | null;
+  stock!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
-  co2Avoided: number | null;
+  co2Avoided!: number | null;
 
   @ApiProperty({ type: Number, nullable: true })
-  greenPoints: number | null;
+  greenPoints!: number | null;
 
   @ApiProperty({ enum: ProductPublicationStatus })
-  publicationStatus: ProductPublicationStatus;
+  publicationStatus!: ProductPublicationStatus;
 }
