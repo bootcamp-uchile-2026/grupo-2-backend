@@ -25,3 +25,9 @@ ARCHIVOS_FINAL/
 *.key
 backups/
 .npmrc
+
+test/
+LICENSE
+docker-compose*.yml
+eslint.config.mjs
+.prettierrc
