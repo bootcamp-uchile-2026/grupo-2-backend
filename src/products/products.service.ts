@@ -1097,12 +1097,27 @@ export class ProductsService {
   }
 
   async findMaterials(productId: number, manager: EntityManager = this.dataSource.manager): Promise<string[]> {
+    const materials = await this.findMaterialsByProducts([productId], manager);
+    return materials.get(productId) ?? [];
+  }
+
+  async findMaterialsByProducts(
+    productIds: number[],
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<Map<number, string[]>> {
+    const ids = [...new Set(productIds)];
+    const result = new Map<number, string[]>(ids.map((id) => [id, []]));
+    if (ids.length === 0) return result;
+
     const materials = await manager.getRepository(ProductMaterialEntity).find({
-      where: { productId },
-      order: { displayOrder: 'ASC' },
+      where: { productId: In(ids) },
+      order: { productId: 'ASC', displayOrder: 'ASC' },
     });
 
-    return materials.map((material) => material.name);
+    for (const material of materials) {
+      result.get(material.productId)?.push(material.name);
+    }
+    return result;
   }
 
   private async saveMaterials(productId: number, materials: string[], manager: EntityManager): Promise<void> {
@@ -1432,134 +1447,126 @@ export class ProductsService {
     product: ProductEntity,
     manager?: EntityManager,
   ): Promise<Record<string, string | number | null> | null> {
-    const productId = product.id;
-    switch (product.category?.name) {
-      case 'Alimentos': {
-        const repository = manager ? manager.getRepository(FoodDetailEntity) : this.foodDetailsRepository;
+    const details = await this.findSpecializedDetailsByProducts([product], manager);
+    return details.get(product.id) ?? null;
+  }
 
-        const detail = await repository.findOne({
-          where: { productId },
-        });
+  async findSpecializedDetailsByProducts(
+    products: ProductEntity[],
+    manager?: EntityManager,
+  ): Promise<Map<number, Record<string, string | number | null> | null>> {
+    const result = new Map<number, Record<string, string | number | null> | null>(
+      products.map((product) => [product.id, null]),
+    );
+    const idsByCategory = new Map<string, number[]>();
 
-        return detail
-          ? {
+    for (const product of products) {
+      const category = product.category?.name;
+      if (!category) continue;
+      const ids = idsByCategory.get(category) ?? [];
+      ids.push(product.id);
+      idsByCategory.set(category, ids);
+    }
+
+    for (const [category, ids] of idsByCategory) {
+      const productIds = [...new Set(ids)];
+      switch (category) {
+        case 'Alimentos': {
+          const repository = manager ? manager.getRepository(FoodDetailEntity) : this.foodDetailsRepository;
+          const details = await repository.find({ where: { productId: In(productIds) } });
+          for (const detail of details) {
+            result.set(detail.productId, {
               weightG: this.toNumber(detail.weightG),
               ingredients: detail.ingredients,
               allergens: detail.allergens,
               expirationDate: detail.expirationDate,
-            }
-          : null;
-      }
-
-      case 'Cuidado Personal': {
-        const repository = manager
-          ? manager.getRepository(PersonalCareDetailEntity)
-          : this.personalCareDetailsRepository;
-
-        const detail = await repository.findOne({
-          where: { productId },
-        });
-
-        return detail
-          ? {
+            });
+          }
+          break;
+        }
+        case 'Cuidado Personal': {
+          const repository = manager
+            ? manager.getRepository(PersonalCareDetailEntity)
+            : this.personalCareDetailsRepository;
+          const details = await repository.find({ where: { productId: In(productIds) } });
+          for (const detail of details) {
+            result.set(detail.productId, {
               volumeMl: this.toNumber(detail.volumeMl),
               ingredients: detail.ingredients,
               skinType: detail.skinType,
-            }
-          : null;
-      }
-
-      case 'Huerto y Jardinería': {
-        const repository = manager ? manager.getRepository(GardenDetailEntity) : this.gardenDetailsRepository;
-
-        const detail = await repository.findOne({
-          where: { productId },
-        });
-
-        return detail
-          ? {
+            });
+          }
+          break;
+        }
+        case 'Huerto y Jardinería': {
+          const repository = manager ? manager.getRepository(GardenDetailEntity) : this.gardenDetailsRepository;
+          const details = await repository.find({ where: { productId: In(productIds) } });
+          for (const detail of details) {
+            result.set(detail.productId, {
               heightCm: this.toNumber(detail.heightCm),
               widthCm: this.toNumber(detail.widthCm),
               depthCm: this.toNumber(detail.depthCm),
               weightG: this.toNumber(detail.weightG),
               usageType: detail.usageType,
-            }
-          : null;
-      }
-
-      case 'Limpieza del Hogar': {
-        const repository = manager
-          ? manager.getRepository(HomeCleaningDetailEntity)
-          : this.homeCleaningDetailsRepository;
-
-        const detail = await repository.findOne({
-          where: { productId },
-        });
-
-        return detail
-          ? {
+            });
+          }
+          break;
+        }
+        case 'Limpieza del Hogar': {
+          const repository = manager
+            ? manager.getRepository(HomeCleaningDetailEntity)
+            : this.homeCleaningDetailsRepository;
+          const details = await repository.find({ where: { productId: In(productIds) } });
+          for (const detail of details) {
+            result.set(detail.productId, {
               volumeMl: this.toNumber(detail.volumeMl),
               composition: detail.composition,
               applicationSurface: detail.applicationSurface,
-            }
-          : null;
-      }
-
-      case 'Aromas y Bienestar': {
-        const repository = manager ? manager.getRepository(WellnessDetailEntity) : this.wellnessDetailsRepository;
-
-        const detail = await repository.findOne({
-          where: { productId },
-        });
-
-        return detail
-          ? {
+            });
+          }
+          break;
+        }
+        case 'Aromas y Bienestar': {
+          const repository = manager ? manager.getRepository(WellnessDetailEntity) : this.wellnessDetailsRepository;
+          const details = await repository.find({ where: { productId: In(productIds) } });
+          for (const detail of details) {
+            result.set(detail.productId, {
               fragrance: detail.fragrance,
               volumeMl: this.toNumber(detail.volumeMl),
               durationHours: this.toNumber(detail.durationHours),
               format: detail.format,
-            }
-          : null;
-      }
-
-      case 'Ropa y Accesorios':
-        return null;
-
-      case 'Mascotas': {
-        const repository = manager ? manager.getRepository(PetDetailEntity) : this.petDetailsRepository;
-
-        const detail = await repository.findOne({
-          where: { productId },
-        });
-
-        return detail
-          ? {
+            });
+          }
+          break;
+        }
+        case 'Mascotas': {
+          const repository = manager ? manager.getRepository(PetDetailEntity) : this.petDetailsRepository;
+          const details = await repository.find({ where: { productId: In(productIds) } });
+          for (const detail of details) {
+            result.set(detail.productId, {
               petType: detail.petType,
               weightG: this.toNumber(detail.weightG),
-            }
-          : null;
-      }
-
-      case 'Decoración y Artesanías': {
-        const repository = manager ? manager.getRepository(CraftDetailEntity) : this.craftDetailsRepository;
-
-        const detail = await repository.findOne({
-          where: { productId },
-        });
-
-        return detail
-          ? {
+            });
+          }
+          break;
+        }
+        case 'Decoración y Artesanías': {
+          const repository = manager ? manager.getRepository(CraftDetailEntity) : this.craftDetailsRepository;
+          const details = await repository.find({ where: { productId: In(productIds) } });
+          for (const detail of details) {
+            result.set(detail.productId, {
               heightCm: this.toNumber(detail.heightCm),
               widthCm: this.toNumber(detail.widthCm),
               depthCm: this.toNumber(detail.depthCm),
               weightG: this.toNumber(detail.weightG),
-            }
-          : null;
+            });
+          }
+          break;
+        }
       }
-
-      default:
-        return null;
     }
+
+    return result;
   }
   private toNumber(value: string | null): number | null {
     return value === null ? null : Number(value);

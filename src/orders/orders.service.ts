@@ -135,35 +135,46 @@ export class OrdersService {
 
   private async lockProducts(productIds: number[], manager: EntityManager): Promise<void> {
     const sortedProductIds = [...new Set(productIds)].sort((a, b) => a - b);
+    if (sortedProductIds.length === 0) return;
 
-    for (const productId of sortedProductIds) {
-      const product = await manager.findOne(ProductEntity, {
-        where: {
-          id: productId,
-        },
-        lock: {
-          mode: 'pessimistic_write',
-        },
-      });
+    const products = await manager.find(ProductEntity, {
+      where: { id: In(sortedProductIds) },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
 
-      if (!product) {
-        throw new ProductUnavailableError('Uno de los productos ya no está disponible.');
-      }
+    if (products.length !== sortedProductIds.length) {
+      throw new ProductUnavailableError('Uno de los productos ya no está disponible.');
     }
   }
 
   private async lockProducerUsers(items: CartItemEntity[], manager: EntityManager): Promise<void> {
     const userIds = [...new Set(items.map((item) => item.product.producer.userId))].sort((a, b) => a - b);
+    if (userIds.length === 0) return;
 
-    for (const userId of userIds) {
-      const user = await manager.findOne(UserEntity, {
-        where: { id: userId, role: UserRole.PRODUCER, isActive: true },
-        lock: { mode: 'pessimistic_write' },
-      });
+    const users = await manager.find(UserEntity, {
+      where: { id: In(userIds), role: UserRole.PRODUCER, isActive: true },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
 
-      if (!user) {
-        throw new ResourceConflictError('Uno de los productores ya no está disponible.');
-      }
+    if (users.length !== userIds.length) {
+      throw new ResourceConflictError('Uno de los productores ya no está disponible.');
+    }
+  }
+
+  private async lockVariants(items: CartItemEntity[], manager: EntityManager): Promise<void> {
+    const variantIds = [...new Set(items.map((item) => item.productVariantId))].sort((a, b) => a - b);
+    if (variantIds.length === 0) return;
+
+    const variants = await manager.find(ProductVariantEntity, {
+      where: { id: In(variantIds) },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (variants.length !== variantIds.length) {
+      throw new ResourceConflictError('La variante seleccionada ya no está disponible.');
     }
   }
 
@@ -190,8 +201,6 @@ export class OrdersService {
 
   async confirm(customerId: number, dto: CreateOrderDto, userId: number): Promise<OrderResponseDto> {
     return this.dataSource.transaction(async (manager) => {
-      await this.customersService.validateOwnership(customerId, userId, true, manager);
-
       await this.lockCustomer(customerId, manager);
 
       await this.customersService.validateOwnership(customerId, userId, true, manager);
@@ -207,6 +216,7 @@ export class OrdersService {
         manager,
       );
       await this.lockProducerUsers(cartItems, manager);
+      await this.lockVariants(cartItems, manager);
 
       const updatedCartItems = await this.findCartItems(cart.id, manager);
 
@@ -261,10 +271,15 @@ export class OrdersService {
 
       await this.registerStatusHistory(order, null, userId, manager);
 
-      const orderItems: OrderItemEntity[] = [];
+      const cartItemsById = new Map(updatedCartItems.map((item) => [item.id, item]));
+      const productsById = new Map(updatedCartItems.map((item) => [item.productId, item.product]));
+      const products = [...productsById.values()];
+      const detailsByProduct = await this.productsService.findSpecializedDetailsByProducts(products, manager);
+      const materialsByProduct = await this.productsService.findMaterialsByProducts([...productsById.keys()], manager);
+      const pendingOrderItems: OrderItemEntity[] = [];
 
       for (const item of checkout.items) {
-        const cartItem = updatedCartItems.find((cartItem) => cartItem.id === item.itemId);
+        const cartItem = cartItemsById.get(item.itemId);
 
         if (!cartItem) {
           throw new ResourceConflictError('El carrito fue modificado durante la compra.');
@@ -275,9 +290,7 @@ export class OrdersService {
 
         this.validateProductAvailability(product, variant, item.quantity);
 
-        const details = await this.productsService.findSpecializedDetails(product, manager);
-
-        const orderItem = await manager.save(OrderItemEntity, {
+        const orderItem = manager.create(OrderItemEntity, {
           orderId: order.id,
           productId: product.id,
           productVariantId: variant.id,
@@ -285,10 +298,10 @@ export class OrdersService {
           productDescription: product.description,
           primaryImageFileId: item.primaryImageFileId,
           productCategoryName: product.category?.name ?? null,
-          productDetails: details ?? null,
+          productDetails: detailsByProduct.get(product.id) ?? null,
           productSize: variant.size,
           productColor: variant.color,
-          productMaterials: await this.productsService.findMaterials(product.id, manager),
+          productMaterials: materialsByProduct.get(product.id) ?? [],
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           originalUnitPrice: item.originalUnitPrice,
@@ -297,17 +310,23 @@ export class OrdersService {
           greenPointDiscount: item.greenPointDiscount,
         });
 
-        orderItems.push(orderItem);
+        pendingOrderItems.push(orderItem);
 
-        await manager.update(ProductVariantEntity, variant.id, {
-          stock: variant.stock - item.quantity,
-          updatedAt: now,
-        });
+        const stockUpdate = await manager
+          .createQueryBuilder()
+          .update(ProductVariantEntity)
+          .set({ stock: () => '"stock" - :quantity', updatedAt: now })
+          .where({ id: variant.id })
+          .andWhere('"stock" >= :quantity', { quantity: item.quantity })
+          .execute();
 
-        await manager.update(ProductEntity, product.id, {
-          updatedAt: now,
-        });
+        if (stockUpdate.affected !== 1) {
+          throw new InsufficientStockError(product.name);
+        }
       }
+
+      const orderItems = await manager.save(OrderItemEntity, pendingOrderItems);
+      await manager.update(ProductEntity, { id: In([...productsById.keys()]) }, { updatedAt: now });
 
       if (checkout.greenPointsRedeemed > 0) {
         await manager.save(GreenPointMovementEntity, {
